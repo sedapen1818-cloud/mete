@@ -17,6 +17,7 @@ class Uygulama extends ChangeNotifier {
   ProjeTuru proje = projeTurleri.first;
   String musteriAdi = '';
   String musteriTelefon = '';
+  int daireSayisi = 1;
   List<Kalem> kalemler = [];
 
   TeklifSonucu get sonuc => teklifHesapla(kalemler, ayarlar);
@@ -31,6 +32,7 @@ class Uygulama extends ChangeNotifier {
         proje = projeTurleri.firstWhere((x) => x.id == j['proje'], orElse: () => projeTurleri.first);
         musteriAdi = j['musteriAdi'] as String? ?? '';
         musteriTelefon = j['musteriTelefon'] as String? ?? '';
+        daireSayisi = (j['daireSayisi'] as int?) ?? 1;
         kalemler = [
           for (final e in (j['kalemler'] as List? ?? const []))
             ?Kalem.fromJson(e as Map<String, dynamic>),
@@ -50,6 +52,7 @@ class Uygulama extends ChangeNotifier {
         'proje': proje.id,
         'musteriAdi': musteriAdi,
         'musteriTelefon': musteriTelefon,
+        'daireSayisi': daireSayisi,
         'kalemler': [for (final k in kalemler) k.toJson()],
       }),
     );
@@ -64,6 +67,12 @@ class Uygulama extends ChangeNotifier {
   void musteri({String? ad, String? telefon}) {
     musteriAdi = ad ?? musteriAdi;
     musteriTelefon = telefon ?? musteriTelefon;
+    _kaydet();
+  }
+
+  void daireAyarla(int d) {
+    daireSayisi = d < 1 ? 1 : d;
+    notifyListeners();
     _kaydet();
   }
 

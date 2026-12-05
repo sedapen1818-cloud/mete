@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/paylas.dart';
 import '../data/teklif_pdf.dart';
 import '../domain/hesap.dart';
+import '../domain/karsilastir.dart';
 import '../state/uygulama.dart';
 import 'kalem_ekrani.dart';
 import 'tema.dart';
@@ -97,6 +98,45 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
                 ),
               ]),
               const SizedBox(height: 12),
+              if (u.proje.id == 'insaat') ...[
+                TextFormField(
+                  key: const Key('daire'),
+                  initialValue: '${u.daireSayisi}',
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Daire sayısı',
+                    helperText: 'Aşağıdaki pozlar bir daireyi temsil eder.',
+                  ),
+                  onChanged: (v) => u.daireAyarla(int.tryParse(v) ?? 1),
+                ),
+                const SizedBox(height: 12),
+                if (u.kalemler.isNotEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Karşılaştırma (${u.daireSayisi} daire, KDV dahil)',
+                            style: const TextStyle(color: mavi, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 8),
+                        for (final r in karsilastir(u.kalemler, u.ayarlar, u.daireSayisi))
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(children: [
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(r.senaryo.ad),
+                                  Text('Daire başı: ${paraYaz(r.daireBasi, pb)}', style: const TextStyle(color: soluk, fontSize: 12)),
+                                ]),
+                              ),
+                              Text(paraYaz(r.toplam, pb), key: Key('senaryo_${r.senaryo.ad}'),
+                                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                            ]),
+                          ),
+                      ]),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+              ],
               for (var i = 0; i < u.kalemler.length; i++)
                 Card(
                   child: ExpansionTile(
