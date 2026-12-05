@@ -1,0 +1,186 @@
+import 'ayarlar.dart';
+import 'katalog.dart';
+
+/// Teklifteki bir kalem (poz).
+class Kalem {
+  Kalem({
+    required this.id,
+    required this.urun,
+    required this.etiket,
+    required this.enMm,
+    required this.boyMm,
+    required this.adet,
+    required this.secimler,
+    this.ralKodu = '',
+  });
+
+  final String id;
+  final Urun urun;
+  final String etiket;
+  final int enMm;
+  final int boyMm;
+  final int adet;
+
+  /// Grup adı → seçilen seçenek indeksi.
+  final Map<String, int> secimler;
+
+  /// Renk 'RAL (özel kod)' ise girilen kod, ör. RAL 7016.
+  final String ralKodu;
+
+  Secenek secim(SecenekGrubu g) {
+    final i = secimler[g.ad] ?? 0;
+    return g.secenekler[i.clamp(0, g.secenekler.length - 1)];
+  }
+
+  String get ozet => [
+        for (final g in urun.gruplar) secim(g).ad,
+      ].where((s) => s != 'Yok').map((s) => s == 'RAL (özel kod)' ? ralEtiketi : s).join(' · ');
+
+  String get ralEtiketi => ralKodu.trim().isEmpty ? 'RAL' : 'RAL ${ralKodu.trim()}';
+
+  Map<String, Object> toJson() => {
+        'id': id,
+        'urun': urun.id,
+        'etiket': etiket,
+        'enMm': enMm,
+        'boyMm': boyMm,
+        'adet': adet,
+        'secimler': secimler,
+        'ralKodu': ralKodu,
+      };
+
+  static Kalem? fromJson(Map<String, dynamic> j) {
+    final u = tumUrunler[j['urun']];
+    if (u == null) return null;
+    return Kalem(
+      id: j['id'] as String,
+      urun: u,
+      etiket: j['etiket'] as String,
+      enMm: j['enMm'] as int,
+      boyMm: j['boyMm'] as int,
+      adet: j['adet'] as int,
+      secimler: (j['secimler'] as Map).map((k, v) => MapEntry(k as String, v as int)),
+      ralKodu: j['ralKodu'] is String ? j['ralKodu'] as String : '',
+    );
+  }
+}
+
+final Map<String, Urun> tumUrunler = {
+  for (final p in projeTurleri)
+    for (final u in p.urunler) u.id: u,
+};
+
+class Satir {
+  const Satir(this.ad, this.kurus, [this.detay = '']);
+  final String ad;
+  final int kurus;
+  final String detay;
+}
+
+class KalemSonucu {
+  const KalemSonucu({required this.satirlar, required this.netKurus, required this.aciklama});
+  final List<Satir> satirlar;
+
+  /// Kâr dahil, KDV hariç.
+  final int netKurus;
+  final String aciklama;
+}
+
+class TeklifSonucu {
+  const TeklifSonucu({
+    required this.kalemler,
+    required this.araToplam,
+    required this.kdv,
+  });
+  final List<KalemSonucu> kalemler;
+  final int araToplam;
+  final int kdv;
+  int get toplam => araToplam + kdv;
+}
+
+/// Ölçü sınırları (mm). Hata yoksa null döner.
+String? olcuHatasi(OlcuTipi t, int? en, int? boy, int? adet) {
+  if (en == null || en < 200 || en > 20000) return 'En 200–20000 mm olmalı';
+  if (t != OlcuTipi.dogrusal && (boy == null || boy < 200 || boy > 8000)) {
+    return 'Boy 200–8000 mm olmalı';
+  }
+  if (adet == null || adet < 1 || adet > 9999) return 'Adet 1–9999 olmalı';
+  return null;
+}
+
+int _r(double x) => x.round();
+
+/// Kalemin ölçü miktarı: m² (min 1 m²/adet) veya metretül.
+/// Doğramada mtül = çevre + orta kayıtlar; diğerlerinde mtül = en.
+double miktar(Kalem k, Birim b) {
+  final enM = k.enMm / 1000, boyM = k.boyMm / 1000;
+  if (b == Birim.m2 && k.urun.olcuTipi == OlcuTipi.dogrusal) {
+    // Boy girilmez; m² seçilirse 1 m yükseklik varsayılır.
+    return k.enMm / 1000 * k.adet;
+  }
+  if (b == Birim.m2) {
+    final alan = enM * boyM;
+    return (alan < 1 ? 1.0 : alan) * k.adet;
+  }
+  if (k.urun.olcuTipi != OlcuTipi.dograma) return enM * k.adet;
+  final kayit = k.urun.kanatSayisiGrubu == null ? 0 : (k.secimler[k.urun.kanatSayisiGrubu] ?? 0);
+  var m = 2 * (enM + boyM);
+  if (kayit >= 1) m += boyM;
+  if (kayit >= 2) m += enM;
+  return m * k.adet;
+}
+
+KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
+  var katsayi = 1.0;
+  var ek = 0;
+  for (final g in k.urun.gruplar) {
+    final s = k.secim(g);
+    katsayi *= s.katsayi;
+    ek += s.ekKurus * k.adet;
+  }
+  final f = a.fiyat(k.urun);
+  final mk = miktar(k, f.birim);
+  // Doğrusal ürünlerde (küpeşte, rüzgar kırıcı) boy yok: işçilik metre bazlı.
+  final alan = k.urun.olcuTipi == OlcuTipi.dogrusal ? k.enMm / 1000 * k.adet : miktar(k, Birim.m2);
+  final malzeme = _r(mk * f.kurus * katsayi);
+  final aks = a.aksesuarAdet * k.adet + ek;
+  final fire = _r(malzeme * a.firePct / 100);
+  final isc = _r(alan * a.iscilikM2);
+  final mon = a.montajAdet * k.adet;
+  final maliyet = malzeme + aks + fire + isc + mon;
+  final kar = _r(maliyet * a.karPct / 100);
+  final mkStr = '${mk.toStringAsFixed(2)} ${f.birim.etiket}';
+  return KalemSonucu(
+    satirlar: [
+      Satir('Malzeme', malzeme, mkStr),
+      Satir('Aksesuar ve ekler', aks),
+      Satir('Fire (%${_p(a.firePct)})', fire),
+      Satir('İşçilik', isc),
+      Satir('Montaj', mon),
+      Satir('Kâr (%${_p(a.karPct)})', kar),
+    ],
+    netKurus: maliyet + kar,
+    aciklama: '$mkStr × ${paraYaz(f.kurus, a.paraBirimi)}/${f.birim.etiket}'
+        '${katsayi != 1.0 ? ', seçenek katsayısı ×${katsayi.toStringAsFixed(2)}' : ''}'
+        '. Birim fiyatlar ve oranlar usta panelinden.',
+  );
+}
+
+String _p(double x) => x == x.roundToDouble() ? x.toInt().toString() : x.toString();
+
+TeklifSonucu teklifHesapla(List<Kalem> kalemler, FiyatAyarlari a) {
+  final ks = [for (final k in kalemler) kalemHesapla(k, a)];
+  final ara = ks.fold<int>(0, (s, k) => s + k.netKurus) + (kalemler.isEmpty ? 0 : a.nakliye);
+  return TeklifSonucu(kalemler: ks, araToplam: ara, kdv: _r(ara * a.kdvPct / 100));
+}
+
+/// Tutarı (1/100 birim) seçili para biriminde yazar. Varsayılan TL.
+String paraYaz(int kurus, [ParaBirimi p = ParaBirimi.tryTl]) {
+  final neg = kurus < 0;
+  final k = kurus.abs();
+  final tam = (k ~/ 100).toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => p.binlik);
+  final sayi = '${neg ? '-' : ''}$tam${p.ondalik}${(k % 100).toString().padLeft(2, '0')}';
+  return p.onde ? '${p.sembol}$sayi' : '$sayi ${p.sembol}';
+}
+
+String tlYaz(int kurus) => paraYaz(kurus);

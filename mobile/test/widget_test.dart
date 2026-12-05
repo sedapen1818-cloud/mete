@@ -1,17 +1,50 @@
 import 'package:aluvizyon/main.dart';
+import 'package:aluvizyon/state/uygulama.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('ölçü eklenince toplam görünür', (tester) async {
+  testWidgets('Akış: proje → ürün → ölçü → teklif', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const AluVizyonApp());
-    await tester.enterText(find.byKey(const Key('genislik')), '1500');
-    await tester.enterText(find.byKey(const Key('yukseklik')), '1200');
-    await tester.tap(find.byKey(const Key('ekle')));
+    final u = Uygulama();
+    await u.yukle();
+    await tester.pumpWidget(AluVizyonApp(uygulama: u));
+    await tester.tap(find.byKey(const Key('proje_ev')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('toplam')), findsOneWidget);
-    expect(find.text('7.560,00 TL'), findsWidgets);
+    await tester.tap(find.byKey(const Key('urun_pencere')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('anlik_fiyat')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('en')), 300, scrollable: find.byType(Scrollable).first);
+    await tester.enterText(find.byKey(const Key('en')), '100');
+    await tester.pump();
+    expect(find.text('En 200–20000 mm olmalı'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('en')), '1500');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('kalem_ekle')));
+    await tester.pumpAndSettle();
+    expect(u.kalemler, hasLength(1));
+    await tester.tap(find.byKey(const Key('teklife_git')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('genel_toplam')), findsOneWidget);
+  });
+
+  testWidgets('Panel: fiyat değişince kaydedilir', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final u = Uygulama();
+    await u.yukle();
+    await tester.pumpWidget(AluVizyonApp(uygulama: u));
+    await tester.tap(find.byTooltip('Fiyat paneli'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fiyat_pencere')), '4000');
+    await tester.tap(find.byKey(const Key('panel_kaydet')));
+    await tester.pumpAndSettle();
+    expect(u.ayarlar.urunFiyatlari['pencere']!.kurus, 400000);
   });
 }
