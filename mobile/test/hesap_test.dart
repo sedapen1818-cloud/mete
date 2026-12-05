@@ -43,6 +43,13 @@ void main() {
     expect(satir(kalemHesapla(k(kupeste, 2500, 1000, 1, {'Dolgu': 1, 'Kullanım': 0}), a), 'Malzeme'), 700000);
   });
 
+  test('Doğrusal üründe boy yok sayılır, işçilik metre bazlı', () {
+    final a1 = kalemHesapla(k(kupeste, 2500, 0), a);
+    final a2 = kalemHesapla(k(kupeste, 2500, 7000), a);
+    expect(a1.netKurus, a2.netKurus);
+    expect(satir(a1, 'İşçilik'), 100000); // 2.5 m × 400 TL
+  });
+
   test('RAL kodu özete yazılır', () {
     final renk = pencere.gruplar.firstWhere((g) => g.ad == 'Renk');
     final i = renk.secenekler.indexWhere((s) => s.ad.startsWith('RAL'));

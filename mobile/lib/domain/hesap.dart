@@ -114,6 +114,10 @@ int _r(double x) => x.round();
 /// Doğramada mtül = çevre + orta kayıtlar; diğerlerinde mtül = en.
 double miktar(Kalem k, Birim b) {
   final enM = k.enMm / 1000, boyM = k.boyMm / 1000;
+  if (b == Birim.m2 && k.urun.olcuTipi == OlcuTipi.dogrusal) {
+    // Boy girilmez; m² seçilirse 1 m yükseklik varsayılır.
+    return k.enMm / 1000 * k.adet;
+  }
   if (b == Birim.m2) {
     final alan = enM * boyM;
     return (alan < 1 ? 1.0 : alan) * k.adet;
@@ -136,7 +140,8 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
   }
   final f = a.fiyat(k.urun);
   final mk = miktar(k, f.birim);
-  final alan = miktar(k, Birim.m2);
+  // Doğrusal ürünlerde (küpeşte, rüzgar kırıcı) boy yok: işçilik metre bazlı.
+  final alan = k.urun.olcuTipi == OlcuTipi.dogrusal ? k.enMm / 1000 * k.adet : miktar(k, Birim.m2);
   final malzeme = _r(mk * f.kurus * katsayi);
   final aks = a.aksesuarAdet * k.adet + ek;
   final fire = _r(malzeme * a.firePct / 100);
