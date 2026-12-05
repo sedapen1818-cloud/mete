@@ -1,0 +1,259 @@
+/// Ürün kataloğu: proje türleri, ürün grupları ve seçenek grupları.
+///
+/// Şimdilik koda gömülü örnek katalog. İleride firmalar kendi
+/// kataloglarını (Excel) yükleyecek.
+library;
+
+/// Ürünün nasıl ölçüldüğü (varsayılan birim bundan gelir).
+enum OlcuTipi {
+  /// Pencere/kapı: en × boy, profil = çevre, cam = alan.
+  dograma,
+
+  /// Yüzey: kompozit, kepenk vb. m² bazlı.
+  yuzey,
+
+  /// Doğrusal: küpeşte vb. metre bazlı.
+  dogrusal,
+
+  /// Cam balkon/giyotin: en metre bazlı, cam = alan.
+  camSistem,
+}
+
+class Secenek {
+  const Secenek(this.ad, {this.katsayi = 1.0, this.ekKurus = 0});
+  final String ad;
+
+  /// Malzeme maliyetine çarpan (ör. alüminyum 1.35).
+  final double katsayi;
+
+  /// Adet başına sabit ek tutar (ör. motor, fotosel).
+  final int ekKurus;
+}
+
+class SecenekGrubu {
+  const SecenekGrubu(this.ad, this.secenekler);
+  final String ad;
+  final List<Secenek> secenekler;
+}
+
+class Urun {
+  const Urun({
+    required this.id,
+    required this.ad,
+    required this.aciklama,
+    required this.olcuTipi,
+    required this.gruplar,
+    this.kanatSayisiGrubu,
+  });
+  final String id;
+  final String ad;
+  final String aciklama;
+  final OlcuTipi olcuTipi;
+  final List<SecenekGrubu> gruplar;
+
+  /// Bu gruptaki seçim profil metresini artırır (kanat/orta kayıt).
+  final String? kanatSayisiGrubu;
+}
+
+class ProjeTuru {
+  const ProjeTuru(this.id, this.ad, this.aciklama, this.urunler);
+  final String id;
+  final String ad;
+  final String aciklama;
+  final List<Urun> urunler;
+}
+
+const _renk = SecenekGrubu('Renk', [
+  Secenek('Beyaz'),
+  Secenek('Antrasit', katsayi: 1.08),
+  Secenek('Siyah', katsayi: 1.08),
+  Secenek('Bronz', katsayi: 1.1),
+  Secenek('Ahşap desen', katsayi: 1.15),
+  Secenek('RAL (özel kod)', katsayi: 1.12),
+]);
+
+const pencere = Urun(
+  id: 'pencere',
+  ad: 'Pencere',
+  aciklama: 'PVC / alüminyum · panjur · küpeşte',
+  olcuTipi: OlcuTipi.dograma,
+  kanatSayisiGrubu: 'Kasa / orta kayıt',
+  gruplar: [
+    SecenekGrubu('Sistem', [Secenek('PVC'), Secenek('Alüminyum', katsayi: 1.35)]),
+    SecenekGrubu('Kanat', [
+      Secenek('Açılır'),
+      Secenek('Sabit', katsayi: 0.85),
+      Secenek('Çift açılım', katsayi: 1.1),
+      Secenek('Sürme', katsayi: 1.15),
+    ]),
+    SecenekGrubu('Kasa / orta kayıt', [
+      Secenek('Kayıtsız'),
+      Secenek('Dikey orta kayıt'),
+      Secenek('Yatay + dikey'),
+    ]),
+    SecenekGrubu('Panjur', [
+      Secenek('Yok'),
+      Secenek('Dış panjur', ekKurus: 250000),
+      Secenek('Monoblok', ekKurus: 400000),
+    ]),
+    SecenekGrubu('Önüne küpeşte', [
+      Secenek('Yok'),
+      Secenek('Cam', ekKurus: 300000),
+      Secenek('Çubuk', ekKurus: 200000),
+    ]),
+    _renk,
+  ],
+);
+
+const kapi = Urun(
+  id: 'kapi',
+  ad: 'Kapı',
+  aciklama: 'Balkon · giriş · fotoselli · cam kapı',
+  olcuTipi: OlcuTipi.dograma,
+  gruplar: [
+    SecenekGrubu('Tip', [
+      Secenek('Alüminyum doğrama kapı', katsayi: 1.35),
+      Secenek('Cam kapı (menteşeli)', katsayi: 1.2),
+      Secenek('Fotoselli', katsayi: 1.2, ekKurus: 3500000),
+    ]),
+    SecenekGrubu('Kanat', [Secenek('Tek kanat'), Secenek('Çift kanat', katsayi: 1.15)]),
+    _renk,
+  ],
+);
+
+const camBalkon = Urun(
+  id: 'cam_balkon',
+  ad: 'Cam balkon',
+  aciklama: 'Cam balkon · sürme · giyotin',
+  olcuTipi: OlcuTipi.camSistem,
+  gruplar: [
+    SecenekGrubu('Sistem', [
+      Secenek('Cam balkon (katlanır)'),
+      Secenek('Sürme balkon', katsayi: 1.1),
+      Secenek('Giyotin', katsayi: 1.8, ekKurus: 1500000),
+    ]),
+    SecenekGrubu('Cam', [Secenek('8 mm temperli'), Secenek('Isıcamlı', katsayi: 1.3)]),
+    _renk,
+  ],
+);
+
+const kupeste = Urun(
+  id: 'kupeste',
+  ad: 'Küpeşte ve korkuluk',
+  aciklama: 'Balkon · merdiven · bahçe · rüzgar kırıcı · kafe önü',
+  olcuTipi: OlcuTipi.dogrusal,
+  gruplar: [
+    SecenekGrubu('Kullanım', [
+      Secenek('Balkon küpeştesi'),
+      Secenek('Merdiven / basamak korkuluğu', katsayi: 1.15),
+      Secenek('Bahçe korkuluğu'),
+      Secenek('Rüzgar kırıcı (cam paravan)', katsayi: 1.3),
+      Secenek('Kafe önü bölme', katsayi: 1.25),
+    ]),
+    SecenekGrubu('Dolgu', [Secenek('Cam', katsayi: 1.2), Secenek('Çubuk')]),
+    _renk,
+  ],
+);
+
+const kepenk = Urun(
+  id: 'kepenk',
+  ad: 'Kepenk',
+  aciklama: 'Manuel · motorlu, m² bazlı',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Tip', [
+      Secenek('Manuel'),
+      Secenek('Motorlu', ekKurus: 900000),
+      Secenek('Monoblok', ekKurus: 600000),
+    ]),
+    SecenekGrubu('Lamel', [Secenek('Alüminyum'), Secenek('Delikli (vitrin)', katsayi: 1.15)]),
+    _renk,
+  ],
+);
+
+/// VARSAYIM: kompozit m² üzerinden; tabela ayrı sabit kalem.
+const kompozit = Urun(
+  id: 'kompozit',
+  ad: 'Kompozit cephe',
+  aciklama: 'Kaplama · tabela yeri · yazı türü',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Kaplama', [
+      Secenek('Kompozit panel'),
+      Secenek('Taş görünüm', katsayi: 1.25),
+      Secenek('Ahşap desen', katsayi: 1.2),
+    ]),
+    SecenekGrubu('Tabela yeri', [
+      Secenek('Yok'),
+      Secenek('Kapı üstü', ekKurus: 500000),
+      Secenek('Tüm cephe bandı', ekKurus: 1200000),
+    ]),
+    SecenekGrubu('Yazı türü', [
+      Secenek('Yok'),
+      Secenek('Folyo', ekKurus: 200000),
+      Secenek('Kutu harf', ekKurus: 800000),
+      Secenek('Işıklı kutu harf', ekKurus: 1500000),
+    ]),
+    _renk,
+  ],
+);
+
+/// VARSAYIM: kış bahçesi için en çok istenen 3 hazır şablon.
+const kisBahcesi = Urun(
+  id: 'kis_bahcesi',
+  ad: 'Kış bahçesi',
+  aciklama: 'Hazır şablon · tavan · yan sistem',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Hazır şablon', [
+      Secenek('Giyotin + cam tavan', katsayi: 1.6),
+      Secenek('Sürme + bioklimatik', katsayi: 1.8),
+      Secenek('Tente + sabit doğrama', katsayi: 1.0),
+    ]),
+    SecenekGrubu('Ek panel', [Secenek('Yok'), Secenek('Yan panel', katsayi: 1.1)]),
+    _renk,
+  ],
+);
+
+const zipPerde = Urun(
+  id: 'zip_perde',
+  ad: 'Zip perde',
+  aciklama: 'Dikey zip perde · manuel / motorlu',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Kumaş', [Secenek('Screen (güneş)'), Secenek('Blackout', katsayi: 1.15), Secenek('Şeffaf PVC', katsayi: 1.1)]),
+    SecenekGrubu('Hareket', [Secenek('Manuel'), Secenek('Motorlu', ekKurus: 700000), Secenek('Motorlu + kumanda', ekKurus: 900000)]),
+    _renk,
+  ],
+);
+
+const tavanZip = Urun(
+  id: 'tavan_zip',
+  ad: 'Tavan zip',
+  aciklama: 'Yatay / eğimli tavan zip sistemi',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Kumaş', [Secenek('Screen (güneş)'), Secenek('Blackout', katsayi: 1.15)]),
+    SecenekGrubu('Hareket', [Secenek('Motorlu', ekKurus: 900000), Secenek('Motorlu + sensör', ekKurus: 1400000)]),
+    _renk,
+  ],
+);
+
+const sineklik = Urun(
+  id: 'sineklik',
+  ad: 'Sineklik',
+  aciklama: 'Plise · menteşeli · sürme · stor',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Tip', [Secenek('Plise'), Secenek('Menteşeli', katsayi: 0.9), Secenek('Sürme', katsayi: 0.95), Secenek('Stor', katsayi: 0.85)]),
+    _renk,
+  ],
+);
+
+const projeTurleri = [
+  ProjeTuru('ev', 'Ev', 'Pencere, kapı, cam balkon, küpeşte', [pencere, camBalkon, kapi, kupeste, sineklik, zipPerde]),
+  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kapı, kompozit cephe, kepenk', [kapi, pencere, kompozit, kepenk, zipPerde, kupeste]),
+  ProjeTuru('ofis', 'Ofis', 'Pencere, kapı, cephe', [pencere, kapi, kompozit, sineklik]),
+  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupeste, sineklik]),
+  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde]),
+];
