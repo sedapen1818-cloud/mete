@@ -140,14 +140,13 @@ const camBalkon = Urun(
 const kupeste = Urun(
   id: 'kupeste',
   ad: 'Küpeşte ve korkuluk',
-  aciklama: 'Balkon · merdiven · bahçe · rüzgar kırıcı · kafe önü',
+  aciklama: 'Balkon · merdiven · bahçe · kafe önü',
   olcuTipi: OlcuTipi.dogrusal,
   gruplar: [
     SecenekGrubu('Kullanım', [
       Secenek('Balkon küpeştesi'),
       Secenek('Merdiven / basamak korkuluğu', katsayi: 1.15),
       Secenek('Bahçe korkuluğu'),
-      Secenek('Rüzgar kırıcı (cam paravan)', katsayi: 1.3),
       Secenek('Kafe önü bölme', katsayi: 1.25),
     ]),
     SecenekGrubu('Dolgu', [Secenek('Cam', katsayi: 1.2), Secenek('Çubuk')]),
@@ -250,10 +249,28 @@ const sineklik = Urun(
   ],
 );
 
+/// Hareketli rüzgar kırıcı: küpeşte gibi, cam paneller manuel ya da
+/// motorla yükselip alçalır. Metretül bazlı.
+const ruzgarKirici = Urun(
+  id: 'ruzgar_kirici',
+  ad: 'Rüzgar kırıcı',
+  aciklama: 'Hareketli cam · manuel / motorlu · kafe önü, teras',
+  olcuTipi: OlcuTipi.dogrusal,
+  gruplar: [
+    SecenekGrubu('Hareket', [
+      Secenek('Manuel'),
+      Secenek('Motorlu', katsayi: 1.2, ekKurus: 1200000),
+      Secenek('Sabit', katsayi: 0.8),
+    ]),
+    SecenekGrubu('Cam', [Secenek('Temperli'), Secenek('Lamine', katsayi: 1.15)]),
+    _renk,
+  ],
+);
+
 const projeTurleri = [
-  ProjeTuru('ev', 'Ev', 'Pencere, kapı, cam balkon, küpeşte', [pencere, camBalkon, kapi, kupeste, sineklik, zipPerde]),
-  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kapı, kompozit cephe, kepenk', [kapi, pencere, kompozit, kepenk, zipPerde, kupeste]),
+  ProjeTuru('ev', 'Ev', 'Pencere, kapı, cam balkon, küpeşte', [pencere, camBalkon, kapi, kupeste, ruzgarKirici, sineklik, zipPerde]),
+  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kapı, kompozit cephe, kepenk', [kapi, pencere, kompozit, kepenk, zipPerde, kupeste, ruzgarKirici]),
   ProjeTuru('ofis', 'Ofis', 'Pencere, kapı, cephe', [pencere, kapi, kompozit, sineklik]),
   ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupeste, sineklik]),
-  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde]),
+  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, ruzgarKirici]),
 ];

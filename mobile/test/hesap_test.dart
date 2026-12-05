@@ -93,7 +93,7 @@ void main() {
   });
 
   test('Yeni ürünler katalogda ve fiyatlı', () {
-    for (final u in [zipPerde, tavanZip, sineklik]) {
+    for (final u in [zipPerde, tavanZip, sineklik, ruzgarKirici]) {
       expect(kalemHesapla(k(u, 2000, 2000), a).netKurus, greaterThan(0));
     }
   });

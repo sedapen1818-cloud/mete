@@ -51,6 +51,7 @@ final Map<String, UrunFiyati> varsayilanUrunFiyatlari = {
   'zip_perde': const UrunFiyati(Birim.m2, 220000),
   'tavan_zip': const UrunFiyati(Birim.m2, 320000),
   'sineklik': const UrunFiyati(Birim.m2, 90000),
+  'ruzgar_kirici': const UrunFiyati(Birim.mtul, 650000),
 };
 
 /// Ustanın panelden değiştirdiği fiyatlar ve oranlar.
