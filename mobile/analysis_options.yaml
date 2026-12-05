@@ -10,6 +10,9 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  errors:
+    # material.dart -> material_ui geçişi ayrı bir işte yapılacak.
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**
