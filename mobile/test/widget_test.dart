@@ -47,4 +47,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(u.ayarlar.urunFiyatlari['pencere']!.kurus, 400000);
   });
+
+  testWidgets('İnşaat: daire sayısı ve karşılaştırma görünür', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final u = Uygulama();
+    await u.yukle();
+    await tester.pumpWidget(AluVizyonApp(uygulama: u));
+    await tester.tap(find.byKey(const Key('proje_insaat')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('urun_pencere')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kalem_ekle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('teklife_git')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('daire')), '24');
+    await tester.pumpAndSettle();
+    expect(u.daireSayisi, 24);
+    expect(find.byKey(const Key('senaryo_Alüminyum + monoblok')), findsOneWidget);
+  });
 }
