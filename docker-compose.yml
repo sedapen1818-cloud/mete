@@ -1,0 +1,11 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: aluvizyon
+      POSTGRES_PASSWORD: aluvizyon_dev
+      POSTGRES_DB: aluvizyon
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes:
+  pgdata:
