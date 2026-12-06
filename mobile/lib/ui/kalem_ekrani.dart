@@ -280,7 +280,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   en2: k.aciliMi ? (k.en2Mm ?? 0).toDouble() : 0,
                   aci: k.aciDerece ?? 90,
                   panjur: urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
-                  sineklik: k.sineklikTipi != 'Yok',
+                  sineklik: k.sineklikTipi != 'Yok' || urun.id == 'sineklik',
+                  sinekTip: urun.id == 'sineklik' ? k.secimAdi('Tip', 'Plise') : k.sineklikTipi,
                   sistem: urun.id,
                   panel: _panelSayisi(k),
                   tasarim: k.secimAdi('Tasarım', 'Düz'),
@@ -569,7 +570,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok', this.sistem = '', this.panel = 0, this.tasarim = 'Düz', this.acilim = 'Sağa toplanır', this.sabitDog = 'Yok', this.cepheler = const [], this.altSabit = 0.2, this.ustSabit = 0.2, this.ortaKayit = 0, this.jaluzi = 0, this.korkuluk = const []});
+  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok', this.sistem = '', this.panel = 0, this.tasarim = 'Düz', this.acilim = 'Sağa toplanır', this.sabitDog = 'Yok', this.cepheler = const [], this.altSabit = 0.2, this.ustSabit = 0.2, this.ortaKayit = 0, this.jaluzi = 0, this.korkuluk = const [], this.sinekTip = ''});
+  final String sinekTip;
   final List<String> korkuluk;
   final int jaluzi;
   final List<int> cepheler;
@@ -737,16 +739,84 @@ class _Cizim extends CustomPainter {
       }
     }
     if (sineklik) {
-      // Sineklik: kanat bölmesinde ızgara.
-      final kb = _mmRect(kanatRect.isEmpty ? (0, 0, en, boy) : kanatRect.first, r, olcek).deflate(5);
+      // Sineklik: kanat bölmesinde (ürünün kendisinde tüm alanda) tipe göre çizim.
+      final kb = sistem == 'sineklik' ? r.deflate(8) : _mmRect(kanatRect.isEmpty ? (0, 0, en, boy) : kanatRect.first, r, olcek).deflate(5);
       final tel = Paint()
-        ..color = const Color(0x4494A3B8)
+        ..color = const Color(0x5594A3B8)
         ..strokeWidth = 0.8;
-      for (var xx = kb.left; xx < kb.right; xx += 5) {
-        c.drawLine(Offset(xx, kb.top), Offset(xx, kb.bottom), tel);
+      final cer = Paint()
+        ..color = const Color(0xFF475569)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2;
+      final ok = Paint()
+        ..color = const Color(0xFF0369A1)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+      void ag(Rect a) {
+        for (var xx = a.left; xx < a.right; xx += 5) {
+          c.drawLine(Offset(xx, a.top), Offset(xx, a.bottom), tel);
+        }
+        for (var yy = a.top; yy < a.bottom; yy += 5) {
+          c.drawLine(Offset(a.left, yy), Offset(a.right, yy), tel);
+        }
       }
-      for (var yy = kb.top; yy < kb.bottom; yy += 5) {
-        c.drawLine(Offset(kb.left, yy), Offset(kb.right, yy), tel);
+      void okCiz(Offset a, Offset b) {
+        c.drawLine(a, b, ok);
+        final d = (b - a) / (b - a).distance * 7;
+        final n = Offset(-d.dy, d.dx) * 0.6;
+        c.drawLine(b, b - d + n, ok);
+        c.drawLine(b, b - d - n, ok);
+      }
+      if (sinekTip.startsWith('Plise')) {
+        // Plise: dikey katlı tül, yana açılır.
+        final w = kb.width * 0.55;
+        final pl = Rect.fromLTWH(kb.left, kb.top, w, kb.height);
+        final z = Path()..moveTo(pl.left, pl.top);
+        var sol = true;
+        for (var xx = pl.left; xx <= pl.right; xx += 6) {
+          z.lineTo(xx, sol ? pl.top : pl.top + 4);
+          sol = !sol;
+        }
+        for (var xx = pl.left; xx < pl.right; xx += 6) {
+          c.drawLine(Offset(xx, pl.top), Offset(xx, pl.bottom), Paint()..color = const Color(0x8894A3B8)..strokeWidth = 1.2);
+        }
+        c.drawRect(pl, cer);
+        c.drawLine(Offset(pl.right, kb.top), Offset(pl.right, kb.bottom), cer..strokeWidth = 4);
+        cer.strokeWidth = 2;
+        okCiz(Offset(pl.right + 6, kb.center.dy), Offset(kb.right - 6, kb.center.dy));
+      } else if (sinekTip.startsWith('Menteşe')) {
+        // Menteşeli: çerçeveli ağ kanat, menteşe solda.
+        ag(kb);
+        c.drawRect(kb, cer..strokeWidth = 4);
+        cer.strokeWidth = 2;
+        for (final f in [0.2, 0.8]) {
+          c.drawRect(Rect.fromCenter(center: Offset(kb.left, kb.top + kb.height * f), width: 6, height: 12), Paint()..color = const Color(0xFF334155));
+        }
+        c.drawLine(Offset(kb.right, kb.top), Offset(kb.left, kb.center.dy), ok);
+        c.drawLine(Offset(kb.right, kb.bottom), Offset(kb.left, kb.center.dy), ok);
+      } else if (sinekTip.startsWith('Sürme') || sinekTip.startsWith('Sürgü')) {
+        // Sürme: üst üste binen iki ağ panel, sağa-sola ok.
+        final a1 = Rect.fromLTRB(kb.left, kb.top, kb.center.dx + 6, kb.bottom);
+        final a2 = Rect.fromLTRB(kb.center.dx - 6, kb.top + 3, kb.right, kb.bottom - 3);
+        ag(a1);
+        ag(a2);
+        c.drawRect(a1, cer);
+        c.drawRect(a2, cer);
+        okCiz(Offset(a1.center.dx - 12, a1.center.dy), Offset(a1.center.dx + 12, a1.center.dy));
+        okCiz(Offset(a2.center.dx + 12, a2.center.dy), Offset(a2.center.dx - 12, a2.center.dy));
+      } else if (sinekTip.startsWith('Stor')) {
+        // Stor: üstte kaset, aşağı inen ağ.
+        final kaset = Rect.fromLTWH(kb.left - 2, kb.top, kb.width + 4, 10);
+        final tul = Rect.fromLTRB(kb.left + 2, kaset.bottom, kb.right - 2, kb.top + kb.height * 0.75);
+        ag(tul);
+        c.drawRect(kaset, Paint()..color = const Color(0xFF475569));
+        c.drawLine(tul.bottomLeft, tul.bottomRight, cer..strokeWidth = 4);
+        cer.strokeWidth = 2;
+        c.drawLine(Offset(kb.left + 2, kaset.bottom), Offset(kb.left + 2, kb.bottom), cer);
+        c.drawLine(Offset(kb.right - 2, kaset.bottom), Offset(kb.right - 2, kb.bottom), cer);
+        okCiz(Offset(kb.center.dx, tul.bottom - 24), Offset(kb.center.dx, tul.bottom + 14));
+      } else {
+        ag(kb);
       }
     }
     // Kanat sembolü (ilk bölmeye): açılır üçgen, sürme ok, sabit boş.
@@ -1023,7 +1093,7 @@ class _Cizim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.sistem != sistem || o.tasarim != tasarim || o.acilim != acilim || o.sabitDog != sabitDog || o.cepheler.join() != cepheler.join() || o.altSabit != altSabit || o.ustSabit != ustSabit || o.ortaKayit != ortaKayit || o.jaluzi != jaluzi || o.korkuluk.join() != korkuluk.join() || o.panel != panel || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
+  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.sistem != sistem || o.tasarim != tasarim || o.acilim != acilim || o.sabitDog != sabitDog || o.cepheler.join() != cepheler.join() || o.altSabit != altSabit || o.ustSabit != ustSabit || o.ortaKayit != ortaKayit || o.jaluzi != jaluzi || o.korkuluk.join() != korkuluk.join() || o.panel != panel || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.sinekTip != sinekTip || o.zip != zip;
 }
 
 class _Sayac extends StatelessWidget {
