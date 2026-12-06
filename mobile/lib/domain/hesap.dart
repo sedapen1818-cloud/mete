@@ -204,7 +204,12 @@ class Kalem {
 
 final Map<String, Urun> tumUrunler = {
   for (final p in projeTurleri)
-    for (final u in p.urunler) u.id: u,
+    for (final u in p.urunler) ...{
+      u.id: u,
+      for (final a in u.altUrunler) a.id: a,
+    },
+  // Menüden kaldırılan ama eski tekliflerde kayıtlı olabilecek ürün.
+  kapi.id: kapi,
 };
 
 /// Kış bahçesinde en = cephe, boy = açılım; arka duvar girilmezse 2800 mm (Excel varsayılanı).
