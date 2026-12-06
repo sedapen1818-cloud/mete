@@ -464,6 +464,7 @@ const kepenk = Urun(
       Secenek('Alü 45 mm', katsayi: 1.05),
       Secenek('Alü 55 mm', katsayi: 1.1),
       Secenek('Alü 77 mm poliüretan dolgulu', katsayi: 1.3),
+      Secenek('Alü 77 mm içi boş', katsayi: 1.15),
       Secenek('Sac ST 55 bombeli (0,40–0,60 mm)'),
       Secenek('Sac ST 80 bombeli (0,60–1,00 mm)', katsayi: 1.15),
       Secenek('Sac ST 120 bombeli (0,60–1,20 mm)', katsayi: 1.25),
@@ -578,14 +579,32 @@ const kisBahcesi = Urun(
   ],
 );
 
+const _zipKumas = SecenekGrubu('Kumaş', [
+  Secenek('Screen yerli'),
+  Secenek('Screen ithal (İtalyan)', katsayi: 1.35),
+  Secenek('Blackout yerli', katsayi: 1.15),
+  Secenek('Blackout ithal (İtalyan)', katsayi: 1.5),
+  Secenek('Şeffaf PVC', katsayi: 1.1),
+  Secenek('Desenli / baskılı', katsayi: 1.4),
+]);
+const _zipMotor = SecenekGrubu('Motor markası', [
+  Secenek('Standart (yerli)'),
+  Secenek('Somfy', katsayi: 1.12),
+  Secenek('Nice', katsayi: 1.08),
+  Secenek('Becker', katsayi: 1.1),
+  Secenek('Mosel', katsayi: 1.04),
+]);
+
 const zipPerde = Urun(
   id: 'zip_perde',
   ad: 'Zip perde',
   aciklama: 'Dikey zip perde · motorlu',
   olcuTipi: OlcuTipi.yuzey,
   gruplar: [
-    SecenekGrubu('Kumaş', [Secenek('Screen (güneş)'), Secenek('Blackout', katsayi: 1.15), Secenek('Şeffaf PVC', katsayi: 1.1)]),
+    SecenekGrubu('Yön', [Secenek('Dikey'), Secenek('Yatay (tavan)', katsayi: 1.2)]),
+    _zipKumas,
     SecenekGrubu('Hareket', [Secenek('Motorlu', ekKurus: 700000), Secenek('Motorlu + kumanda', ekKurus: 900000)]),
+    _zipMotor,
     _renk,
   ],
 );
@@ -596,8 +615,9 @@ const tavanZip = Urun(
   aciklama: 'Yatay / eğimli tavan zip sistemi',
   olcuTipi: OlcuTipi.yuzey,
   gruplar: [
-    SecenekGrubu('Kumaş', [Secenek('Screen (güneş)'), Secenek('Blackout', katsayi: 1.15)]),
+    _zipKumas,
     SecenekGrubu('Hareket', [Secenek('Manuel'), Secenek('Motorlu', ekKurus: 900000), Secenek('Motorlu + sensör', ekKurus: 1400000)]),
+    _zipMotor,
     _renk,
   ],
 );

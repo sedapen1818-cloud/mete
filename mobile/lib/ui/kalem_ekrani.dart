@@ -267,7 +267,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 painter: _Cizim(
                   en: (k.cepheSayisi > 1 ? k.toplamEnMm : k.enMm).toDouble(),
                   cepheler: k.cepheler,
-                  korkuluk: urun.id == 'ruzgar_kirici' ? [k.secimAdi('Model', 'Standart'), k.secimAdi('Hareket', 'Manuel')] : urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
+                  korkuluk: urun.id == 'kepenk' ? [k.secimAdi('Görünüm', 'Kapalı'), k.secimAdi('Lamel / panel', ''), k.secimAdi('Kutu', 'Kutusuz')] : urun.id == 'zip_perde' || urun.id == 'tavan_zip' ? [urun.id == 'tavan_zip' ? 'Yatay' : k.secimAdi('Yön', 'Dikey'), k.secimAdi('Kumaş', ''), k.secimAdi('Hareket', '')] : urun.id == 'ruzgar_kirici' ? [k.secimAdi('Model', 'Standart'), k.secimAdi('Hareket', 'Manuel')] : urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
                   jaluzi: k.secimAdi('Cam', '').startsWith('Jaluzili') ? 1 : 0,
                   altSabit: k.boyMm > 0 ? (k.altSabitMm ?? 400) / k.boyMm : 0,
                   ustSabit: k.boyMm > 0 ? (k.ustSabitMm ?? 400) / k.boyMm : 0,
@@ -665,7 +665,7 @@ class _Cizim extends CustomPainter {
         c.drawRect(b, hat);
       }
     }
-    final korkulukMu = sistem == 'kupeste' || sistem == 'ruzgar_kirici';
+    final korkulukMu = sistem == 'kupeste' || sistem == 'ruzgar_kirici' || sistem == 'zip_perde' || sistem == 'tavan_zip' || sistem == 'kepenk';
     if (!korkulukMu) c.drawPath(govde, Paint()..color = zip ? const Color(0xCCDBEAFE) : const Color(0xFFDBEAFE));
     final p = Paint()
       ..color = renk
@@ -897,6 +897,102 @@ class _Cizim extends CustomPainter {
         final renkK = kp.startsWith('Ahşap') ? const Color(0xFF92400E) : renk;
         c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = const Color(0xFF334155)..strokeWidth = kalin + 2..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
         c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = renkK..strokeWidth = kalin..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
+      }
+    } else if (sistem == 'kepenk' && korkuluk.length == 3) {
+      // Kepenk: üstte kutu, yanlarda ray, yatay lameller; delikli/pencereli görünüm.
+      final kutu = !korkuluk[2].startsWith('Kutusuz');
+      final ust = r.top + (kutu ? 18 : 4);
+      final lam = korkuluk[1];
+      final adim = lam.contains('77') || lam.contains('80') || lam.contains('120') ? 12.0 : lam.contains('55') ? 9.0 : 7.0;
+      final alan = Rect.fromLTRB(r.left + 7, ust, r.right - 7, r.bottom);
+      c.drawRect(alan, Paint()..color = renk);
+      final golge = Paint()..color = const Color(0x33000000)..strokeWidth = 1.2;
+      final isik = Paint()..color = const Color(0x55FFFFFF)..strokeWidth = 1;
+      var i = 0;
+      for (var y = alan.top + adim; y < alan.bottom; y += adim) {
+        c.drawLine(Offset(alan.left, y), Offset(alan.right, y), golge);
+        c.drawLine(Offset(alan.left, y + 1.5), Offset(alan.right, y + 1.5), isik);
+        if (korkuluk[0].startsWith('Mikro')) {
+          for (var x = alan.left + 4; x < alan.right - 2; x += 4) {
+            c.drawCircle(Offset(x, y - adim / 2), 0.9, Paint()..color = const Color(0x88000000));
+          }
+        } else if (korkuluk[0].startsWith('Pencereli') && i.isOdd) {
+          for (var x = alan.left + 8; x < alan.right - 20; x += 26) {
+            c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y - adim + 3, 16, adim - 5), const Radius.circular(2)), Paint()..color = const Color(0x8838BDF8));
+          }
+        }
+        i++;
+      }
+      c.drawRect(alan, Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 1.2);
+      // Yan raylar ve alt profil.
+      final ray = Paint()..color = const Color(0xFF475569);
+      c.drawRect(Rect.fromLTRB(r.left, ust, r.left + 7, r.bottom), ray);
+      c.drawRect(Rect.fromLTRB(r.right - 7, ust, r.right, r.bottom), ray);
+      c.drawRect(Rect.fromLTRB(alan.left, r.bottom - 5, alan.right, r.bottom), ray);
+      if (kutu) {
+        final kr = Rect.fromLTRB(r.left - 3, r.top, r.right + 3, ust);
+        c.drawRRect(RRect.fromRectAndCorners(kr, topLeft: const Radius.circular(6), topRight: const Radius.circular(6)), Paint()..color = renk);
+        c.drawRRect(RRect.fromRectAndCorners(kr, topLeft: const Radius.circular(6), topRight: const Radius.circular(6)), Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 1.5);
+      }
+    } else if ((sistem == 'zip_perde' || sistem == 'tavan_zip') && korkuluk.length == 3) {
+      // Zip perde: kaset, yan raylar ve kumaş; desenli/şeffaf/blackout farklı görünür; yatayda perspektif.
+      final yatay = korkuluk[0].startsWith('Yatay');
+      final kumas = korkuluk[1];
+      final Color kc = kumas.startsWith('Blackout') ? const Color(0xFF1E293B) : kumas.startsWith('Şeffaf') ? const Color(0x3393C5FD) : const Color(0xFF64748B);
+      final kasetP = Paint()..color = renk;
+      final kenar = Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+      Path alan;
+      if (yatay) {
+        final d = r.height * 0.35;
+        alan = Path()..moveTo(r.left + d, r.top)..lineTo(r.right - d, r.top)..lineTo(r.right, r.bottom)..lineTo(r.left, r.bottom)..close();
+      } else {
+        alan = Path()..addRect(Rect.fromLTRB(r.left + 6, r.top + 14, r.right - 6, r.bottom));
+      }
+      c.drawPath(alan, Paint()..color = kc.withValues(alpha: kumas.startsWith('Şeffaf') ? 0.25 : 0.85));
+      if (kumas.startsWith('Desenli')) {
+        c.save();
+        c.clipPath(alan);
+        final d1 = Paint()..color = const Color(0xFFF59E0B);
+        final d2 = Paint()..color = const Color(0xFFF1F5F9);
+        var sat = 0;
+        for (var yy = r.top + 18; yy < r.bottom; yy += 16) {
+          for (var xx = r.left + (sat.isEven ? 8 : 16); xx < r.right; xx += 16) {
+            c.drawCircle(Offset(xx, yy), 3.5, sat.isEven ? d1 : d2);
+          }
+          sat++;
+        }
+        c.restore();
+      } else if (!kumas.startsWith('Şeffaf')) {
+        c.save();
+        c.clipPath(alan);
+        final doku = Paint()..color = const Color(0x22FFFFFF)..strokeWidth = 1;
+        for (var yy = r.top; yy < r.bottom; yy += 3) {
+          c.drawLine(Offset(r.left, yy), Offset(r.right, yy), doku);
+        }
+        c.restore();
+      }
+      c.drawPath(alan, kenar);
+      if (yatay) {
+        final d = r.height * 0.35;
+        c.drawRect(Rect.fromLTRB(r.left + d - 4, r.top - 8, r.right - d + 4, r.top), kasetP);
+        c.drawLine(Offset(r.left + d, r.top), Offset(r.left, r.bottom), Paint()..color = const Color(0xFF475569)..strokeWidth = 4);
+        c.drawLine(Offset(r.right - d, r.top), Offset(r.right, r.bottom), Paint()..color = const Color(0xFF475569)..strokeWidth = 4);
+        final y = r.center.dy;
+        c.drawLine(Offset(r.center.dx, r.top + 10), Offset(r.center.dx, y + 20), ince);
+        c.drawLine(Offset(r.center.dx - 5, y + 14), Offset(r.center.dx, y + 20), ince);
+        c.drawLine(Offset(r.center.dx + 5, y + 14), Offset(r.center.dx, y + 20), ince);
+      } else {
+        c.drawRect(Rect.fromLTRB(r.left, r.top, r.right, r.top + 14), kasetP);
+        c.drawRect(Rect.fromLTRB(r.left, r.top, r.right, r.top + 14), kenar);
+        c.drawRect(Rect.fromLTRB(r.left, r.top + 14, r.left + 6, r.bottom), Paint()..color = const Color(0xFF475569));
+        c.drawRect(Rect.fromLTRB(r.right - 6, r.top + 14, r.right, r.bottom), Paint()..color = const Color(0xFF475569));
+        c.drawRect(Rect.fromLTRB(r.left + 6, r.bottom - 5, r.right - 6, r.bottom), Paint()..color = renk);
+      }
+      if (korkuluk[2].startsWith('Motor')) {
+        final m = Offset(r.right - 10, r.top + 7);
+        c.drawCircle(m, 7, Paint()..color = const Color(0xFF0369A1));
+        final tp = TextPainter(text: const TextSpan(text: 'M', style: TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700)), textDirection: TextDirection.ltr)..layout();
+        tp.paint(c, m - Offset(tp.width / 2, tp.height / 2));
       }
     } else if (sistem == 'ruzgar_kirici' && korkuluk.length == 2) {
       // Rüzgar kırıcı: altta 10 mm ön sabit cam, üstte 8 mm hareketli cam; istenirse önde saksılık.
