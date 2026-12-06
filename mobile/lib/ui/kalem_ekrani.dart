@@ -663,23 +663,28 @@ class _Cizim extends CustomPainter {
         c.drawRect(b, hat);
       }
     }
-    c.drawPath(govde, Paint()..color = zip ? const Color(0xCCDBEAFE) : const Color(0xFFDBEAFE));
+    final korkulukMu = sistem == 'kupeste';
+    if (!korkulukMu) c.drawPath(govde, Paint()..color = zip ? const Color(0xCCDBEAFE) : const Color(0xFFDBEAFE));
     final p = Paint()
       ..color = renk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6;
     // Kasa: içe doğru kalın profil bandı ve ince hatlar (sabit bölmelerde de görünür).
-    c.drawPath(govde, hat);
     c.save();
-    c.clipPath(govde);
-    c.drawPath(govde, Paint()
-      ..color = const Color(0xFF64748B)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12);
-    c.drawPath(govde, Paint()
-      ..color = renk
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10);
+    if (korkulukMu) {
+      c.clipRect(r.inflate(24));
+    } else {
+      c.drawPath(govde, hat);
+      c.clipPath(govde);
+      c.drawPath(govde, Paint()
+        ..color = const Color(0xFF64748B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 12);
+      c.drawPath(govde, Paint()
+        ..color = renk
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10);
+    }
     if (w2 > 0) {
       // Açılı ikinci kol: perspektif paralelkenar.
       final egim = h * 0.12;
@@ -752,7 +757,6 @@ class _Cizim extends CustomPainter {
       ..strokeWidth = 1.2;
     if (sistem == 'kupeste' && korkuluk.length == 4) {
       // Korkuluk: merdivende eğimli, alt baza ve üst küpeşte görünür.
-      c.drawRect(r.inflate(20), Paint()..color = Colors.white);
       final merdiven = korkuluk[0].startsWith('Merdiven');
       final yuk = r.height * (merdiven ? 0.42 : 0);
       double taban(double x) => r.bottom - 4 - (x - r.left) / r.width * yuk;
@@ -922,7 +926,7 @@ class _Cizim extends CustomPainter {
         c.drawLine(Offset(uc - 6 * d, y + 5), Offset(uc, y), ince);
       }
     }
-    for (final b in sistem == 'giyotin' || sistem.contains('balkon') ? <Rect>[] : kanatlar) {
+    for (final b in sistem == 'giyotin' || sistem == 'kupeste' || sistem.contains('balkon') ? <Rect>[] : kanatlar) {
       final sabit = kanat.startsWith('Sabit') || kanat.startsWith('Lambiri');
       final kb = b.deflate(7);
       if (!sabit && kb.width > 8 && kb.height > 8) {
