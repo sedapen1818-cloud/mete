@@ -249,12 +249,19 @@ const kapi = Urun(
   ],
 );
 
+const _balkonForm = [
+  SecenekGrubu('Tasarım', [Secenek('Düz'), Secenek('L balkon (2 cephe)'), Secenek('U balkon (3 cephe)')]),
+  SecenekGrubu('Açılım', [Secenek('Sağa toplanır'), Secenek('Sola toplanır'), Secenek('İki yana toplanır')]),
+  SecenekGrubu('Sabit doğrama', [Secenek('Yok'), Secenek('Altta', katsayi: 1.15), Secenek('Üstte', katsayi: 1.15), Secenek('Altta ve üstte', katsayi: 1.3)]),
+];
+
 const camBalkon = Urun(
   id: 'cam_balkon',
   ad: 'Katlanır cam balkon',
   aciklama: 'Katlanır · isicamsız / ısıcamlı',
   olcuTipi: OlcuTipi.camSistem,
   gruplar: [
+    ..._balkonForm,
     SecenekGrubu('Cam', [
       Secenek('8 mm temperli'),
       Secenek('10 mm temperli', katsayi: 1.15),
@@ -277,6 +284,7 @@ const surmeBalkon = Urun(
   aciklama: "3'lü / 5'li ray ısıcamlı sürme",
   olcuTipi: OlcuTipi.camSistem,
   gruplar: [
+    ..._balkonForm,
     SecenekGrubu('Kesim programı', [
       Secenek("3'lü ısıcamlı sürme"),
       Secenek("5'li ısıcamlı sürme"),
