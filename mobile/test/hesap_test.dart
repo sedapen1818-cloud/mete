@@ -2,6 +2,8 @@ import 'package:aluvizyon/domain/ayarlar.dart';
 import 'package:aluvizyon/domain/hesap.dart';
 import 'package:aluvizyon/domain/katalog.dart';
 import 'package:aluvizyon/domain/ral.dart';
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 
 final a = FiyatAyarlari();
@@ -185,5 +187,18 @@ void main() {
     final v = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 3000, boyMm: 1500, adet: 1, secimler: const {}, dikeyKayit: 2);
     expect(v.kanatlar, [0]);
     expect(Kalem.fromJson(Map<String, dynamic>.from(x.toJson()))!.kanatBolmeleri, [1]);
+  });
+
+  test('Eğimli (trapez) doğrama: alan ve çevre sol/sağ yükseklikten', () {
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 2}, sagBoyMm: 200);
+    expect(miktar(x, Birim.m2), closeTo(1.2, 1e-9));
+    expect(miktar(x, Birim.mtul), closeTo(2 + 1 + 0.2 + sqrt(4 + 0.64), 1e-9));
+  });
+
+  test('Kırık köşe: kesilen üçgen alandan düşer, eğik kenar eklenir', () {
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 3}, kirikEnMm: 400, kirikBoyMm: 300);
+    expect(x.kirikKose, 1);
+    expect(miktar(x, Birim.m2), closeTo(2 - 0.06, 1e-9));
+    expect(miktar(x, Birim.mtul), closeTo(6 + 0.5 - 0.7, 1e-9));
   });
 }

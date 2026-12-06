@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Future<void> ortala(WidgetTester t, Finder f) async {
+  await Scrollable.ensureVisible(t.element(f), alignment: 0.4);
+  await t.pumpAndSettle();
+}
+
 void main() {
   testWidgets('Akış: proje → ürün → ölçü → teklif', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -86,6 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     final sekme = find.byKey(const Key('sekme_Renk'));
     await tester.scrollUntilVisible(sekme, 300, scrollable: find.byType(Scrollable).first);
+    await ortala(tester, sekme);
     await tester.tap(sekme);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'RAL (özel kod)'));
@@ -114,8 +120,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('urun_pencere')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('dikey_arti')), 200, scrollable: find.byType(Scrollable).first);
+    await ortala(tester, find.byKey(const Key('dikey_arti')));
     for (var i = 0; i < 4; i++) {
-      await tester.scrollUntilVisible(find.byKey(const Key('dikey_arti')), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.byKey(const Key('dikey_arti')));
       await tester.pump();
     }
