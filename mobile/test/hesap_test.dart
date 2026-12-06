@@ -102,8 +102,9 @@ void main() {
   test('Otomatik geçiş ve seksiyonel kapı her projede var', () {
     expect(k(seksiyonelKapi, 3000, 2400).panelSayisi, 4);
     for (final p in projeTurleri) {
-      expect(p.urunler.contains(otomatikGecis), isTrue, reason: p.ad);
-      expect(p.urunler.contains(seksiyonelKapi), isTrue, reason: p.ad);
+      final alt = p.urunler.expand((u) => [u, ...u.altUrunler]);
+      expect(alt.contains(otomatikGecis), isTrue, reason: p.ad);
+      expect(alt.contains(seksiyonelKapi), isTrue, reason: p.ad);
     }
   });
 
@@ -201,5 +202,12 @@ void main() {
     expect(x.kirikKose, 3);
     expect(miktar(x, Birim.m2), closeTo(2 - 0.12, 1e-9));
     expect(miktar(x, Birim.mtul), closeTo(6 + 2 * (0.5 - 0.7), 1e-9));
+  });
+
+  test('Ev menüsü: kapı yok, gruplu kutular alt ürünleri taşır', () {
+    final ev = projeTurleri.firstWhere((p) => p.id == 'ev');
+    expect(ev.urunler.map((u) => u.id), isNot(contains('kapi')));
+    expect(kepenkVeKapi.altUrunler.map((u) => u.id), containsAll(['kepenk', 'seksiyonel', 'otomatik_gecis']));
+    expect(tumUrunler['ruzgar_kirici'], isNotNull);
   });
 }

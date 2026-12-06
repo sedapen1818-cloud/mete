@@ -47,8 +47,12 @@ class Urun {
     required this.olcuTipi,
     required this.gruplar,
     this.kanatSayisiGrubu,
+    this.altUrunler = const [],
   });
   final String id;
+
+  /// Doluysa bu bir menü kutusudur: dokununca alt ürünler listelenir.
+  final List<Urun> altUrunler;
   final String ad;
   final String aciklama;
   final OlcuTipi olcuTipi;
@@ -526,10 +530,28 @@ const ruzgarKirici = Urun(
   ],
 );
 
+const kupesteVeRuzgar = Urun(
+  id: 'grp_kupeste',
+  ad: 'Küpeşte ve rüzgar kırıcı',
+  aciklama: 'Küpeşte · korkuluk · rüzgar kırıcı',
+  olcuTipi: OlcuTipi.dogrusal,
+  gruplar: [],
+  altUrunler: [kupeste, ruzgarKirici],
+);
+
+const kepenkVeKapi = Urun(
+  id: 'grp_kepenk',
+  ad: 'Kepenk ve kapı sistemleri',
+  aciklama: 'Kepenk · seksiyonel · otomatik geçiş',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [],
+  altUrunler: [kepenk, seksiyonelKapi, otomatikGecis],
+);
+
 const projeTurleri = [
-  ProjeTuru('ev', 'Ev', 'Pencere, kapı, cam balkon, küpeşte', [pencere, camBalkon, kapi, kupeste, ruzgarKirici, sineklik, zipPerde, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
-  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kapı, kompozit cephe, kepenk', [kapi, pencere, kompozit, kepenk, zipPerde, kupeste, ruzgarKirici, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
-  ProjeTuru('ofis', 'Ofis', 'Pencere, kapı, cephe', [pencere, kapi, kompozit, sineklik, kepenk, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
-  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupeste, sineklik, kepenk, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
-  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, ruzgarKirici, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('ev', 'Ev', 'Pencere, cam balkon, küpeşte, kepenk', [pencere, camBalkon, kupesteVeRuzgar, sineklik, zipPerde, kepenkVeKapi]),
+  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kompozit cephe, kepenk', [pencere, kompozit, kupesteVeRuzgar, zipPerde, kepenkVeKapi]),
+  ProjeTuru('ofis', 'Ofis', 'Pencere, cephe, kepenk', [pencere, kompozit, sineklik, zipPerde, kepenkVeKapi]),
+  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupesteVeRuzgar, sineklik, kepenkVeKapi]),
+  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, kupesteVeRuzgar, kepenkVeKapi]),
 ];
