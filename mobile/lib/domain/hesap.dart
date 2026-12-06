@@ -32,6 +32,9 @@ class Kalem {
   /// adet başı malzeme fiyatı.
   final int? ozelFiyatKurus;
 
+  /// Seksiyonel kapı panel sayısı (610 mm panel yüksekliği, VARSAYIM).
+  int get panelSayisi => (boyMm / 610).ceil();
+
   bool get ozelFiyatli => urun.gruplar.any((g) => secim(g).ad.contains('özel fiyat'));
 
   Secenek secim(SecenekGrubu g) {

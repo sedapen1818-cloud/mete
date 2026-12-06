@@ -47,6 +47,7 @@ final Map<String, UrunFiyati> varsayilanUrunFiyatlari = {
   'kupeste': const UrunFiyati(Birim.mtul, 280000),
   'kepenk': const UrunFiyati(Birim.m2, 250000),
   'otomatik_gecis': const UrunFiyati(Birim.m2, 450000),
+  'seksiyonel': const UrunFiyati(Birim.m2, 400000),
   'kompozit': const UrunFiyati(Birim.m2, 180000),
   'kis_bahcesi': const UrunFiyati(Birim.m2, 600000),
   'zip_perde': const UrunFiyati(Birim.m2, 220000),

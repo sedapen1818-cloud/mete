@@ -88,9 +88,11 @@ void main() {
     expect(Kalem.fromJson(kk.toJson())!.ozelFiyatKurus, 1500000);
   });
 
-  test('Otomatik geçiş her projede var', () {
+  test('Otomatik geçiş ve seksiyonel kapı her projede var', () {
+    expect(k(seksiyonelKapi, 3000, 2400).panelSayisi, 4);
     for (final p in projeTurleri) {
       expect(p.urunler.contains(otomatikGecis), isTrue, reason: p.ad);
+      expect(p.urunler.contains(seksiyonelKapi), isTrue, reason: p.ad);
     }
   });
 

@@ -225,6 +225,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
                       ]),
                     ),
                   const Divider(),
+                  if (urun.id == 'seksiyonel')
+                    Text('Panel sayısı: ${k.panelSayisi} (610 mm panel)', style: const TextStyle(fontSize: 12, color: soluk)),
                   Text('Fiyat neden bu? ${r.aciklama} Birim: $birim.', style: const TextStyle(fontSize: 12, color: soluk)),
                 ]),
               ),

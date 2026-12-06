@@ -338,6 +338,32 @@ const kepenk = Urun(
   ],
 );
 
+/// Seksiyonel garaj kapısı. Panel sayısı = yukarı yuvarla(boy / 610 mm).
+const seksiyonelKapi = Urun(
+  id: 'seksiyonel',
+  ad: 'Seksiyonel garaj kapısı',
+  aciklama: 'Standart · yüksek · giyotin yataklama',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Yataklama', [
+      Secenek('Standart yataklama'),
+      Secenek('Yüksek yataklama', katsayi: 1.1),
+      Secenek('Giyotin (dikey) yataklama', katsayi: 1.2),
+    ]),
+    SecenekGrubu('Panel', [
+      Secenek('40 mm poliüretan, çizgili'),
+      Secenek('40 mm poliüretan, düz', katsayi: 1.05),
+      Secenek('40 mm poliüretan, kaset', katsayi: 1.1),
+      Secenek('Camlı / alüminyum çerçeve panel', katsayi: 1.4),
+    ]),
+    SecenekGrubu('Yaya kapısı', [Secenek('Yok'), Secenek('Var', ekKurus: 1200000)]),
+    _motor,
+    _motorMarka,
+    _kontrol,
+    _renk,
+  ],
+);
+
 /// Her projeye eklenebilen otomatik geçiş sistemleri.
 const otomatikGecis = Urun(
   id: 'otomatik_gecis',
@@ -346,7 +372,6 @@ const otomatikGecis = Urun(
   olcuTipi: OlcuTipi.yuzey,
   gruplar: [
     SecenekGrubu('Sistem', [
-      Secenek('Seksiyonel garaj kapısı'),
       Secenek('Garaj kepengi', katsayi: 0.8),
       Secenek('Yana kayar bahçe kapısı motoru', katsayi: 0.6),
       Secenek('Fotoselli otomatik kayar cam kapı', katsayi: 1.3),
@@ -459,9 +484,9 @@ const ruzgarKirici = Urun(
 );
 
 const projeTurleri = [
-  ProjeTuru('ev', 'Ev', 'Pencere, kapı, cam balkon, küpeşte', [pencere, camBalkon, kapi, kupeste, ruzgarKirici, sineklik, zipPerde, otomatikGecis]),
-  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kapı, kompozit cephe, kepenk', [kapi, pencere, kompozit, kepenk, zipPerde, kupeste, ruzgarKirici, otomatikGecis]),
-  ProjeTuru('ofis', 'Ofis', 'Pencere, kapı, cephe', [pencere, kapi, kompozit, sineklik, kepenk, otomatikGecis]),
-  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupeste, sineklik, kepenk, otomatikGecis]),
-  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, ruzgarKirici, otomatikGecis]),
+  ProjeTuru('ev', 'Ev', 'Pencere, kapı, cam balkon, küpeşte', [pencere, camBalkon, kapi, kupeste, ruzgarKirici, sineklik, zipPerde, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kapı, kompozit cephe, kepenk', [kapi, pencere, kompozit, kepenk, zipPerde, kupeste, ruzgarKirici, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('ofis', 'Ofis', 'Pencere, kapı, cephe', [pencere, kapi, kompozit, sineklik, kepenk, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupeste, sineklik, kepenk, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, ruzgarKirici, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
 ];
