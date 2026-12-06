@@ -23,7 +23,7 @@ const _renkHex = {
 
 /// Çizimin hemen altında simgeyle seçilen gruplar (kanat ve kayıt).
 const _simgeli = {
-  'Kanat': ['◁', '▢', '◁▽', '▽', '⇆', '⇉', '⤒'],
+  'Kanat': [''],
   'Form': ['▭', '⌐'],
 };
 
@@ -253,7 +253,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   message: g.secenekler[i].ad,
                   child: ChoiceChip(
                     key: Key('simge_${g.ad}_$i'),
-                    avatar: Text(_simgeli[g.ad]![i % _simgeli[g.ad]!.length], style: const TextStyle(fontSize: 18)),
+                    avatar: g.ad == 'Kanat'
+                        ? SizedBox(width: 22, height: 22, child: CustomPaint(painter: _KanatIkon(g.secenekler[i].ad)))
+                        : Text(_simgeli[g.ad]![i % _simgeli[g.ad]!.length], style: const TextStyle(fontSize: 18)),
                     label: Text(g.secenekler[i].ad, style: const TextStyle(fontSize: 12)),
                     selected: (_sec[g.ad] ?? 0) == i,
                     onSelected: (_) => setState(() => _sec[g.ad] = i),
@@ -575,18 +577,7 @@ class _Cizim extends CustomPainter {
       ..color = soluk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    if (kanat.startsWith('Açılır') || kanat.startsWith('Çift')) {
-      // Yandan açılır: tepe noktası menteşe tarafında (dikey sembol).
-      c.drawPath(Path()..moveTo(b.right - 4, b.top + 4)..lineTo(b.left + 4, b.center.dy)..lineTo(b.right - 4, b.bottom - 4), ince);
-    }
-    if (kanat.startsWith('Vasistas') || kanat.startsWith('Çift')) {
-      // Vasistas: tepe noktası altta.
-      c.drawPath(Path()..moveTo(b.left + 4, b.top + 4)..lineTo(b.center.dx, b.bottom - 4)..lineTo(b.right - 4, b.top + 4), ince);
-    } else if (kanat.contains('ür')) {
-      c.drawLine(Offset(b.left + 10, b.center.dy), Offset(b.right - 10, b.center.dy), ince);
-      c.drawLine(Offset(b.right - 18, b.center.dy - 6), Offset(b.right - 10, b.center.dy), ince);
-      c.drawLine(Offset(b.right - 18, b.center.dy + 6), Offset(b.right - 10, b.center.dy), ince);
-    }
+    kanatSembolu(c, b, kanat, ince);
     final tp = TextPainter(
       text: TextSpan(text: '${en.round()} × ${boy.round()} mm', style: const TextStyle(color: soluk, fontSize: 11)),
       textDirection: TextDirection.ltr,
@@ -614,4 +605,64 @@ class _Sayac extends StatelessWidget {
           IconButton(key: Key('${anahtar}_arti'), onPressed: () => degisti(deger + 1), icon: const Icon(Icons.add)),
         ]),
       );
+}
+
+/// Kanat / açılım sembolü. Çizgiler menteşe tarafında birleşir.
+void kanatSembolu(Canvas c, Rect b, String kanat, Paint p) {
+  final i = b.width < 40 ? 2.0 : 4.0;
+  final r = b.deflate(i);
+  void yan(bool solMentese) => c.drawPath(
+      solMentese
+          ? (Path()..moveTo(r.right, r.top)..lineTo(r.left, r.center.dy)..lineTo(r.right, r.bottom))
+          : (Path()..moveTo(r.left, r.top)..lineTo(r.right, r.center.dy)..lineTo(r.left, r.bottom)),
+      p);
+  void vasistas() => c.drawPath(Path()..moveTo(r.left, r.bottom)..lineTo(r.center.dx, r.top)..lineTo(r.right, r.bottom), p);
+  final sag = kanat.contains('sağ');
+  if (kanat.startsWith('Açılır')) {
+    yan(!sag);
+  } else if (kanat.startsWith('Çift')) {
+    yan(!sag);
+    vasistas();
+  } else if (kanat.startsWith('Vasistas')) {
+    vasistas();
+  } else if (kanat.startsWith('Kapı')) {
+    yan(!sag);
+    final kol = Offset(sag ? r.left + r.width * 0.12 : r.right - r.width * 0.12, r.center.dy);
+    c.drawLine(kol, kol.translate(0, r.height * 0.08), p..strokeWidth = p.strokeWidth * 2);
+    p.strokeWidth = p.strokeWidth / 2;
+  } else if (kanat.startsWith('Lambiri')) {
+    final dikey = kanat.contains('dikey');
+    for (var k = 1; k < 6; k++) {
+      final t = k / 6;
+      if (dikey) {
+        c.drawLine(Offset(r.left + r.width * t, r.top), Offset(r.left + r.width * t, r.bottom), p);
+      } else {
+        c.drawLine(Offset(r.left, r.top + r.height * t), Offset(r.right, r.top + r.height * t), p);
+      }
+    }
+  } else if (kanat.contains('ür')) {
+    final y = r.center.dy, u = r.width * 0.2;
+    c.drawLine(Offset(r.left + u, y), Offset(r.right - u, y), p);
+    c.drawLine(Offset(r.right - u - u * 0.6, y - u * 0.5), Offset(r.right - u, y), p);
+    c.drawLine(Offset(r.right - u - u * 0.6, y + u * 0.5), Offset(r.right - u, y), p);
+  }
+}
+
+class _KanatIkon extends CustomPainter {
+  _KanatIkon(this.ad);
+  final String ad;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = mavi
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final r = Offset.zero & s;
+    c.drawRect(r.deflate(1), p);
+    kanatSembolu(c, r.deflate(1), ad, p);
+  }
+
+  @override
+  bool shouldRepaint(_KanatIkon o) => o.ad != ad;
 }
