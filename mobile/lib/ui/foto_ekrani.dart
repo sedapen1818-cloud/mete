@@ -19,13 +19,40 @@ class _FotoEkraniState extends State<FotoEkrani> {
   List<Offset>? _k; // sol üst, sağ üst, sağ alt, sol alt
   double _opaklik = 0.9;
   Size? _cizimBoyut;
+  ui.Image? _temiz;
+  bool _once = false;
 
   @override
   void initState() {
     super.initState();
-    ui.instantiateImageCodec(widget.cizim).then((c) => c.getNextFrame()).then((f) {
-      if (mounted) setState(() => _cizimBoyut = Size(f.image.width.toDouble(), f.image.height.toDouble()));
-    });
+    _hazirla();
+  }
+
+  /// Çizimin beyaz zeminini siler, camı yarı saydam yapar; böylece fotoğrafla kaynaşır.
+  Future<void> _hazirla() async {
+    final f = await (await ui.instantiateImageCodec(widget.cizim)).getNextFrame();
+    final img = f.image;
+    final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (bd == null) return;
+    final p = bd.buffer.asUint8List();
+    for (var i = 0; i < p.length; i += 4) {
+      final r = p[i], g = p[i + 1], b = p[i + 2];
+      final enAz = [r, g, b].reduce((a, c) => a < c ? a : c);
+      if (enAz > 236) {
+        p[i + 3] = 0; // zemin
+      } else if (b > r + 25 && b > 200) {
+        p[i + 3] = 70; // cam: yansıma gibi hafif
+      }
+    }
+    final buf = await ui.ImmutableBuffer.fromUint8List(p);
+    final desc = ui.ImageDescriptor.raw(buf, width: img.width, height: img.height, pixelFormat: ui.PixelFormat.rgba8888);
+    final yeni = (await (await desc.instantiateCodec()).getNextFrame()).image;
+    if (mounted) {
+      setState(() {
+        _temiz = yeni;
+        _cizimBoyut = Size(img.width.toDouble(), img.height.toDouble());
+      });
+    }
   }
 
   Future<void> _kaydet() async {
@@ -61,19 +88,27 @@ class _FotoEkraniState extends State<FotoEkrani> {
                   size: s,
                   child: Stack(children: [
                     Positioned.fill(child: Image.memory(widget.foto, fit: BoxFit.cover)),
-                    if (cb != null)
+                    if (cb != null && _temiz != null && !_once)
                       Positioned(
                         left: 0,
                         top: 0,
                         child: Transform(
                           transform: _homografi(cb, k),
-                          child: Opacity(opacity: _opaklik, child: Image.memory(widget.cizim, width: cb.width, height: cb.height, fit: BoxFit.fill)),
+                          child: Opacity(
+                            opacity: _opaklik,
+                            child: Container(
+                              decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x55000000), blurRadius: 18, offset: Offset(6, 8))]),
+                              child: RawImage(image: _temiz, width: cb.width, height: cb.height, fit: BoxFit.fill),
+                            ),
+                          ),
                         ),
                       ),
                   ]),
                 ),
               ),
+              if (!_once) IgnorePointer(child: CustomPaint(size: s, painter: _Cerceve(k))),
               for (var i = 0; i < 4; i++)
+                if (!_once)
                 Positioned(
                   left: k[i].dx - 16,
                   top: k[i].dy - 16,
@@ -93,10 +128,28 @@ class _FotoEkraniState extends State<FotoEkrani> {
           const SizedBox(width: 12),
           const Text('Saydamlık', style: TextStyle(fontSize: 12)),
           Expanded(child: Slider(value: _opaklik, min: 0.3, max: 1, onChanged: (v) => setState(() => _opaklik = v))),
+          SegmentedButton<bool>(
+            segments: const [ButtonSegment(value: true, label: Text('Önce')), ButtonSegment(value: false, label: Text('Sonra'))],
+            selected: {_once},
+            onSelectionChanged: (v) => setState(() => _once = v.first),
+          ),
+          const SizedBox(width: 8),
         ]),
       ]),
     );
   }
+}
+
+class _Cerceve extends CustomPainter {
+  _Cerceve(this.k);
+  final List<Offset> k;
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawPath(Path()..addPolygon(k, true), Paint()..color = const Color(0xCC38BDF8)..style = PaintingStyle.stroke..strokeWidth = 1.5);
+  }
+
+  @override
+  bool shouldRepaint(_Cerceve o) => true;
 }
 
 /// (0,0)-(w,h) dikdörtgenini verilen 4 köşeye taşıyan perspektif matrisi.
