@@ -146,6 +146,14 @@ class _KalemEkraniState extends State<KalemEkrani> {
         ),
       );
 
+  /// Cam sistemlerinde çizilecek kanat/panel sayısı.
+  int _panelSayisi(Kalem k) {
+    final p = kalemKesim(k)?.sistem ?? '';
+    if (p.startsWith("5'li")) return 5;
+    if (p.startsWith("3'lü") || urun.id == 'giyotin') return 3;
+    return (k.enMm / 700).ceil().clamp(2, 12);
+  }
+
   bool _panjurVar(Kalem k) => (urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok') != 'Yok';
 
   String? get _hata => olcuHatasi(urun.olcuTipi, int.tryParse(_en.text), int.tryParse(_boy.text), int.tryParse(_adet.text));
@@ -255,6 +263,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   aci: k.aciDerece ?? 90,
                   panjur: urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                   sineklik: k.sineklikTipi != 'Yok',
+                  sistem: urun.id,
+                  panel: _panelSayisi(k),
                   pervaz: urun.gruplar.where((g) => g.ad == 'Pervaz').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                   kirik: k.kirikKose,
                   kirikEnOran: k.enMm > 0 ? k.kirikEn / k.enMm : 0,
@@ -521,7 +531,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok'});
+  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok', this.sistem = '', this.panel = 0});
+  final String sistem;
+  final int panel;
   final String pervaz;
   final int kirik;
   final double kirikEnOran, kirikBoyOran;
@@ -695,7 +707,38 @@ class _Cizim extends CustomPainter {
       ..color = soluk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    for (final b in kanatlar) {
+    if (sistem == 'giyotin') {
+      // Giyotin: üst üste 3 yatay panel, yukarı ok.
+      for (var i = 1; i < panel; i++) {
+        final y = r.top + r.height * i / panel;
+        c.drawLine(Offset(r.left, y), Offset(r.right, y), p..strokeWidth = 4);
+      }
+      final x = r.center.dx, y0 = r.bottom - 10, y1 = r.top + r.height / panel;
+      c.drawLine(Offset(x, y0), Offset(x, y1), ince);
+      c.drawLine(Offset(x - 6, y1 + 8), Offset(x, y1), ince);
+      c.drawLine(Offset(x + 6, y1 + 8), Offset(x, y1), ince);
+    } else if (sistem == 'surme_balkon' || sistem == 'cam_balkon') {
+      // Sürme: yan yana paneller ve sağ-sol ok; katlanır: zikzak.
+      for (var i = 1; i < panel; i++) {
+        final x = r.left + r.width * i / panel;
+        c.drawLine(Offset(x, r.top), Offset(x, r.bottom), p..strokeWidth = 3);
+      }
+      final w = r.width / panel, y = r.center.dy;
+      for (var i = 0; i < panel; i++) {
+        final x0 = r.left + w * i;
+        if (sistem == 'surme_balkon') {
+          final d = i.isEven ? 1 : -1, a = x0 + w * 0.25, b = x0 + w * 0.75;
+          c.drawLine(Offset(a, y), Offset(b, y), ince);
+          final uc = d > 0 ? b : a;
+          c.drawLine(Offset(uc - 6 * d, y - 5), Offset(uc, y), ince);
+          c.drawLine(Offset(uc - 6 * d, y + 5), Offset(uc, y), ince);
+        } else {
+          c.drawLine(Offset(x0 + 3, r.bottom - 6), Offset(x0 + w / 2, r.top + 6), ince);
+          c.drawLine(Offset(x0 + w / 2, r.top + 6), Offset(x0 + w - 3, r.bottom - 6), ince);
+        }
+      }
+    }
+    for (final b in sistem == 'giyotin' || sistem.contains('balkon') ? <Rect>[] : kanatlar) {
       final sabit = kanat.startsWith('Sabit') || kanat.startsWith('Lambiri');
       final kb = b.deflate(7);
       if (!sabit && kb.width > 8 && kb.height > 8) {
@@ -723,7 +766,7 @@ class _Cizim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
+  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.sistem != sistem || o.panel != panel || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
 }
 
 class _Sayac extends StatelessWidget {
