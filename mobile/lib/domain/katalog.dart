@@ -158,7 +158,7 @@ const pencere = Urun(
   olcuTipi: OlcuTipi.dograma,
   gruplar: [
     SecenekGrubu('Sistem', [Secenek('PVC'), Secenek('Alüminyum')]),
-    SecenekGrubu('Form', [Secenek('Düz'), Secenek('Açılı (köşe)', katsayi: 1.1), Secenek('Eğimli (trapez)', katsayi: 1.15), Secenek('Kırık köşe (sol üst)', katsayi: 1.15), Secenek('Kırık köşe (sağ üst)', katsayi: 1.15)]),
+    SecenekGrubu('Form', [Secenek('Düz'), Secenek('Açılı (köşe)', katsayi: 1.1), Secenek('Eğimli (trapez)', katsayi: 1.15), Secenek('Kırık köşe (sol üst)', katsayi: 1.15), Secenek('Kırık köşe (sağ üst)', katsayi: 1.15), Secenek('Kırık köşe (iki üst)', katsayi: 1.2)]),
     _marka,
     _seri,
     SecenekGrubu('Kanat', [
@@ -182,6 +182,19 @@ const pencere = Urun(
       Secenek('Yok'),
       Secenek('Dış panjur', ekKurus: 250000),
       Secenek('Monoblok', ekKurus: 400000),
+    ]),
+    SecenekGrubu('Pervaz', [
+      Secenek('Yok'),
+      Secenek('4 taraf', katsayi: 1.04),
+      Secenek('3 taraf (alt hariç)', katsayi: 1.03),
+      Secenek('Sağ - sol', katsayi: 1.02),
+      Secenek('Sadece sağ', katsayi: 1.01),
+      Secenek('Sadece sol', katsayi: 1.01),
+    ]),
+    SecenekGrubu('Pervaz yüzü', [
+      Secenek('Önlü (dış)'),
+      Secenek('Arkalı (iç)'),
+      Secenek('Arkalı önlü', katsayi: 1.03),
     ]),
     SecenekGrubu('Sineklik', [
       Secenek('Yok'),

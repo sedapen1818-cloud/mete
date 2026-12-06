@@ -26,7 +26,7 @@ const _renkHex = {
 /// Çizimin hemen altında simgeyle seçilen gruplar (kanat ve kayıt).
 const _simgeli = {
   'Kanat': [''],
-  'Form': ['▭', '⌐', '⏢', '◸', '◹'],
+  'Form': ['▭', '⌐', '⏢', '◸', '◹', '⬠'],
 };
 
 /// Sekme olarak gösterilen gruplar.
@@ -255,6 +255,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   aci: k.aciDerece ?? 90,
                   panjur: urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                   sineklik: k.sineklikTipi != 'Yok',
+                  pervaz: urun.gruplar.where((g) => g.ad == 'Pervaz').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                   kirik: k.kirikKose,
                   kirikEnOran: k.enMm > 0 ? k.kirikEn / k.enMm : 0,
                   kirikBoyOran: k.boyMm > 0 ? k.kirikBoy / max(k.boyMm, k.sagBoy) : 0,
@@ -520,7 +521,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0});
+  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok'});
+  final String pervaz;
   final int kirik;
   final double kirikEnOran, kirikBoyOran;
   final double solOran, sagOran;
@@ -564,14 +566,14 @@ class _Cizim extends CustomPainter {
     final solUst = Offset(r.left, r.bottom - r.height * solOran);
     final sagUst = Offset(r.right, r.bottom - r.height * sagOran);
     final govde = Path()..moveTo(r.left, r.bottom);
-    if (kirik == 1) {
+    if (kirik == 1 || kirik == 3) {
       govde
         ..lineTo(solUst.dx, solUst.dy + ky)
         ..lineTo(solUst.dx + kx, solUst.dy);
     } else {
       govde.lineTo(solUst.dx, solUst.dy);
     }
-    if (kirik == 2) {
+    if (kirik == 2 || kirik == 3) {
       govde
         ..lineTo(sagUst.dx - kx, sagUst.dy)
         ..lineTo(sagUst.dx, sagUst.dy + ky);
@@ -581,19 +583,44 @@ class _Cizim extends CustomPainter {
     govde
       ..lineTo(r.right, r.bottom)
       ..close();
+    final hat = Paint()
+      ..color = const Color(0xFF64748B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    if (pervaz != 'Yok') {
+      // Pervaz: seçilen kenarlarda kasanın dışında bant.
+      final pv = Paint()..color = renk;
+      final o = r.inflate(13);
+      final sol = pervaz != 'Sadece sağ', sag = pervaz != 'Sadece sol';
+      final ust = pervaz.startsWith('4') || pervaz.startsWith('3'), alt = pervaz.startsWith('4');
+      final bantlar = [
+        if (sol) Rect.fromLTRB(o.left, o.top, r.left - 5, o.bottom),
+        if (sag) Rect.fromLTRB(r.right + 5, o.top, o.right, o.bottom),
+        if (ust) Rect.fromLTRB(o.left, o.top, o.right, r.top - 5),
+        if (alt) Rect.fromLTRB(o.left, r.bottom + 5, o.right, o.bottom),
+      ];
+      for (final b in bantlar) {
+        c.drawRect(b, pv);
+        c.drawRect(b, hat);
+      }
+    }
     c.drawPath(govde, Paint()..color = zip ? const Color(0xCCDBEAFE) : const Color(0xFFDBEAFE));
     final p = Paint()
       ..color = renk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6;
-    c.drawPath(govde, p);
+    // Kasa: içe doğru kalın profil bandı ve ince hatlar (sabit bölmelerde de görünür).
+    c.drawPath(govde, hat);
     c.save();
     c.clipPath(govde);
-    // İnce dış hat: beyaz doğrama beyaz zeminde de görünsün.
-    c.drawRect(r.inflate(3), Paint()
-      ..color = const Color(0xFF94A3B8)
+    c.drawPath(govde, Paint()
+      ..color = const Color(0xFF64748B)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1);
+      ..strokeWidth = 12);
+    c.drawPath(govde, Paint()
+      ..color = renk
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10);
     if (w2 > 0) {
       // Açılı ikinci kol: perspektif paralelkenar.
       final egim = h * 0.12;
@@ -665,7 +692,18 @@ class _Cizim extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     for (final b in kanatlar) {
-      kanatSembolu(c, b, kanat, ince);
+      final sabit = kanat.startsWith('Sabit') || kanat.startsWith('Lambiri');
+      final kb = b.deflate(7);
+      if (!sabit && kb.width > 8 && kb.height > 8) {
+        // Kanat profili: kasanın içinde ayrı çerçeve.
+        c.drawRect(kb, Paint()
+          ..color = renk
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5);
+        c.drawRect(kb.inflate(2.5), hat);
+        c.drawRect(kb.deflate(2.5), hat);
+      }
+      kanatSembolu(c, sabit ? b.deflate(5) : kb.deflate(3), kanat, ince);
     }
     c.restore();
     final tp = TextPainter(
@@ -681,7 +719,7 @@ class _Cizim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
+  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
 }
 
 class _Sayac extends StatelessWidget {
