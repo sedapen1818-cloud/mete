@@ -452,6 +452,22 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
       ekUrun += _r(m * f.kurus * kats * k.adet);
       ekNot.add('${ad.toLowerCase()}: ${t.toLowerCase()} ${uz.round()}×${h.round()} mm');
     }
+    // Yan cephede sistem varsa üstteki eğim üçgeni otomatik eğimli sabit doğrama.
+    final egim = (k.arkaYuk - k.onYuk).toDouble();
+    for (final ad in const ['Sol cephe', 'Sağ cephe']) {
+      if (!k.kisAcikCepheler.contains(ad) || egim <= 0) continue;
+      final t = _grupAdi(k, ad);
+      if (t == 'Açık (boş)') continue;
+      final f = a.fiyat(pencere);
+      final m2 = (k.boyMm * egim / 2 / 1e6).clamp(0.5, double.infinity);
+      ekUrun += _r((f.birim == Birim.m2 ? m2 : k.boyMm / 1000) * f.kurus * 1.15 * k.adet);
+      ekNot.add('${ad.toLowerCase()} üstü eğimli sabit doğrama ${k.boyMm}×${egim.round()} mm');
+    }
+    // Kutu profil: 4 köşe + ön cephe ara bölmeler (örnek 300 ₺/m).
+    final araKutu = k.dikeyOlculer.where((x) => x > 0 && x < k.enMm).length;
+    final kutuM = (2 * k.onYuk + 2 * k.arkaYuk + araKutu * k.onYuk) / 1000;
+    ekUrun += _r(kutuM * 30000 * k.adet);
+    ekNot.add('kutu profil ${4 + araKutu} adet, ${kutuM.toStringAsFixed(1)} m');
     final kapiYeri = _grupAdi(k, 'Kapı yeri');
     if (kapiYeri != 'Yok') {
       final kt = _grupAdi(k, 'Kapı tipi');
