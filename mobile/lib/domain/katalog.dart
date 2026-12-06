@@ -626,7 +626,8 @@ const ruzgarKirici = Urun(
       Secenek('Motorlu', katsayi: 1.2, ekKurus: 1200000),
       Secenek('Sabit', katsayi: 0.8),
     ]),
-    SecenekGrubu('Cam', [Secenek('Temperli'), Secenek('Lamine', katsayi: 1.15)]),
+    SecenekGrubu('Model', [Secenek('Standart'), Secenek('Önü saksılıklı', katsayi: 1.3)]),
+    SecenekGrubu('Cam', [Secenek('Ön sabit 10 mm + hareketli 8 mm temperli'), Secenek('Ön sabit 10 mm + hareketli 8 mm lamine', katsayi: 1.15)]),
     _renk,
   ],
 );

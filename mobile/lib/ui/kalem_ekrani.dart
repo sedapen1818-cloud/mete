@@ -267,7 +267,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 painter: _Cizim(
                   en: (k.cepheSayisi > 1 ? k.toplamEnMm : k.enMm).toDouble(),
                   cepheler: k.cepheler,
-                  korkuluk: urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
+                  korkuluk: urun.id == 'ruzgar_kirici' ? [k.secimAdi('Model', 'Standart'), k.secimAdi('Hareket', 'Manuel')] : urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
                   jaluzi: k.secimAdi('Cam', '').startsWith('Jaluzili') ? 1 : 0,
                   altSabit: k.boyMm > 0 ? (k.altSabitMm ?? 400) / k.boyMm : 0,
                   ustSabit: k.boyMm > 0 ? (k.ustSabitMm ?? 400) / k.boyMm : 0,
@@ -663,7 +663,7 @@ class _Cizim extends CustomPainter {
         c.drawRect(b, hat);
       }
     }
-    final korkulukMu = sistem == 'kupeste';
+    final korkulukMu = sistem == 'kupeste' || sistem == 'ruzgar_kirici';
     if (!korkulukMu) c.drawPath(govde, Paint()..color = zip ? const Color(0xCCDBEAFE) : const Color(0xFFDBEAFE));
     final p = Paint()
       ..color = renk
@@ -828,6 +828,52 @@ class _Cizim extends CustomPainter {
         c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = const Color(0xFF334155)..strokeWidth = kalin + 2..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
         c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = renkK..strokeWidth = kalin..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
       }
+    } else if (sistem == 'ruzgar_kirici' && korkuluk.length == 2) {
+      // Rüzgar kırıcı: altta 10 mm ön sabit cam, üstte 8 mm hareketli cam; istenirse önde saksılık.
+      final saksi = korkuluk[0].contains('saksı');
+      final zemin = r.bottom - 2;
+      final ust = r.top + 6;
+      final sabitUst = ust + (zemin - ust) * 0.5;
+      final n = max(1, (en / 1000).round());
+      final cam = Paint()..color = const Color(0x5538BDF8);
+      final dikme = Paint()..color = renk..strokeWidth = 5;
+      final koyu = Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+      for (var i = 0; i < n; i++) {
+        final x0 = r.left + r.width * i / n, x1 = r.left + r.width * (i + 1) / n;
+        final sabit = Rect.fromLTRB(x0 + 3, sabitUst, x1 - 3, zemin);
+        final hareketli = Rect.fromLTRB(x0 + 7, ust, x1 - 7, sabitUst + 10);
+        c.drawRect(hareketli, cam);
+        c.drawRect(hareketli, koyu);
+        c.drawRect(sabit, Paint()..color = const Color(0x7738BDF8));
+        c.drawRect(sabit, koyu..strokeWidth = 2.5);
+        koyu.strokeWidth = 1.5;
+        if (korkuluk[1] != 'Sabit') {
+          final ax = hareketli.center.dx;
+          c.drawLine(Offset(ax, sabitUst - 6), Offset(ax, ust + 12), ince);
+          c.drawLine(Offset(ax - 5, ust + 18), Offset(ax, ust + 12), ince);
+          c.drawLine(Offset(ax + 5, ust + 18), Offset(ax, ust + 12), ince);
+          c.drawLine(Offset(ax, sabitUst + 18), Offset(ax, zemin - 8), ince);
+          c.drawLine(Offset(ax - 5, zemin - 14), Offset(ax, zemin - 8), ince);
+          c.drawLine(Offset(ax + 5, zemin - 14), Offset(ax, zemin - 8), ince);
+        }
+      }
+      for (var i = 0; i <= n; i++) {
+        final x = (r.left + r.width * i / n).clamp(r.left + 2, r.right - 2);
+        c.drawLine(Offset(x, ust - 4), Offset(x, zemin), dikme);
+      }
+      final yazi = TextPainter(text: const TextSpan(text: 'hareketli 8 mm  ·  ön sabit 10 mm', style: TextStyle(fontSize: 9, color: Color(0xFF334155))), textDirection: TextDirection.ltr)..layout();
+      yazi.paint(c, Offset(r.left + 4, ust - 16));
+      if (saksi) {
+        // Önde saksılık: kutu ve bitkiler.
+        final sk = Rect.fromLTRB(r.left, zemin - (zemin - ust) * 0.28, r.right, zemin + 2);
+        c.drawRect(sk, Paint()..color = renk);
+        c.drawRect(sk, koyu);
+        final yaprak = Paint()..color = const Color(0xFF16A34A);
+        for (var x = sk.left + 10; x < sk.right - 6; x += 16) {
+          c.drawOval(Rect.fromCenter(center: Offset(x, sk.top - 4), width: 14, height: 10), yaprak);
+          c.drawOval(Rect.fromCenter(center: Offset(x + 6, sk.top - 9), width: 10, height: 8), yaprak);
+        }
+      }
     } else if (sistem == 'giyotin') {
       // Giyotin: üst üste 3 yatay panel, yukarı ok.
       for (var i = 1; i < panel; i++) {
@@ -926,7 +972,7 @@ class _Cizim extends CustomPainter {
         c.drawLine(Offset(uc - 6 * d, y + 5), Offset(uc, y), ince);
       }
     }
-    for (final b in sistem == 'giyotin' || sistem == 'kupeste' || sistem.contains('balkon') ? <Rect>[] : kanatlar) {
+    for (final b in sistem == 'giyotin' || korkulukMu || sistem.contains('balkon') ? <Rect>[] : kanatlar) {
       final sabit = kanat.startsWith('Sabit') || kanat.startsWith('Lambiri');
       final kb = b.deflate(7);
       if (!sabit && kb.width > 8 && kb.height > 8) {
