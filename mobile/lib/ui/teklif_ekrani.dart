@@ -43,6 +43,7 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
           ayarlar: u.ayarlar,
           musteriAdi: u.musteriAdi.isEmpty ? 'Sayın Müşterimiz' : u.musteriAdi,
           projeTuru: u.proje.ad,
+          cizimler: u.cizimler,
         );
         await pdfPaylas(b, 'teklif-${teklifNo(DateTime.now())}.pdf');
       });

@@ -26,6 +26,7 @@ Future<Uint8List> teklifPdf({
   DateTime? tarih,
   pw.Font? font,
   pw.Font? fontBold,
+  Map<String, Uint8List> cizimler = const {},
 }) async {
   final t = tarih ?? DateTime.now();
   final normal = font ?? pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'));
@@ -170,6 +171,24 @@ Future<Uint8List> teklifPdf({
               5: pw.Alignment.centerRight,
             },
           ),
+          if (kalemler.any((k) => cizimler.containsKey(k.id))) ...[
+            pw.SizedBox(height: 12),
+            pw.Text('Uygulanacak sistemler', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: _lacivert)),
+            pw.SizedBox(height: 6),
+            pw.Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final k in kalemler)
+                if (cizimler[k.id] != null)
+                  pw.Container(
+                    width: 255,
+                    padding: const pw.EdgeInsets.all(4),
+                    decoration: pw.BoxDecoration(border: pw.Border.all(color: _acik, width: 1)),
+                    child: pw.Column(children: [
+                      pw.Image(pw.MemoryImage(cizimler[k.id]!), height: 110, fit: pw.BoxFit.contain),
+                      pw.Text('${k.etiket} · ${k.urun.ad} · ${k.enMm} × ${k.boyMm} mm', style: const pw.TextStyle(fontSize: 8)),
+                    ]),
+                  ),
+            ]),
+          ],
           pw.SizedBox(height: 14),
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             pw.Expanded(

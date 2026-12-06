@@ -16,6 +16,9 @@ class Uygulama extends ChangeNotifier {
   FiyatAyarlari ayarlar = FiyatAyarlari();
   ProjeTuru proje = projeTurleri.first;
   String musteriAdi = '';
+
+  /// Poz id → 3D çizim görüntüsü (PNG); teklif PDF'ine eklenir.
+  final Map<String, Uint8List> cizimler = {};
   String musteriTelefon = '';
   int daireSayisi = 1;
   List<Kalem> kalemler = [];
