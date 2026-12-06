@@ -117,6 +117,41 @@ class _PanelEkraniState extends State<PanelEkrani> {
                 ]),
               ),
             ),
+          const _Baslik('Ek fiyatlar (KDV hariç)'),
+          for (final e in sabitEtiketleri.entries)
+            _para(e.value, a.sabit(e.key), (k) => a = a.kopya(sabitler: {...a.sabitler, e.key: k}), key: Key('sabit_${e.key}')),
+          const _Baslik('Seçenek katsayıları'),
+          const Text('1 = baz fiyat. Ör. 1,15 seçeneği %15 pahalı yapar.', style: TextStyle(color: soluk, fontSize: 12)),
+          for (final urun in urunler)
+            if (urun.gruplar.any((g) => g.secenekler.any((x) => x.katsayi != 1.0)))
+              ExpansionTile(
+                key: Key('katsayi_${urun.id}'),
+                title: Text(urun.ad, style: const TextStyle(fontSize: 14)),
+                tilePadding: EdgeInsets.zero,
+                children: [
+                  for (final g in urun.gruplar)
+                    for (final x in g.secenekler)
+                      if (x.katsayi != 1.0 || a.katsayilar.containsKey('${urun.id}|${g.ad}|${x.ad}'))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(children: [
+                            Expanded(child: Text('${g.ad}: ${x.ad}', style: const TextStyle(fontSize: 12))),
+                            SizedBox(
+                              width: 80,
+                              child: TextFormField(
+                                initialValue: (a.katsayilar['${urun.id}|${g.ad}|${x.ad}'] ?? x.katsayi).toString().replaceAll('.', ','),
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: const InputDecoration(prefixText: '×', isDense: true),
+                                onChanged: (v) {
+                                  final d = double.tryParse(v.replaceAll(',', '.'));
+                                  if (d != null && d > 0 && d < 20) a = a.kopya(katsayilar: {...a.katsayilar, '${urun.id}|${g.ad}|${x.ad}': d});
+                                },
+                              ),
+                            ),
+                          ]),
+                        ),
+                ],
+              ),
           const _Baslik('Giderler'),
           _para('Kumanda (adet başı, kumandalı seçimlerde)', a.kumandaFiyat, (k) => a = a.kopya(kumandaFiyat: k)),
           _para('Aksesuar (adet başı)', a.aksesuarAdet, (k) => a = a.kopya(aksesuarAdet: k)),
