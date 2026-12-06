@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
+import 'foto_ekrani.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'dart:math';
@@ -115,7 +118,39 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late final _orta = TextEditingController(text: '${widget.mevcut?.ortaKayitMm ?? 1000}');
   double _kisAci = 0.5;
   double _aci3d = -0.35;
+  bool _uc3Acik = false;
+  late final _yeniId = DateTime.now().microsecondsSinceEpoch.toString();
   final _cizimKey = GlobalKey();
+
+  Future<Uint8List?> _cizimPng() async {
+    final b = _cizimKey.currentContext?.findRenderObject();
+    if (b is! RenderRepaintBoundary) return null;
+    final img = await b.toImage(pixelRatio: 2);
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    return data?.buffer.asUint8List();
+  }
+
+  Future<void> _fotodaGoster() async {
+    final kaynak = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.photo_camera), title: const Text('Fotoğraf çek'), onTap: () => Navigator.pop(c, ImageSource.camera)),
+          ListTile(leading: const Icon(Icons.photo_library), title: const Text('Galeriden seç'), onTap: () => Navigator.pop(c, ImageSource.gallery)),
+        ]),
+      ),
+    );
+    if (kaynak == null) return;
+    final x = await ImagePicker().pickImage(source: kaynak, maxWidth: 1600);
+    if (x == null) return;
+    final foto = await x.readAsBytes();
+    final cizim = await _cizimPng();
+    if (cizim == null || !mounted) return;
+    final sonuc = await Navigator.push<Uint8List>(context, MaterialPageRoute(builder: (_) => FotoEkrani(foto: foto, cizim: cizim)));
+    if (sonuc == null || !mounted) return;
+    widget.u.cizimler['${_kalem().id}_foto'] = sonuc;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fotoğraflı görünüm teklife eklenecek.')));
+  }
 
   /// Çizimi PNG olarak saklar (teklif PDF'inde müşteriye gösterilir).
   Future<void> _cizimSakla(String id) async {
@@ -138,7 +173,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
   Urun get urun => widget.urun;
 
   Kalem _kalem() => Kalem(
-        id: widget.mevcut?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+        id: widget.mevcut?.id ?? _yeniId,
         urun: urun,
         etiket: _etiket.text.trim().isEmpty ? 'Poz' : _etiket.text.trim(),
         enMm: int.tryParse(_en.text) ?? 0,
@@ -169,7 +204,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
   /// Tüm sistemlerde 3D perspektif görünüm; yatay sürükleyince döner.
   Widget _uc3(Widget child) {
-    if (urun.id == 'kis_bahcesi') return child;
+    if (urun.id == 'kis_bahcesi' || !_uc3Acik) return child;
     return Stack(children: [
       // Profil kalınlığı: çizimin koyulaştırılmış kopyaları arkaya dizilir.
       for (var z = 5; z >= 1; z--)
@@ -360,7 +395,22 @@ class _KalemEkraniState extends State<KalemEkrani> {
           )),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Wrap(spacing: 0, runSpacing: 0, children: [
+            child: Wrap(spacing: 0, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (urun.id != 'kis_bahcesi')
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: FilterChip(label: const Text('3D görünüm', style: TextStyle(fontSize: 11)), selected: _uc3Acik, onSelected: (v) => setState(() => _uc3Acik = v), visualDensity: VisualDensity.compact),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ActionChip(
+                  key: const Key('foto_goster'),
+                  avatar: const Icon(Icons.photo_camera, size: 16),
+                  label: const Text('Fotoğrafta göster', style: TextStyle(fontSize: 11)),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _fotodaGoster,
+                ),
+              ),
               for (final m in _malzemeler.keys)
                 Padding(
                   padding: const EdgeInsets.only(right: 6),

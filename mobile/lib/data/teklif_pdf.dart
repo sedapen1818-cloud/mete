@@ -171,20 +171,21 @@ Future<Uint8List> teklifPdf({
               5: pw.Alignment.centerRight,
             },
           ),
-          if (kalemler.any((k) => cizimler.containsKey(k.id))) ...[
+          if (kalemler.any((k) => cizimler.containsKey(k.id) || cizimler.containsKey('${k.id}_foto'))) ...[
             pw.SizedBox(height: 12),
             pw.Text('Uygulanacak sistemler', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: _lacivert)),
             pw.SizedBox(height: 6),
             pw.Wrap(spacing: 8, runSpacing: 8, children: [
               for (final k in kalemler)
-                if (cizimler[k.id] != null)
+                for (final anahtar in [k.id, '${k.id}_foto'])
+                if (cizimler[anahtar] != null)
                   pw.Container(
                     width: 255,
                     padding: const pw.EdgeInsets.all(4),
                     decoration: pw.BoxDecoration(border: pw.Border.all(color: _acik, width: 1)),
                     child: pw.Column(children: [
-                      pw.Image(pw.MemoryImage(cizimler[k.id]!), height: 110, fit: pw.BoxFit.contain),
-                      pw.Text('${k.etiket} · ${k.urun.ad} · ${k.enMm} × ${k.boyMm} mm', style: const pw.TextStyle(fontSize: 8)),
+                      pw.Image(pw.MemoryImage(cizimler[anahtar]!), height: anahtar.endsWith('_foto') ? 160 : 110, fit: pw.BoxFit.contain),
+                      pw.Text('${anahtar.endsWith('_foto') ? 'Yerinde görünüm · ' : ''}${k.etiket} · ${k.urun.ad} · ${k.enMm} × ${k.boyMm} mm', style: const pw.TextStyle(fontSize: 8)),
                     ]),
                   ),
             ]),
