@@ -112,6 +112,7 @@ class Kalem {
   /// Fiyatta kullanılan toplam en (açılıda iki kol).
   int get toplamEnMm => enMm + (aciliMi ? (en2Mm ?? 0) : 0);
 
+  String secimAdi(String ad, String yoksa) => urun.gruplar.where((g) => g.ad == ad).map((g) => secim(g).ad).firstOrNull ?? yoksa;
   String _grup(String ad) => urun.gruplar.where((g) => g.ad == ad).map((g) => secim(g).ad).firstOrNull ?? 'Yok';
   String get sineklikTipi => _grup('Sineklik');
   String get zipTipi => _grup('Zip perde');
