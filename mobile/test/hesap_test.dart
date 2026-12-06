@@ -39,7 +39,7 @@ void main() {
   });
 
   test('Küpeşte mtül = en', () {
-    expect(satir(kalemHesapla(k(kupeste, 2500, 1000, 1, {'Dolgu': 1, 'Kullanım': 0}), a), 'Malzeme'), 700000);
+    expect(satir(kalemHesapla(k(kupeste, 2500, 1000, 1, {'Dolgu': 4, 'Kullanım': 0}), a), 'Malzeme'), 700000);
   });
 
   test('Doğrusal üründe boy yok sayılır, işçilik metre bazlı', () {
@@ -60,6 +60,11 @@ void main() {
     final r = kalemHesapla(k(pencere, 1500, 1200, 1, {'Cam': temper}), a);
     expect(satir(r, 'Malzeme'), 135000 + (1.8 * 90000 * 1.15 * 1.1).round());
     expect(r.aciklama, contains('8 mm temperli'));
+  });
+
+  test('Cam rengi yalnız camı etkiler', () {
+    final fume = kalemHesapla(k(pencere, 1500, 1200, 1, {'Cam rengi': 1}), a);
+    expect(satir(fume, 'Malzeme'), 135000 + (1.8 * 90000 * 1.15 * 1.1).round());
   });
 
   test('RAL kodu özete yazılır', () {
