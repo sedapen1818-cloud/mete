@@ -26,7 +26,7 @@ const _renkHex = {
 /// Çizimin hemen altında simgeyle seçilen gruplar (kanat ve kayıt).
 const _simgeli = {
   'Kanat': [''],
-  'Form': ['▭', '⌐', '⏢', '◸', '◹'],
+  'Form': ['▭', '⌐', '⏢', '◸', '◹', '⬠'],
 };
 
 /// Sekme olarak gösterilen gruplar.
@@ -566,14 +566,14 @@ class _Cizim extends CustomPainter {
     final solUst = Offset(r.left, r.bottom - r.height * solOran);
     final sagUst = Offset(r.right, r.bottom - r.height * sagOran);
     final govde = Path()..moveTo(r.left, r.bottom);
-    if (kirik == 1) {
+    if (kirik == 1 || kirik == 3) {
       govde
         ..lineTo(solUst.dx, solUst.dy + ky)
         ..lineTo(solUst.dx + kx, solUst.dy);
     } else {
       govde.lineTo(solUst.dx, solUst.dy);
     }
-    if (kirik == 2) {
+    if (kirik == 2 || kirik == 3) {
       govde
         ..lineTo(sagUst.dx - kx, sagUst.dy)
         ..lineTo(sagUst.dx, sagUst.dy + ky);

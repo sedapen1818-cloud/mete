@@ -97,12 +97,12 @@ class Kalem {
   /// Kırık köşe: kesilen köşenin yatay ve dikey ölçüsü (boşsa 300 mm).
   final int? kirikEnMm;
   final int? kirikBoyMm;
-  /// 0 yok, 1 sol üst, 2 sağ üst.
+  /// 0 yok, 1 sol üst, 2 sağ üst, 3 iki üst köşe.
   int get kirikKose {
     final f = urun.gruplar.where((g) => g.ad == 'Form').map((g) => secim(g).ad).firstOrNull ?? '';
-    return f.startsWith('Kırık köşe (sol') ? 1 : f.startsWith('Kırık köşe (sağ') ? 2 : 0;
+    return f.startsWith('Kırık köşe (sol') ? 1 : f.startsWith('Kırık köşe (sağ') ? 2 : f.startsWith('Kırık köşe (iki') ? 3 : 0;
   }
-  double get kirikEn => kirikKose == 0 ? 0 : (kirikEnMm ?? 300).clamp(0, enMm).toDouble();
+  double get kirikEn => kirikKose == 0 ? 0 : (kirikEnMm ?? 300).clamp(0, kirikKose == 3 ? enMm / 2 : enMm).toDouble();
   double get kirikBoy => kirikKose == 0 ? 0 : (kirikBoyMm ?? 300).clamp(0, boyMm).toDouble();
 
   int get sagBoy => egimliMi ? (sagBoyMm ?? boyMm) : boyMm;
@@ -284,7 +284,7 @@ double miktar(Kalem k, Birim b) {
   }
   if (b == Birim.m2) {
     // Eğimli doğramada trapez alanı: en × (sol + sağ) / 2.
-    final alan = (k.egimliMi ? enM * (boyM + k.sagBoy / 1000) / 2 : enM * boyM) - k.kirikEn * k.kirikBoy / 2e6;
+    final alan = (k.egimliMi ? enM * (boyM + k.sagBoy / 1000) / 2 : enM * boyM) - k.kirikEn * k.kirikBoy / 2e6 * (k.kirikKose == 3 ? 2 : 1);
     return (alan < 1 ? 1.0 : alan) * k.adet;
   }
   if (k.urun.olcuTipi != OlcuTipi.dograma) return enM * k.adet;
@@ -298,7 +298,7 @@ double miktar(Kalem k, Birim b) {
   if (k.kirikKose != 0) {
     // Kırık köşe: kesilen iki kenar yerine eğik kenar.
     final a = k.kirikEn / 1000, b = k.kirikBoy / 1000;
-    m += sqrt(a * a + b * b) - a - b;
+    m += (sqrt(a * a + b * b) - a - b) * (k.kirikKose == 3 ? 2 : 1);
   }
   // Açılı doğramada köşe birleşim dikmesi.
   if (k.aciliMi) m += boyM;

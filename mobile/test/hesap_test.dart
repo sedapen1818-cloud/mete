@@ -201,4 +201,11 @@ void main() {
     expect(miktar(x, Birim.m2), closeTo(2 - 0.06, 1e-9));
     expect(miktar(x, Birim.mtul), closeTo(6 + 0.5 - 0.7, 1e-9));
   });
+
+  test('İki üst köşesi kırık', () {
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 5}, kirikEnMm: 400, kirikBoyMm: 300);
+    expect(x.kirikKose, 3);
+    expect(miktar(x, Birim.m2), closeTo(2 - 0.12, 1e-9));
+    expect(miktar(x, Birim.mtul), closeTo(6 + 2 * (0.5 - 0.7), 1e-9));
+  });
 }
