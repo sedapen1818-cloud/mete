@@ -63,6 +63,17 @@ class Kalem {
   /// Fiyatta kullanılan toplam en (açılıda iki kol).
   int get toplamEnMm => enMm + (aciliMi ? (en2Mm ?? 0) : 0);
 
+  String _grup(String ad) => urun.gruplar.where((g) => g.ad == ad).map((g) => secim(g).ad).firstOrNull ?? 'Yok';
+  String get sineklikTipi => _grup('Sineklik');
+  String get zipTipi => _grup('Zip perde');
+
+  /// Kanat (ilk açılır bölme) ölçüsü: soldan ilk dikey kayda, alttan son yatay kayda kadar.
+  /// VARSAYIM: sineklik ölçüsü kanat bölmesi ölçüsüdür.
+  (double, double) get kanatOlcusu {
+    final xs = dikeyKonumlar, ys = yatayKonumlar;
+    return (xs.isEmpty ? enMm.toDouble() : xs.first, ys.isEmpty ? boyMm.toDouble() : boyMm - ys.last);
+  }
+
   List<double> get dikeyKonumlar => _konumlar(dikeyKayit, dikeyOlculer, enMm.toDouble());
   List<double> get yatayKonumlar => _konumlar(yatayKayit, yatayOlculer, boyMm.toDouble());
 
@@ -279,7 +290,25 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     neden = '$mkStr × ${paraYaz(f.kurus, pb)}/${f.birim.etiket}';
   }
   final kumandali = k.urun.gruplar.any((g) => k.secim(g).ad.contains('umandalı'));
-  final aks = a.aksesuarAdet * k.adet + ek + (kumandali ? a.kumandaFiyat * k.adet : 0);
+  // Pencereye eklenen sineklik (kanat ölçüsünden) ve zip perde (doğrama ölçüsünden).
+  var ekUrun = 0;
+  final ekNot = <String>[];
+  int ekFiyat(Urun u, double enMm, double boyMm, double kats) {
+    final f = a.fiyat(u);
+    final m2 = (enMm * boyMm / 1e6).clamp(1.0, double.infinity);
+    final mt = 2 * (enMm + boyMm) / 1000;
+    return _r((f.birim == Birim.m2 ? m2 : mt) * f.kurus * kats * k.adet);
+  }
+  if (k.sineklikTipi != 'Yok') {
+    final (en, boy) = k.kanatOlcusu;
+    ekUrun += ekFiyat(sineklik, en, boy, 1.0);
+    ekNot.add('${k.sineklikTipi} sineklik ${en.round()}×${boy.round()} mm');
+  }
+  if (k.zipTipi != 'Yok') {
+    ekUrun += ekFiyat(zipPerde, k.toplamEnMm.toDouble(), k.boyMm.toDouble(), k.zipTipi == 'Motorlu' ? 1.35 : 1.0);
+    ekNot.add('${k.zipTipi.toLowerCase()} zip perde ${k.toplamEnMm}×${k.boyMm} mm');
+  }
+  final aks = a.aksesuarAdet * k.adet + ek + (kumandali ? a.kumandaFiyat * k.adet : 0) + ekUrun;
   final fire = _r(malzeme * a.firePct / 100);
   final isc = _r(alan * a.iscilikM2);
   final mon = a.montajAdet * k.adet;
@@ -288,7 +317,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
   return KalemSonucu(
     satirlar: [
       Satir('Malzeme', malzeme, mkStr),
-      Satir('Aksesuar ve ekler', aks),
+      Satir('Aksesuar ve ekler', aks, ekNot.join(', ')),
       Satir('Fire (%${_p(a.firePct)})', fire),
       Satir('İşçilik', isc),
       Satir('Montaj', mon),

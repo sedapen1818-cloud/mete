@@ -177,6 +177,14 @@ const pencere = Urun(
       Secenek('Dış panjur', ekKurus: 250000),
       Secenek('Monoblok', ekKurus: 400000),
     ]),
+    SecenekGrubu('Sineklik', [
+      Secenek('Yok'),
+      Secenek('Plise'),
+      Secenek('Menteşeli'),
+      Secenek('Sürme'),
+      Secenek('Stor'),
+    ]),
+    SecenekGrubu('Zip perde', [Secenek('Yok'), Secenek('Manuel'), Secenek('Motorlu')]),
     SecenekGrubu('Önüne küpeşte', [
       Secenek('Yok'),
       Secenek('Cam', ekKurus: 300000),
