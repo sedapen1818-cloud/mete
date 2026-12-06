@@ -123,10 +123,10 @@ KesimSonucu isicamliSurme(double w, double h, {required int ray, int n = 1}) {
 
 /// KNN112 110x145 kapaksız direk kış bahçesi. w cephe, l açılım, hDuvar arka duvar.
 /// oval: oval oluk (arka üçgen = ön açılımın %10,51'i). Düz oluk Excel'inde arka
-/// üçgen 402,92 mm sabit girilmiş; birebir uyum için burada da sabit tutulur.
-KesimSonucu knn112(double w, double l, double hDuvar, {required bool oval, int ayak = 3, int bolme = 6, int n = 1}) {
+/// üçgen 402,92 mm sabit girilmiş; varsayılan bu, usta arkaUcgen ile değiştirebilir.
+KesimSonucu knn112(double w, double l, double hDuvar, {required bool oval, double? arkaUcgen, int ayak = 3, int bolme = 6, int n = 1}) {
   final onAcilim = l - (oval ? 135.94 + 18.33 : 148 + 18.33);
-  final ucgen = oval ? onAcilim * 10.51 / 100 : 402.92;
+  final ucgen = arkaUcgen ?? (oval ? onAcilim * 10.51 / 100 : 402.92);
   final lager = sqrt(onAcilim * onAcilim + ucgen * ucgen);
   final ayakH = hDuvar - (ucgen + 182.54) - 4;
   final kapak = lager + (oval ? 90 : 93);

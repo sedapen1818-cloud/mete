@@ -15,6 +15,8 @@ class Kalem {
     required this.secimler,
     this.ralKodu = '',
     this.ozelFiyatKurus,
+    this.arkaDuvarMm,
+    this.arkaUcgenMm,
   });
 
   final String id;
@@ -33,6 +35,12 @@ class Kalem {
   /// Özel fiyatlı seçimlerde (ör. demir kepenk) ustanın girdiği
   /// adet başı malzeme fiyatı.
   final int? ozelFiyatKurus;
+
+  /// Kış bahçesi (KNN112): arka duvar yüksekliği ve arka üçgen (boşsa Excel varsayılanı).
+  final int? arkaDuvarMm;
+  final int? arkaUcgenMm;
+
+  bool get knnMi => kalemKesim(this)?.sistem.startsWith('KNN') ?? false;
 
   /// Seksiyonel kapı panel sayısı (610 mm panel yüksekliği, VARSAYIM).
   int get panelSayisi => (boyMm / 610).ceil();
@@ -65,6 +73,8 @@ class Kalem {
         'secimler': secimler,
         'ralKodu': ralKodu,
         'ozelFiyatKurus': ?ozelFiyatKurus,
+        'arkaDuvarMm': ?arkaDuvarMm,
+        'arkaUcgenMm': ?arkaUcgenMm,
       };
 
   static Kalem? fromJson(Map<String, dynamic> j) {
@@ -80,6 +90,8 @@ class Kalem {
       secimler: (j['secimler'] as Map).map((k, v) => MapEntry(k as String, v as int)),
       ralKodu: j['ralKodu'] is String ? j['ralKodu'] as String : '',
       ozelFiyatKurus: j['ozelFiyatKurus'] is int ? j['ozelFiyatKurus'] as int : null,
+      arkaDuvarMm: j['arkaDuvarMm'] is int ? j['arkaDuvarMm'] as int : null,
+      arkaUcgenMm: j['arkaUcgenMm'] is int ? j['arkaUcgenMm'] as int : null,
     );
   }
 }
@@ -89,7 +101,7 @@ final Map<String, Urun> tumUrunler = {
     for (final u in p.urunler) u.id: u,
 };
 
-/// VARSAYIM: kış bahçesinde en = cephe, boy = açılım; arka duvar yüksekliği 2800 mm.
+/// Kış bahçesinde en = cephe, boy = açılım; arka duvar girilmezse 2800 mm (Excel varsayılanı).
 const knnArkaDuvarMm = 2800.0;
 
 /// Seçili Excel kesim programına göre kesim listesi (yoksa null).
@@ -104,8 +116,8 @@ KesimSonucu? kalemKesim(Kalem k) {
     'Silinebilir giyotin 24 mm' => silinebilirGiyotin(w, h, n),
     "3'lü ısıcamlı sürme" => isicamliSurme(w, h, ray: 3, n: n),
     "5'li ısıcamlı sürme" => isicamliSurme(w, h, ray: 5, n: n),
-    'KNN112 düz oluk' => knn112(w, h, knnArkaDuvarMm, oval: false, ayak: knnAyak(w), bolme: knnBolme(w), n: n),
-    'KNN112 oval oluk' => knn112(w, h, knnArkaDuvarMm, oval: true, ayak: knnAyak(w), bolme: knnBolme(w), n: n),
+    'KNN112 düz oluk' => knn112(w, h, (k.arkaDuvarMm ?? knnArkaDuvarMm).toDouble(), arkaUcgen: k.arkaUcgenMm?.toDouble(), oval: false, ayak: knnAyak(w), bolme: knnBolme(w), n: n),
+    'KNN112 oval oluk' => knn112(w, h, (k.arkaDuvarMm ?? knnArkaDuvarMm).toDouble(), arkaUcgen: k.arkaUcgenMm?.toDouble(), oval: true, ayak: knnAyak(w), bolme: knnBolme(w), n: n),
     _ => null,
   };
 }

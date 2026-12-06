@@ -89,4 +89,12 @@ void main() {
     final beklenen = (ks.toplamKg * a.aluKg).round() + (ks.cam.m2 * a.camM2 * (1 + a.camFirePct / 100)).round();
     expect(r.satirlar.first.kurus, beklenen);
   });
+
+  test('Kış bahçesi arka duvar ve üçgen girilebilir', () {
+    final k = Kalem(id: '1', urun: kisBahcesi, etiket: 'P', enMm: 6000, boyMm: 3500, adet: 1, secimler: {'Kesim programı': 2}, arkaDuvarMm: 3550);
+    expect(kalemKesim(k)!.profiller.firstWhere((p) => p.ad == '110x145 ayak').olcu, closeTo(2960.823777, 1e-6));
+    final d = Kalem(id: '2', urun: kisBahcesi, etiket: 'P', enMm: 6000, boyMm: 4000, adet: 1, secimler: {'Kesim programı': 1}, arkaUcgenMm: 500);
+    expect(kalemKesim(d)!.profiller.firstWhere((p) => p.ad == '110x145 ayak').olcu, closeTo(2800 - 682.54 - 4 - 51, 1e-6));
+    expect(Kalem.fromJson(Map<String, dynamic>.from(k.toJson()))!.arkaDuvarMm, 3550);
+  });
 }
