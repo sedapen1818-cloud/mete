@@ -536,7 +536,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 key: const Key('poz_ekle'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
                 icon: const Icon(Icons.add),
-                label: const Text('Poz ekle'),
+                label: Text(urun.olcuTipi == OlcuTipi.camSistem ? 'Balkon ekle' : 'Poz ekle'),
                 onPressed: hata != null
                     ? null
                     : () {
