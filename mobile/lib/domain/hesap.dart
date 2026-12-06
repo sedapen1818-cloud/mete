@@ -311,6 +311,8 @@ String? olcuHatasi(OlcuTipi t, int? en, int? boy, int? adet) {
 
 int _r(double x) => x.round();
 
+String _grupAdi(Kalem k, String ad) => k.urun.gruplar.where((g) => g.ad == ad).map((g) => k.secim(g).ad).firstOrNull ?? 'Yok';
+
 /// Kalemin ölçü miktarı: m² (min 1 m²/adet) veya metretül.
 /// Doğramada mtül = çevre + orta kayıtlar; diğerlerinde mtül = en.
 double miktar(Kalem k, Birim b) {
@@ -409,6 +411,12 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     final (en, boy) = k.kanatOlcusu;
     ekUrun += ekFiyat(sineklik, en, boy, 1.0);
     ekNot.add('${k.sineklikTipi} sineklik ${en.round()}×${boy.round()} mm');
+  }
+  final kepenkTipi = _grupAdi(k, 'Kepenk');
+  if (kepenkTipi != 'Yok') {
+    // Dükkan vitrini: kepenk doğrama ölçüsünde (en × boy), mikro delikli %10 pahalı, sac %15 ucuz.
+    ekUrun += ekFiyat(kepenk, k.toplamEnMm.toDouble(), k.boyMm.toDouble(), kepenkTipi.startsWith('Mikro') ? 1.1 : kepenkTipi.startsWith('Sac') ? 0.85 : 1.0);
+    ekNot.add('${kepenkTipi.toLowerCase()} ${k.toplamEnMm}×${k.boyMm} mm');
   }
   if (k.zipTipi != 'Yok') {
     ekUrun += ekFiyat(zipPerde, k.toplamEnMm.toDouble(), k.boyMm.toDouble(), k.zipTipi == 'Motorlu' ? 1.35 : 1.0);

@@ -156,6 +156,63 @@ const _camRengi = SecenekGrubu('Cam rengi', [
   Secenek('Reflekte', camKatsayi: 1.35),
 ]);
 
+/// Dükkan vitrini / alüminyum doğrama: evdeki pencereden ayrı; seri, kapı ve kepenk seçenekli.
+const vitrin = Urun(
+  id: 'vitrin',
+  ad: 'Vitrin / alüminyum doğrama',
+  aciklama: 'Alüminyum seri · otomatik / fotoselli / alüminyum kapı · kepenk',
+  olcuTipi: OlcuTipi.dograma,
+  gruplar: [
+    SecenekGrubu('Sistem', [
+      Secenek('Alüminyum vitrin (yalıtımsız)'),
+      Secenek('Alüminyum ısı yalıtımlı', katsayi: 1.25),
+      Secenek('Alüminyum giydirme cephe görünümlü', katsayi: 1.4),
+    ]),
+    SecenekGrubu('Seri', [
+      Secenek('Seri 45 (hafif)', katsayi: 0.9),
+      Secenek('Seri 50'),
+      Secenek('Seri 60 ısı yalıtımlı', katsayi: 1.15),
+      Secenek('Seri 70 ısı yalıtımlı', katsayi: 1.25),
+      Secenek('Seri 80 slim / minimal', katsayi: 1.4),
+    ]),
+    _aluMarka,
+    SecenekGrubu('Form', [Secenek('Düz'), Secenek('Eğimli (trapez)', katsayi: 1.15), Secenek('Kırık köşe (sol üst)', katsayi: 1.15), Secenek('Kırık köşe (sağ üst)', katsayi: 1.15), Secenek('Kırık köşe (iki üst)', katsayi: 1.2)]),
+    SecenekGrubu('Kanat', [
+      Secenek('Sabit', katsayi: 0.85),
+      Secenek('Açılır (sol menteşe)'),
+      Secenek('Açılır (sağ menteşe)'),
+      Secenek('Vasistas'),
+      Secenek('Sürme', katsayi: 1.15),
+      Secenek('Kapı (sol menteşe)', katsayi: 1.2),
+      Secenek('Kapı (sağ menteşe)', katsayi: 1.2),
+    ]),
+    SecenekGrubu('Dükkan kapısı', [
+      Secenek('Yok'),
+      Secenek('Alüminyum kapı tek kanat', ekKurus: 900000),
+      Secenek('Alüminyum kapı çift kanat', ekKurus: 1600000),
+      Secenek('Fotoselli otomatik kayar kapı', ekKurus: 2800000),
+      Secenek('Otomatik çarpma (menteşeli) kapı', ekKurus: 2200000),
+    ]),
+    _cam,
+    _camRengi,
+    SecenekGrubu('Kepenk', [
+      Secenek('Yok'),
+      Secenek('Alüminyum kepenk'),
+      Secenek('Sac kepenk'),
+      Secenek('Mikro delikli (vitrin) kepenk'),
+    ]),
+    SecenekGrubu('Pervaz', [
+      Secenek('Yok'),
+      Secenek('Tek sağ', katsayi: 1.01),
+      Secenek('Tek sol', katsayi: 1.01),
+      Secenek('3 taraf', katsayi: 1.03),
+      Secenek('4 taraf', katsayi: 1.04),
+    ]),
+    SecenekGrubu('Zip perde', [Secenek('Yok'), Secenek('Motorlu')]),
+    _renk,
+  ],
+);
+
 const pencere = Urun(
   id: 'pencere',
   ad: 'Pencere',
@@ -674,7 +731,7 @@ const kepenkVeKapi = Urun(
 
 const projeTurleri = [
   ProjeTuru('ev', 'Ev', 'Pencere, cam balkon, küpeşte, kepenk', [pencere, camSistemleri, kupesteVeRuzgar, sineklik, zipPerde, kepenkVeKapi]),
-  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kompozit cephe, kepenk', [pencere, kompozit, kupesteVeRuzgar, zipPerde, kepenkVeKapi]),
+  ProjeTuru('dukkan', 'Dükkan', 'Vitrin, kompozit cephe, kepenk', [vitrin, kompozit, kupesteVeRuzgar, zipPerde, kepenkVeKapi]),
   ProjeTuru('ofis', 'Ofis', 'Pencere, cephe, kepenk', [pencere, kompozit, sineklik, zipPerde, kepenkVeKapi]),
   ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camSistemleri, kupesteVeRuzgar, sineklik, kepenkVeKapi]),
   ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, kupesteVeRuzgar, kepenkVeKapi]),
