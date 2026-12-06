@@ -27,6 +27,9 @@ class Kalem {
     this.en2Mm,
     this.en3Mm,
     this.camAdedi,
+    this.altSabitMm,
+    this.ustSabitMm,
+    this.ortaKayitMm,
     this.kanatBolmeleri = const [],
     this.sagBoyMm,
     this.kirikEnMm,
@@ -96,6 +99,9 @@ class Kalem {
   /// Cam balkon: U balkonda 3. cephe eni ve kullanıcının girdiği cam adedi.
   final int? en3Mm;
   final int? camAdedi;
+
+  /// Cam balkon: alt/üst sabit doğrama yüksekliği ve orta kayıt yüksekliği (alttan, mm).
+  final int? altSabitMm, ustSabitMm, ortaKayitMm;
 
   /// Cam balkon cephe sayısı: Düz 1, L 2, U 3.
   int get cepheSayisi {
@@ -185,6 +191,9 @@ class Kalem {
         'en2Mm': ?en2Mm,
         'en3Mm': ?en3Mm,
         'camAdedi': ?camAdedi,
+        'altSabitMm': ?altSabitMm,
+        'ustSabitMm': ?ustSabitMm,
+        'ortaKayitMm': ?ortaKayitMm,
         'kanatBolmeleri': kanatBolmeleri,
         'sagBoyMm': ?sagBoyMm,
         'kirikEnMm': ?kirikEnMm,
@@ -214,6 +223,9 @@ class Kalem {
       en2Mm: j['en2Mm'] is int ? j['en2Mm'] as int : null,
       en3Mm: j['en3Mm'] is int ? j['en3Mm'] as int : null,
       camAdedi: j['camAdedi'] is int ? j['camAdedi'] as int : null,
+      altSabitMm: j['altSabitMm'] is int ? j['altSabitMm'] as int : null,
+      ustSabitMm: j['ustSabitMm'] is int ? j['ustSabitMm'] as int : null,
+      ortaKayitMm: j['ortaKayitMm'] is int ? j['ortaKayitMm'] as int : null,
       sagBoyMm: j['sagBoyMm'] is int ? j['sagBoyMm'] as int : null,
       kirikEnMm: j['kirikEnMm'] is int ? j['kirikEnMm'] as int : null,
       kirikBoyMm: j['kirikBoyMm'] is int ? j['kirikBoyMm'] as int : null,

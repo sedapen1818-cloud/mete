@@ -253,6 +253,7 @@ const _balkonForm = [
   SecenekGrubu('Tasarım', [Secenek('Düz'), Secenek('L balkon (2 cephe)'), Secenek('U balkon (3 cephe)')]),
   SecenekGrubu('Açılım', [Secenek('Sağa toplanır'), Secenek('Sola toplanır'), Secenek('İki yana toplanır')]),
   SecenekGrubu('Sabit doğrama', [Secenek('Yok'), Secenek('Altta', katsayi: 1.15), Secenek('Üstte', katsayi: 1.15), Secenek('Altta ve üstte', katsayi: 1.3)]),
+  SecenekGrubu('Orta kayıt', [Secenek('Yok'), Secenek('Var', katsayi: 1.05)]),
 ];
 
 const camBalkon = Urun(
