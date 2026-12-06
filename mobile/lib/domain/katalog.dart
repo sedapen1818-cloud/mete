@@ -117,6 +117,10 @@ const _cam = SecenekGrubu('Cam', [
   Secenek('4+16+4 ısıcam'),
   Secenek('4+16+4 Low-E ısıcam', camKatsayi: 1.3),
   Secenek('4+16+4 temperli ısıcam', camKatsayi: 1.6),
+  Secenek('4+20+4 ısıcam', camKatsayi: 1.05),
+  Secenek('5+16+5 ısıcam', camKatsayi: 1.25),
+  Secenek('6+16+6 temperli ısıcam', camKatsayi: 1.9),
+  Secenek('4+16+4 Low-E + argon', camKatsayi: 1.45),
   Secenek('4+12+4+12+4 üçlü cam', camKatsayi: 1.7),
   Secenek('33.1 lamine + 16 + 4 ısıcam', camKatsayi: 1.8),
   Secenek('4 mm tek cam', camKatsayi: 0.45),
@@ -126,8 +130,18 @@ const _cam = SecenekGrubu('Cam', [
   Secenek('4+4 lamine (8,38 mm)', camKatsayi: 1.1),
   Secenek('5+5 lamine (10,76 mm)', camKatsayi: 1.4),
   Secenek('6+6 temperli lamine', camKatsayi: 2.2),
-  Secenek('Buzlu / desenli 4+16+4', camKatsayi: 1.2),
-  Secenek('Reflekte 4+16+4', camKatsayi: 1.35),
+]);
+
+/// Cam rengi / görünümü (yalnız camı etkiler). VARSAYIM katsayılar.
+const _camRengi = SecenekGrubu('Cam rengi', [
+  Secenek('Şeffaf'),
+  Secenek('Füme', camKatsayi: 1.15),
+  Secenek('Bronz', camKatsayi: 1.15),
+  Secenek('Mavi', camKatsayi: 1.15),
+  Secenek('Yeşil', camKatsayi: 1.15),
+  Secenek('Mat (asitli)', camKatsayi: 1.3),
+  Secenek('Buzlu / desenli', camKatsayi: 1.2),
+  Secenek('Reflekte', camKatsayi: 1.35),
 ]);
 
 const pencere = Urun(
@@ -154,6 +168,7 @@ const pencere = Urun(
       Secenek('Yatay + dikey'),
     ]),
     _cam,
+    _camRengi,
     SecenekGrubu('Panjur', [
       Secenek('Yok'),
       Secenek('Dış panjur', ekKurus: 250000),
@@ -189,6 +204,7 @@ const kapi = Urun(
       Secenek('Sürgü', katsayi: 1.25),
     ]),
     _cam,
+    _camRengi,
     _renk,
   ],
 );
@@ -204,7 +220,18 @@ const camBalkon = Urun(
       Secenek('Sürme balkon', katsayi: 1.1),
       Secenek('Giyotin', katsayi: 1.8, ekKurus: 1500000),
     ]),
-    SecenekGrubu('Cam', [Secenek('8 mm temperli'), Secenek('Isıcamlı', katsayi: 1.3)]),
+    SecenekGrubu('Cam', [
+      Secenek('8 mm temperli'),
+      Secenek('10 mm temperli', katsayi: 1.15),
+      Secenek('Isıcamlı 4+12+4 temper', katsayi: 1.3),
+      Secenek('Isıcamlı Low-E', katsayi: 1.4),
+    ]),
+    SecenekGrubu('Cam rengi', [
+      Secenek('Şeffaf'),
+      Secenek('Füme', katsayi: 1.05),
+      Secenek('Bronz', katsayi: 1.05),
+      Secenek('Mavi', katsayi: 1.05),
+    ]),
     _renk,
   ],
 );
@@ -221,7 +248,20 @@ const kupeste = Urun(
       Secenek('Bahçe korkuluğu'),
       Secenek('Kafe önü bölme', katsayi: 1.25),
     ]),
-    SecenekGrubu('Dolgu', [Secenek('Cam', katsayi: 1.2), Secenek('Çubuk')]),
+    SecenekGrubu('Dolgu', [
+      Secenek('Cam 8+8 lamine temper', katsayi: 1.2),
+      Secenek('Cam 10+10 lamine temper', katsayi: 1.4),
+      Secenek('Cam 12+12 lamine temper', katsayi: 1.65),
+      Secenek('Cam 10 mm temper', katsayi: 1.1),
+      Secenek('Çubuk'),
+      Secenek('Dolu panel', katsayi: 0.95),
+    ]),
+    SecenekGrubu('Cam rengi', [
+      Secenek('Şeffaf'),
+      Secenek('Füme', katsayi: 1.05),
+      Secenek('Bronz', katsayi: 1.05),
+      Secenek('Mat (asitli)', katsayi: 1.08),
+    ]),
     _aluMarka,
     _renk,
   ],
