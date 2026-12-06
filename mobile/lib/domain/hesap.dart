@@ -17,6 +17,8 @@ class Kalem {
     this.ozelFiyatKurus,
     this.arkaDuvarMm,
     this.arkaUcgenMm,
+    this.kayitDikeyMm,
+    this.kayitYatayMm,
   });
 
   final String id;
@@ -39,6 +41,10 @@ class Kalem {
   /// Kış bahçesi (KNN112): arka duvar yüksekliği ve arka üçgen (boşsa Excel varsayılanı).
   final int? arkaDuvarMm;
   final int? arkaUcgenMm;
+
+  /// Doğrama kayıt ölçüleri: dikey kayıt soldan, yatay kayıt üstten (boşsa ortada).
+  final int? kayitDikeyMm;
+  final int? kayitYatayMm;
 
   bool get knnMi => kalemKesim(this)?.sistem.startsWith('KNN') ?? false;
 
@@ -75,6 +81,8 @@ class Kalem {
         'ozelFiyatKurus': ?ozelFiyatKurus,
         'arkaDuvarMm': ?arkaDuvarMm,
         'arkaUcgenMm': ?arkaUcgenMm,
+        'kayitDikeyMm': ?kayitDikeyMm,
+        'kayitYatayMm': ?kayitYatayMm,
       };
 
   static Kalem? fromJson(Map<String, dynamic> j) {
@@ -92,6 +100,8 @@ class Kalem {
       ozelFiyatKurus: j['ozelFiyatKurus'] is int ? j['ozelFiyatKurus'] as int : null,
       arkaDuvarMm: j['arkaDuvarMm'] is int ? j['arkaDuvarMm'] as int : null,
       arkaUcgenMm: j['arkaUcgenMm'] is int ? j['arkaUcgenMm'] as int : null,
+      kayitDikeyMm: j['kayitDikeyMm'] is int ? j['kayitDikeyMm'] as int : null,
+      kayitYatayMm: j['kayitYatayMm'] is int ? j['kayitYatayMm'] as int : null,
     );
   }
 }

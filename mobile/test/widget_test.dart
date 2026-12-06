@@ -84,9 +84,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('urun_pencere')));
     await tester.pumpAndSettle();
-    final ral = find.text('RAL (özel kod)');
-    await tester.scrollUntilVisible(ral, 300, scrollable: find.byType(Scrollable).first);
-    await tester.tap(ral);
+    final sekme = find.byKey(const Key('sekme_Renk'));
+    await tester.scrollUntilVisible(sekme, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(sekme);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('RAL (özel kod)'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ral_katalog')));
     await tester.pumpAndSettle();

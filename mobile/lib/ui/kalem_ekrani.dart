@@ -21,6 +21,56 @@ const _renkHex = {
   'Ahşap desen: Antrasit ahşap': Color(0xFF33302E),
 };
 
+/// Çizimin hemen altında simgeyle seçilen gruplar (kanat ve kayıt).
+const _simgeli = {
+  'Kanat': ['◸', '▢', '◸◹', '⇆', '⇉', '⤒'],
+  'Kasa / orta kayıt': ['▢', '◫', '⊞'],
+};
+
+/// Sekme olarak gösterilen gruplar.
+const _sekmeli = {'Cam', 'Cam rengi', 'Renk'};
+
+class _Sekmeler extends StatelessWidget {
+  const _Sekmeler({required this.gruplar, required this.sec, required this.degisti});
+  final List<SecenekGrubu> gruplar;
+  final Map<String, int> sec;
+  final VoidCallback degisti;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+        length: gruplar.length,
+        child: Card(
+          child: Column(children: [
+            TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              tabs: [for (final g in gruplar) Tab(key: Key('sekme_${g.ad}'), text: '${g.ad}: ${g.secenekler[(sec[g.ad] ?? 0).clamp(0, g.secenekler.length - 1)].ad}')],
+            ),
+            SizedBox(
+              height: 150,
+              child: TabBarView(children: [
+                for (final g in gruplar)
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.all(10),
+                    child: Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (var i = 0; i < g.secenekler.length; i++)
+                        ChoiceChip(
+                          label: Text(g.secenekler[i].ad),
+                          selected: (sec[g.ad] ?? 0) == i,
+                          onSelected: (_) {
+                            sec[g.ad] = i;
+                            degisti();
+                          },
+                        ),
+                    ]),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+      );
+}
+
 /// 3. adım: seçenekler, ölçü ve anlık fiyat.
 class KalemEkrani extends StatefulWidget {
   const KalemEkrani({super.key, required this.u, required this.urun, this.mevcut});
@@ -45,6 +95,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late final _duvar = TextEditingController(text: widget.mevcut?.arkaDuvarMm?.toString() ?? '');
   late final _ucgen = TextEditingController(text: widget.mevcut?.arkaUcgenMm?.toString() ?? '');
 
+  late final _kx = TextEditingController(text: widget.mevcut?.kayitDikeyMm?.toString() ?? '');
+  late final _ky = TextEditingController(text: widget.mevcut?.kayitYatayMm?.toString() ?? '');
+
   Urun get urun => widget.urun;
 
   Kalem _kalem() => Kalem(
@@ -57,6 +110,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
         secimler: _sec,
         ralKodu: _ral.text,
         arkaDuvarMm: int.tryParse(_duvar.text),
+        kayitDikeyMm: int.tryParse(_kx.text),
+        kayitYatayMm: int.tryParse(_ky.text),
         arkaUcgenMm: int.tryParse(_ucgen.text),
         ozelFiyatKurus: _ozel.text.trim().isEmpty ? null : ((double.tryParse(_ozel.text.replaceAll(',', '.')) ?? 0) * 100).round(),
       );
@@ -136,9 +191,70 @@ class _KalemEkraniState extends State<KalemEkrani> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
         children: [
+          SizedBox(
+            height: 200,
+            child: Card(
+              child: CustomPaint(
+                painter: _Cizim(
+                  en: k.enMm.toDouble(),
+                  boy: dogrusal ? 1000 : k.boyMm.toDouble(),
+                  renk: _ralSecili && ralBul(_ral.text) != null ? Color(ralBul(_ral.text)!.hex) : (_renkHex[renkAdi] ?? soluk),
+                  kayit: urun.kanatSayisiGrubu == null ? 0 : (_sec[urun.kanatSayisiGrubu] ?? 0),
+                  kanat: urun.gruplar.where((g) => g.ad == 'Kanat').map((g) => k.secim(g).ad).firstOrNull ?? '',
+                  kayitX: k.kayitDikeyMm?.toDouble(),
+                  kayitY: k.kayitYatayMm?.toDouble(),
+                  panjur: urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
+                  kupeste: urun.gruplar.where((g) => g.ad == 'Önüne küpeşte').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            sayi('En (mm)', _en, 'en'),
+            const SizedBox(width: 8),
+            if (!dogrusal) ...[sayi('Boy (mm)', _boy, 'boy'), const SizedBox(width: 8)],
+            sayi('Adet', _adet, 'adet'),
+          ]),
+          if (hata != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(hata, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
+          const SizedBox(height: 8),
+          for (final g in urun.gruplar.where((g) => _simgeli.containsKey(g.ad))) ...[
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (var i = 0; i < g.secenekler.length; i++)
+                Tooltip(
+                  message: g.secenekler[i].ad,
+                  child: ChoiceChip(
+                    key: Key('simge_${g.ad}_$i'),
+                    avatar: Text(_simgeli[g.ad]![i % _simgeli[g.ad]!.length], style: const TextStyle(fontSize: 18)),
+                    label: Text(g.secenekler[i].ad, style: const TextStyle(fontSize: 12)),
+                    selected: (_sec[g.ad] ?? 0) == i,
+                    onSelected: (_) => setState(() => _sec[g.ad] = i),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 8),
+          ],
+          if (urun.kanatSayisiGrubu != null && (_sec[urun.kanatSayisiGrubu] ?? 0) > 0) ...[
+            Row(children: [
+              sayi('Dikey kayıt soldan (mm)', _kx, 'kayit_x'),
+              if ((_sec[urun.kanatSayisiGrubu] ?? 0) >= 2) ...[const SizedBox(width: 8), sayi('Yatay kayıt üstten (mm)', _ky, 'kayit_y')],
+            ]),
+            const SizedBox(height: 8),
+          ],
           TextField(controller: _etiket, decoration: const InputDecoration(labelText: 'Etiket (ör. Salon)')),
           const SizedBox(height: 12),
-          for (final g in urun.gruplar) ...[
+          if (urun.gruplar.any((g) => _sekmeli.contains(g.ad)))
+            _Sekmeler(
+              gruplar: [for (final g in urun.gruplar) if (_sekmeli.contains(g.ad)) g],
+              sec: _sec,
+              degisti: () => setState(() {}),
+            ),
+          for (final g in urun.gruplar.where((g) => g.ad != 'Marka' && !_simgeli.containsKey(g.ad) && !_sekmeli.contains(g.ad))) ...[
             Text(g.ad, style: const TextStyle(color: soluk, fontSize: 12)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
@@ -213,32 +329,6 @@ class _KalemEkraniState extends State<KalemEkrani> {
             ]),
             const SizedBox(height: 12),
           ],
-          SizedBox(
-            height: 160,
-            child: Card(
-              child: CustomPaint(
-                painter: _Cizim(
-                  en: k.enMm.toDouble(),
-                  boy: dogrusal ? 1000 : k.boyMm.toDouble(),
-                  renk: _ralSecili && ralBul(_ral.text) != null ? Color(ralBul(_ral.text)!.hex) : (_renkHex[renkAdi] ?? soluk),
-                  kayit: urun.kanatSayisiGrubu == null ? 0 : (_sec[urun.kanatSayisiGrubu] ?? 0),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(children: [
-            sayi('En (mm)', _en, 'en'),
-            const SizedBox(width: 8),
-            if (!dogrusal) ...[sayi('Boy (mm)', _boy, 'boy'), const SizedBox(width: 8)],
-            sayi('Adet', _adet, 'adet'),
-          ]),
-          if (hata != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(hata, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ),
           if (r != null) ...[
             const SizedBox(height: 12),
             Card(
@@ -316,25 +406,71 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, required this.kayit});
+  _Cizim({required this.en, required this.boy, required this.renk, required this.kayit, this.kanat = '', this.kayitX, this.kayitY, this.panjur = 'Yok', this.kupeste = 'Yok'});
+  final String panjur, kupeste;
   final double en, boy;
   final Color renk;
   final int kayit;
+  final String kanat;
+  final double? kayitX, kayitY;
 
   @override
   void paint(Canvas c, Size s) {
     if (en <= 0 || boy <= 0) return;
     final olcek = ((s.width - 60) / en).clamp(0.0, (s.height - 40) / boy);
     final w = en * olcek, h = boy * olcek;
-    final r = Rect.fromLTWH((s.width - w) / 2, (s.height - h) / 2 - 6, w, h);
+    final kutu = panjur == 'Yok' ? 0.0 : 18.0;
+    final r = Rect.fromLTWH((s.width - w) / 2, (s.height - h) / 2 - 6 + kutu / 2, w, h - kutu);
     c.drawRect(r, Paint()..color = const Color(0xFF1E3A5F));
     final p = Paint()
       ..color = renk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6;
     c.drawRect(r, p);
-    if (kayit >= 1) c.drawLine(r.topCenter, r.bottomCenter, p..strokeWidth = 4);
-    if (kayit >= 2) c.drawLine(r.centerLeft, r.centerRight, p..strokeWidth = 4);
+    final x = r.left + ((kayitX ?? en / 2).clamp(0, en)) * olcek;
+    final y = r.top + ((kayitY ?? boy / 2).clamp(0, boy)) * olcek;
+    if (kayit >= 1) c.drawLine(Offset(x, r.top), Offset(x, r.bottom), p..strokeWidth = 4);
+    if (kayit >= 2) c.drawLine(Offset(r.left, y), Offset(r.right, y), p..strokeWidth = 4);
+    if (kutu > 0) {
+      // Panjur / monoblok kutusu ve lamel çizgileri.
+      final kr = Rect.fromLTWH(r.left, r.top - kutu, r.width, kutu);
+      c.drawRect(kr, Paint()..color = panjur == 'Monoblok' ? renk : const Color(0xFF64748B));
+      final lamel = Paint()
+        ..color = const Color(0x5594A3B8)
+        ..strokeWidth = 1;
+      for (var yy = r.top + 6; yy < r.top + r.height * 0.35; yy += 6) {
+        c.drawLine(Offset(r.left + 3, yy), Offset(r.right - 3, yy), lamel);
+      }
+    }
+    if (kupeste != 'Yok') {
+      // Önüne küpeşte: alt üçte birde korkuluk.
+      final kp = Paint()
+        ..color = const Color(0xFFCBD5E1)
+        ..strokeWidth = 2;
+      final ust = r.bottom - r.height * 0.33;
+      c.drawLine(Offset(r.left - 4, ust), Offset(r.right + 4, ust), kp..strokeWidth = 3);
+      if (kupeste.contains('am')) {
+        c.drawRect(Rect.fromLTRB(r.left, ust, r.right, r.bottom), Paint()..color = const Color(0x3360A5FA));
+      } else {
+        for (var xx = r.left + 8; xx < r.right; xx += 10) {
+          c.drawLine(Offset(xx, ust), Offset(xx, r.bottom), kp..strokeWidth = 1.5);
+        }
+      }
+    }
+    // Kanat sembolü (ilk bölmeye): açılır üçgen, sürme ok, sabit boş.
+    final b = kayit >= 1 ? Rect.fromLTRB(r.left, r.top, x, r.bottom) : r;
+    final ince = Paint()
+      ..color = soluk
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    if (kanat.startsWith('Açılır') || kanat.startsWith('Çift')) {
+      c.drawPath(Path()..moveTo(b.left + 4, b.top + 4)..lineTo(b.right - 4, b.center.dy)..lineTo(b.left + 4, b.bottom - 4), ince);
+      c.drawPath(Path()..moveTo(b.left + 4, b.bottom - 4)..lineTo(b.center.dx, b.top + 4)..lineTo(b.right - 4, b.bottom - 4), ince);
+    } else if (kanat.contains('ür')) {
+      c.drawLine(Offset(b.left + 10, b.center.dy), Offset(b.right - 10, b.center.dy), ince);
+      c.drawLine(Offset(b.right - 18, b.center.dy - 6), Offset(b.right - 10, b.center.dy), ince);
+      c.drawLine(Offset(b.right - 18, b.center.dy + 6), Offset(b.right - 10, b.center.dy), ince);
+    }
     final tp = TextPainter(
       text: TextSpan(text: '${en.round()} × ${boy.round()} mm', style: const TextStyle(color: soluk, fontSize: 11)),
       textDirection: TextDirection.ltr,
@@ -343,5 +479,5 @@ class _Cizim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cizim o) => o.en != en || o.boy != boy || o.renk != renk || o.kayit != kayit;
+  bool shouldRepaint(_Cizim o) => o.en != en || o.boy != boy || o.renk != renk || o.kayit != kayit || o.kanat != kanat || o.kayitX != kayitX || o.kayitY != kayitY || o.panjur != panjur || o.kupeste != kupeste;
 }
