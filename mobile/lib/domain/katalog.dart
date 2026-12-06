@@ -274,18 +274,112 @@ const kupeste = Urun(
   ],
 );
 
+/// Motor ve kontrol seçenekleri (Elegant Çelik kataloğundaki tork
+/// sınıfları). Ek fiyatlar VARSAYIM; kumanda fiyatı panelden eklenir.
+const _motor = SecenekGrubu('Motor', [
+  Secenek('Manuel (yaylı)'),
+  Secenek('70 seri 80 Nm', ekKurus: 650000),
+  Secenek('70 seri 100 Nm', ekKurus: 750000),
+  Secenek('70 seri 120 Nm', ekKurus: 850000),
+  Secenek('70 seri 140 Nm', ekKurus: 950000),
+  Secenek('70 seri 190 Nm', ekKurus: 1150000),
+  Secenek('102 seri 230 Nm', ekKurus: 1500000),
+  Secenek('102 seri 330 Nm', ekKurus: 1900000),
+  Secenek('Endüstriyel zincirli 600 Nm', ekKurus: 3500000),
+  Secenek('Endüstriyel zincirli 800 Nm', ekKurus: 4200000),
+  Secenek('Endüstriyel zincirli 1000 Nm', ekKurus: 5000000),
+  Secenek('Endüstriyel zincirli 1500 Nm', ekKurus: 6500000),
+]);
+
+const _motorMarka = SecenekGrubu('Motor markası', [
+  Secenek('Standart / yerli'),
+  Secenek('Somfy', ekKurus: 400000),
+  Secenek('Nice', ekKurus: 300000),
+  Secenek('Came', ekKurus: 300000),
+]);
+
+const _kontrol = SecenekGrubu('Kontrol', [
+  Secenek('Butonlu'),
+  Secenek('Kumandalı'),
+  Secenek('Butonlu + kumandalı'),
+  Secenek('Kumandalı + fotosel', ekKurus: 150000),
+]);
+
 const kepenk = Urun(
   id: 'kepenk',
   ad: 'Kepenk',
-  aciklama: 'Manuel · motorlu, m² bazlı',
+  aciklama: 'Alüminyum · sac · demir · motorlu',
   olcuTipi: OlcuTipi.yuzey,
   gruplar: [
-    SecenekGrubu('Tip', [
-      Secenek('Manuel'),
-      Secenek('Motorlu', ekKurus: 900000),
-      Secenek('Monoblok', ekKurus: 600000),
+    SecenekGrubu('Malzeme', [
+      Secenek('Alüminyum lamel'),
+      Secenek('Sac (galvaniz) panel', katsayi: 0.85),
+      Secenek('Demir (özel fiyat)'),
     ]),
-    SecenekGrubu('Lamel', [Secenek('Alüminyum'), Secenek('Delikli (vitrin)', katsayi: 1.15)]),
+    SecenekGrubu('Lamel / panel', [
+      Secenek('Alü 39 mm'),
+      Secenek('Alü 45 mm', katsayi: 1.05),
+      Secenek('Alü 55 mm', katsayi: 1.1),
+      Secenek('Alü 77 mm poliüretan dolgulu', katsayi: 1.3),
+      Secenek('Sac ST 55 bombeli (0,40–0,60 mm)'),
+      Secenek('Sac ST 80 bombeli (0,60–1,00 mm)', katsayi: 1.15),
+      Secenek('Sac ST 120 bombeli (0,60–1,20 mm)', katsayi: 1.25),
+    ]),
+    SecenekGrubu('Görünüm', [
+      Secenek('Kapalı'),
+      Secenek('Mikro delikli (vitrin)', katsayi: 1.1),
+      Secenek('Pencereli panel', katsayi: 1.15),
+    ]),
+    SecenekGrubu('Kutu', [Secenek('Kutusuz'), Secenek('Ön ve arka kutu', ekKurus: 250000), Secenek('Monoblok', ekKurus: 450000)]),
+    _motor,
+    _motorMarka,
+    _kontrol,
+    _renk,
+  ],
+);
+
+/// Seksiyonel garaj kapısı. Panel sayısı = yukarı yuvarla(boy / 610 mm).
+const seksiyonelKapi = Urun(
+  id: 'seksiyonel',
+  ad: 'Seksiyonel garaj kapısı',
+  aciklama: 'Standart · yüksek · giyotin yataklama',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Yataklama', [
+      Secenek('Standart yataklama'),
+      Secenek('Yüksek yataklama', katsayi: 1.1),
+      Secenek('Giyotin (dikey) yataklama', katsayi: 1.2),
+    ]),
+    SecenekGrubu('Panel', [
+      Secenek('40 mm poliüretan, çizgili'),
+      Secenek('40 mm poliüretan, düz', katsayi: 1.05),
+      Secenek('40 mm poliüretan, kaset', katsayi: 1.1),
+      Secenek('Camlı / alüminyum çerçeve panel', katsayi: 1.4),
+    ]),
+    SecenekGrubu('Yaya kapısı', [Secenek('Yok'), Secenek('Var', ekKurus: 1200000)]),
+    _motor,
+    _motorMarka,
+    _kontrol,
+    _renk,
+  ],
+);
+
+/// Her projeye eklenebilen otomatik geçiş sistemleri.
+const otomatikGecis = Urun(
+  id: 'otomatik_gecis',
+  ad: 'Otomatik geçiş',
+  aciklama: 'Garaj kapısı · kayar kapı · bariyer',
+  olcuTipi: OlcuTipi.yuzey,
+  gruplar: [
+    SecenekGrubu('Sistem', [
+      Secenek('Garaj kepengi', katsayi: 0.8),
+      Secenek('Yana kayar bahçe kapısı motoru', katsayi: 0.6),
+      Secenek('Fotoselli otomatik kayar cam kapı', katsayi: 1.3),
+      Secenek('Bariyer', katsayi: 0.5),
+    ]),
+    _motor,
+    _motorMarka,
+    _kontrol,
     _renk,
   ],
 );
@@ -390,9 +484,9 @@ const ruzgarKirici = Urun(
 );
 
 const projeTurleri = [
-  ProjeTuru('ev', 'Ev', 'Pencere, kapı, cam balkon, küpeşte', [pencere, camBalkon, kapi, kupeste, ruzgarKirici, sineklik, zipPerde]),
-  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kapı, kompozit cephe, kepenk', [kapi, pencere, kompozit, kepenk, zipPerde, kupeste, ruzgarKirici]),
-  ProjeTuru('ofis', 'Ofis', 'Pencere, kapı, cephe', [pencere, kapi, kompozit, sineklik]),
-  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupeste, sineklik]),
-  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, ruzgarKirici]),
+  ProjeTuru('ev', 'Ev', 'Pencere, kapı, cam balkon, küpeşte', [pencere, camBalkon, kapi, kupeste, ruzgarKirici, sineklik, zipPerde, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kapı, kompozit cephe, kepenk', [kapi, pencere, kompozit, kepenk, zipPerde, kupeste, ruzgarKirici, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('ofis', 'Ofis', 'Pencere, kapı, cephe', [pencere, kapi, kompozit, sineklik, kepenk, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupeste, sineklik, kepenk, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
+  ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, ruzgarKirici, seksiyonelKapi, seksiyonelKapi, otomatikGecis]),
 ];

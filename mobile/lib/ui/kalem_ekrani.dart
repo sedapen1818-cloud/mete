@@ -39,6 +39,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late final _boy = TextEditingController(text: '${widget.mevcut?.boyMm ?? 1200}');
   late final _adet = TextEditingController(text: '${widget.mevcut?.adet ?? 1}');
   late final _ral = TextEditingController(text: widget.mevcut?.ralKodu ?? '');
+  late final _ozel = TextEditingController(
+      text: widget.mevcut?.ozelFiyatKurus == null ? '' : '${widget.mevcut!.ozelFiyatKurus! ~/ 100}');
 
   Urun get urun => widget.urun;
 
@@ -51,6 +53,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
         adet: int.tryParse(_adet.text) ?? 0,
         secimler: _sec,
         ralKodu: _ral.text,
+        ozelFiyatKurus: _ozel.text.trim().isEmpty ? null : ((double.tryParse(_ozel.text.replaceAll(',', '.')) ?? 0) * 100).round(),
       );
 
   String? get _hata => olcuHatasi(urun.olcuTipi, int.tryParse(_en.text), int.tryParse(_boy.text), int.tryParse(_adet.text));
@@ -143,6 +146,20 @@ class _KalemEkraniState extends State<KalemEkrani> {
             ]),
             const SizedBox(height: 12),
           ],
+          if (_kalem().ozelFiyatli) ...[
+            TextField(
+              key: const Key('ozel_fiyat'),
+              controller: _ozel,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Özel malzeme fiyatı (adet başı)',
+                suffixText: widget.u.ayarlar.paraBirimi.sembol,
+                helperText: 'Müşteri isteğine göre fiyatlandırılır',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (_ralSecili) ...[
             Row(children: [
               Expanded(
@@ -208,6 +225,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
                       ]),
                     ),
                   const Divider(),
+                  if (urun.id == 'seksiyonel')
+                    Text('Panel sayısı: ${k.panelSayisi} (610 mm panel)', style: const TextStyle(fontSize: 12, color: soluk)),
                   Text('Fiyat neden bu? ${r.aciklama} Birim: $birim.', style: const TextStyle(fontSize: 12, color: soluk)),
                 ]),
               ),

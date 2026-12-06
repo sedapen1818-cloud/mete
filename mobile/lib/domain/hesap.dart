@@ -12,6 +12,7 @@ class Kalem {
     required this.adet,
     required this.secimler,
     this.ralKodu = '',
+    this.ozelFiyatKurus,
   });
 
   final String id;
@@ -26,6 +27,15 @@ class Kalem {
 
   /// Renk 'RAL (özel kod)' ise girilen kod, ör. RAL 7016.
   final String ralKodu;
+
+  /// Özel fiyatlı seçimlerde (ör. demir kepenk) ustanın girdiği
+  /// adet başı malzeme fiyatı.
+  final int? ozelFiyatKurus;
+
+  /// Seksiyonel kapı panel sayısı (610 mm panel yüksekliği, VARSAYIM).
+  int get panelSayisi => (boyMm / 610).ceil();
+
+  bool get ozelFiyatli => urun.gruplar.any((g) => secim(g).ad.contains('özel fiyat'));
 
   Secenek secim(SecenekGrubu g) {
     final i = secimler[g.ad] ?? 0;
@@ -52,6 +62,7 @@ class Kalem {
         'adet': adet,
         'secimler': secimler,
         'ralKodu': ralKodu,
+        'ozelFiyatKurus': ?ozelFiyatKurus,
       };
 
   static Kalem? fromJson(Map<String, dynamic> j) {
@@ -66,6 +77,7 @@ class Kalem {
       adet: j['adet'] as int,
       secimler: (j['secimler'] as Map).map((k, v) => MapEntry(k as String, v as int)),
       ralKodu: j['ralKodu'] is String ? j['ralKodu'] as String : '',
+      ozelFiyatKurus: j['ozelFiyatKurus'] is int ? j['ozelFiyatKurus'] as int : null,
     );
   }
 }
@@ -167,13 +179,19 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     neden = alu
         ? '${mk.toStringAsFixed(2)} m × ${a.aluKgM} kg/m × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² $camAd (cam firesi %${_p(a.camFirePct)})'
         : '${mk.toStringAsFixed(2)} mtül × ${paraYaz(a.pvcMtul, pb)} PVC, ${cm2.toStringAsFixed(2)} m² $camAd (cam firesi %${_p(a.camFirePct)})';
+  } else if (k.ozelFiyatli) {
+    mk = k.adet.toDouble();
+    malzeme = (k.ozelFiyatKurus ?? 0) * k.adet;
+    mkStr = '${k.adet} adet özel fiyat';
+    neden = 'Malzeme ustanın girdiği özel fiyattan (${paraYaz(k.ozelFiyatKurus ?? 0, pb)}/adet)';
   } else {
     mk = miktar(k, f.birim);
     malzeme = _r(mk * f.kurus * katsayi);
     mkStr = '${mk.toStringAsFixed(2)} ${f.birim.etiket}';
     neden = '$mkStr × ${paraYaz(f.kurus, pb)}/${f.birim.etiket}';
   }
-  final aks = a.aksesuarAdet * k.adet + ek;
+  final kumandali = k.urun.gruplar.any((g) => k.secim(g).ad.contains('umandalı'));
+  final aks = a.aksesuarAdet * k.adet + ek + (kumandali ? a.kumandaFiyat * k.adet : 0);
   final fire = _r(malzeme * a.firePct / 100);
   final isc = _r(alan * a.iscilikM2);
   final mon = a.montajAdet * k.adet;

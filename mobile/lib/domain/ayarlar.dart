@@ -46,6 +46,8 @@ final Map<String, UrunFiyati> varsayilanUrunFiyatlari = {
   'cam_balkon': const UrunFiyati(Birim.mtul, 450000),
   'kupeste': const UrunFiyati(Birim.mtul, 280000),
   'kepenk': const UrunFiyati(Birim.m2, 250000),
+  'otomatik_gecis': const UrunFiyati(Birim.m2, 450000),
+  'seksiyonel': const UrunFiyati(Birim.m2, 400000),
   'kompozit': const UrunFiyati(Birim.m2, 180000),
   'kis_bahcesi': const UrunFiyati(Birim.m2, 600000),
   'zip_perde': const UrunFiyati(Birim.m2, 220000),
@@ -66,6 +68,7 @@ class FiyatAyarlari {
     this.aluKgM = 1.1,
     this.camM2 = 90000,
     this.camFirePct = 10,
+    this.kumandaFiyat = 75000,
     this.aksesuarAdet = 65000,
     this.iscilikM2 = 40000,
     this.montajAdet = 30000,
@@ -92,6 +95,8 @@ class FiyatAyarlari {
 
   /// Cam kesim firesi (%), cam maliyetine eklenir.
   final double camFirePct;
+  /// Kumandalı seçimlerde adet başı eklenen kumanda fiyatı.
+  final int kumandaFiyat;
   final int aksesuarAdet;
   final int iscilikM2;
   final int montajAdet;
@@ -113,6 +118,7 @@ class FiyatAyarlari {
     double? aluKgM,
     int? camM2,
     double? camFirePct,
+    int? kumandaFiyat,
     int? aksesuarAdet,
     int? iscilikM2,
     int? montajAdet,
@@ -132,6 +138,7 @@ class FiyatAyarlari {
         aluKgM: aluKgM ?? this.aluKgM,
         camM2: camM2 ?? this.camM2,
         camFirePct: camFirePct ?? this.camFirePct,
+        kumandaFiyat: kumandaFiyat ?? this.kumandaFiyat,
         aksesuarAdet: aksesuarAdet ?? this.aksesuarAdet,
         iscilikM2: iscilikM2 ?? this.iscilikM2,
         montajAdet: montajAdet ?? this.montajAdet,
@@ -152,6 +159,7 @@ class FiyatAyarlari {
         'aluKgM': aluKgM,
         'camM2': camM2,
         'camFirePct': camFirePct,
+        'kumandaFiyat': kumandaFiyat,
         'aksesuarAdet': aksesuarAdet,
         'iscilikM2': iscilikM2,
         'montajAdet': montajAdet,
@@ -192,6 +200,7 @@ class FiyatAyarlari {
       aluKgM: j['aluKgM'] is num && (j['aluKgM'] as num) > 0 && (j['aluKgM'] as num) < 20 ? (j['aluKgM'] as num).toDouble() : d.aluKgM,
       camM2: i(j['camM2'], d.camM2),
       camFirePct: p('camFirePct', d.camFirePct),
+      kumandaFiyat: i(j['kumandaFiyat'], d.kumandaFiyat),
       aksesuarAdet: i(j['aksesuarAdet'], d.aksesuarAdet),
       iscilikM2: i(j['iscilikM2'], d.iscilikM2),
       montajAdet: i(j['montajAdet'], d.montajAdet),
