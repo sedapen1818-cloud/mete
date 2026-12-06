@@ -25,6 +25,8 @@ class Kalem {
     this.yatayOlculer = const [],
     this.aciDerece,
     this.en2Mm,
+    this.en3Mm,
+    this.camAdedi,
     this.kanatBolmeleri = const [],
     this.sagBoyMm,
     this.kirikEnMm,
@@ -91,6 +93,19 @@ class Kalem {
   final int? aciDerece;
   final int? en2Mm;
 
+  /// Cam balkon: U balkonda 3. cephe eni ve kullanıcının girdiği cam adedi.
+  final int? en3Mm;
+  final int? camAdedi;
+
+  /// Cam balkon cephe sayısı: Düz 1, L 2, U 3.
+  int get cepheSayisi {
+    final t = secimAdi('Tasarım', 'Düz');
+    return t.startsWith('L') ? 2 : t.startsWith('U') ? 3 : 1;
+  }
+
+  /// Cam balkon cephe enleri (mm).
+  List<int> get cepheler => [enMm, if (cepheSayisi > 1) en2Mm ?? 0, if (cepheSayisi > 2) en3Mm ?? 0];
+
   /// Eğimli (trapez) doğrama: boyMm sol yükseklik, sagBoyMm sağ yükseklik.
   final int? sagBoyMm;
   bool get egimliMi => urun.gruplar.any((g) => g.ad == 'Form' && secim(g).ad.startsWith('Eğimli'));
@@ -110,7 +125,7 @@ class Kalem {
   bool get aciliMi => urun.gruplar.any((g) => g.ad == 'Form' && secim(g).ad.startsWith('Açılı'));
 
   /// Fiyatta kullanılan toplam en (açılıda iki kol).
-  int get toplamEnMm => enMm + (aciliMi ? (en2Mm ?? 0) : 0);
+  int get toplamEnMm => cepheSayisi > 1 ? cepheler.fold(0, (a, b) => a + b) : enMm + (aciliMi ? (en2Mm ?? 0) : 0);
 
   String secimAdi(String ad, String yoksa) => urun.gruplar.where((g) => g.ad == ad).map((g) => secim(g).ad).firstOrNull ?? yoksa;
   String _grup(String ad) => urun.gruplar.where((g) => g.ad == ad).map((g) => secim(g).ad).firstOrNull ?? 'Yok';
@@ -168,6 +183,8 @@ class Kalem {
         'yatayOlculer': yatayOlculer,
         'aciDerece': ?aciDerece,
         'en2Mm': ?en2Mm,
+        'en3Mm': ?en3Mm,
+        'camAdedi': ?camAdedi,
         'kanatBolmeleri': kanatBolmeleri,
         'sagBoyMm': ?sagBoyMm,
         'kirikEnMm': ?kirikEnMm,
@@ -195,6 +212,8 @@ class Kalem {
       yatayOlculer: j['yatayOlculer'] is List ? [for (final v in j['yatayOlculer'] as List) if (v is int) v] : const [],
       aciDerece: j['aciDerece'] is int ? j['aciDerece'] as int : null,
       en2Mm: j['en2Mm'] is int ? j['en2Mm'] as int : null,
+      en3Mm: j['en3Mm'] is int ? j['en3Mm'] as int : null,
+      camAdedi: j['camAdedi'] is int ? j['camAdedi'] as int : null,
       sagBoyMm: j['sagBoyMm'] is int ? j['sagBoyMm'] as int : null,
       kirikEnMm: j['kirikEnMm'] is int ? j['kirikEnMm'] as int : null,
       kirikBoyMm: j['kirikBoyMm'] is int ? j['kirikBoyMm'] as int : null,
