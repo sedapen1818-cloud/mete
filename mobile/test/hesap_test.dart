@@ -22,8 +22,23 @@ void main() {
 
   test('Orta kayıt mtülü artırır', () {
     expect(satir(kalemHesapla(k(pencere, 1000, 1000), a), 'Malzeme'), 100000 + 99000);
-    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 1}), a), 'Malzeme'), 125000 + 99000);
-    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 2}), a), 'Malzeme'), 150000 + 99000);
+    Kalem kk(int d, int y) => Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 1000, boyMm: 1000, adet: 1, secimler: const {}, dikeyKayit: d, yatayKayit: y);
+    expect(satir(kalemHesapla(kk(1, 0), a), 'Malzeme'), 125000 + 99000);
+    expect(satir(kalemHesapla(kk(1, 1), a), 'Malzeme'), 150000 + 99000);
+    expect(satir(kalemHesapla(kk(3, 2), a), 'Malzeme'), 225000 + 99000);
+  });
+
+  test('Kayıtlar standart olarak ortalanır, girilen ölçü önceliklidir', () {
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 3000, boyMm: 1500, adet: 1, secimler: const {}, dikeyKayit: 2, yatayKayit: 1, dikeyOlculer: const [800]);
+    expect(x.dikeyKonumlar, [800, 2000]);
+    expect(x.yatayKonumlar, [750]);
+    expect(Kalem.fromJson(Map<String, dynamic>.from(x.toJson()))!.dikeyOlculer, [800]);
+  });
+
+  test('Açılı doğrama iki kolu ve köşe dikmesini sayar', () {
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 1000, boyMm: 1000, adet: 1, secimler: const {'Form': 1}, aciDerece: 90, en2Mm: 1000);
+    expect(x.toplamEnMm, 2000);
+    expect(miktar(x, Birim.mtul), closeTo(2 * (2 + 1) + 1, 1e-9));
   });
 
   test('Alüminyum: mtül × kg/m × kg fiyatı; monoblok eki', () {

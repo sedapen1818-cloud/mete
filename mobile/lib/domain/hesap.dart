@@ -17,8 +17,12 @@ class Kalem {
     this.ozelFiyatKurus,
     this.arkaDuvarMm,
     this.arkaUcgenMm,
-    this.kayitDikeyMm,
-    this.kayitYatayMm,
+    this.dikeyKayit = 0,
+    this.yatayKayit = 0,
+    this.dikeyOlculer = const [],
+    this.yatayOlculer = const [],
+    this.aciDerece,
+    this.en2Mm,
   });
 
   final String id;
@@ -42,9 +46,25 @@ class Kalem {
   final int? arkaDuvarMm;
   final int? arkaUcgenMm;
 
-  /// Doğrama kayıt ölçüleri: dikey kayıt soldan, yatay kayıt üstten (boşsa ortada).
-  final int? kayitDikeyMm;
-  final int? kayitYatayMm;
+  /// Orta kayıt sayıları (sınırsız). Ölçüler boşsa eşit aralıklı (standart).
+  final int dikeyKayit;
+  final int yatayKayit;
+
+  /// Dikey kayıtlar soldan, yatay kayıtlar üstten (mm). Eksikler eşit aralıkla tamamlanır.
+  final List<int> dikeyOlculer;
+  final List<int> yatayOlculer;
+
+  /// Açılı (köşe) doğrama: köşe açısı ve ikinci kolun eni.
+  final int? aciDerece;
+  final int? en2Mm;
+
+  bool get aciliMi => urun.gruplar.any((g) => g.ad == 'Form' && secim(g).ad.startsWith('Açılı'));
+
+  /// Fiyatta kullanılan toplam en (açılıda iki kol).
+  int get toplamEnMm => enMm + (aciliMi ? (en2Mm ?? 0) : 0);
+
+  List<double> get dikeyKonumlar => _konumlar(dikeyKayit, dikeyOlculer, enMm.toDouble());
+  List<double> get yatayKonumlar => _konumlar(yatayKayit, yatayOlculer, boyMm.toDouble());
 
   bool get knnMi => kalemKesim(this)?.sistem.startsWith('KNN') ?? false;
 
@@ -81,8 +101,12 @@ class Kalem {
         'ozelFiyatKurus': ?ozelFiyatKurus,
         'arkaDuvarMm': ?arkaDuvarMm,
         'arkaUcgenMm': ?arkaUcgenMm,
-        'kayitDikeyMm': ?kayitDikeyMm,
-        'kayitYatayMm': ?kayitYatayMm,
+        'dikeyKayit': dikeyKayit,
+        'yatayKayit': yatayKayit,
+        'dikeyOlculer': dikeyOlculer,
+        'yatayOlculer': yatayOlculer,
+        'aciDerece': ?aciDerece,
+        'en2Mm': ?en2Mm,
       };
 
   static Kalem? fromJson(Map<String, dynamic> j) {
@@ -100,8 +124,12 @@ class Kalem {
       ozelFiyatKurus: j['ozelFiyatKurus'] is int ? j['ozelFiyatKurus'] as int : null,
       arkaDuvarMm: j['arkaDuvarMm'] is int ? j['arkaDuvarMm'] as int : null,
       arkaUcgenMm: j['arkaUcgenMm'] is int ? j['arkaUcgenMm'] as int : null,
-      kayitDikeyMm: j['kayitDikeyMm'] is int ? j['kayitDikeyMm'] as int : null,
-      kayitYatayMm: j['kayitYatayMm'] is int ? j['kayitYatayMm'] as int : null,
+      dikeyKayit: j['dikeyKayit'] is int ? j['dikeyKayit'] as int : 0,
+      yatayKayit: j['yatayKayit'] is int ? j['yatayKayit'] as int : 0,
+      dikeyOlculer: j['dikeyOlculer'] is List ? [for (final v in j['dikeyOlculer'] as List) if (v is int) v] : const [],
+      yatayOlculer: j['yatayOlculer'] is List ? [for (final v in j['yatayOlculer'] as List) if (v is int) v] : const [],
+      aciDerece: j['aciDerece'] is int ? j['aciDerece'] as int : null,
+      en2Mm: j['en2Mm'] is int ? j['en2Mm'] as int : null,
     );
   }
 }
@@ -131,6 +159,12 @@ KesimSonucu? kalemKesim(Kalem k) {
     _ => null,
   };
 }
+
+/// n kayıt için konumlar: girilen ölçüler önce, kalanlar eşit aralık (standart ortalama).
+List<double> _konumlar(int n, List<int> olculer, double boyut) => [
+      for (var i = 0; i < n; i++)
+        if (i < olculer.length && olculer[i] > 0 && olculer[i] < boyut) olculer[i].toDouble() else boyut * (i + 1) / (n + 1),
+    ];
 
 class Satir {
   const Satir(this.ad, this.kurus, [this.detay = '']);
@@ -175,7 +209,7 @@ int _r(double x) => x.round();
 /// Kalemin ölçü miktarı: m² (min 1 m²/adet) veya metretül.
 /// Doğramada mtül = çevre + orta kayıtlar; diğerlerinde mtül = en.
 double miktar(Kalem k, Birim b) {
-  final enM = k.enMm / 1000, boyM = k.boyMm / 1000;
+  final enM = k.toplamEnMm / 1000, boyM = k.boyMm / 1000;
   if (b == Birim.m2 && k.urun.olcuTipi == OlcuTipi.dogrusal) {
     // Boy girilmez; m² seçilirse 1 m yükseklik varsayılır.
     return k.enMm / 1000 * k.adet;
@@ -185,10 +219,9 @@ double miktar(Kalem k, Birim b) {
     return (alan < 1 ? 1.0 : alan) * k.adet;
   }
   if (k.urun.olcuTipi != OlcuTipi.dograma) return enM * k.adet;
-  final kayit = k.urun.kanatSayisiGrubu == null ? 0 : (k.secimler[k.urun.kanatSayisiGrubu] ?? 0);
-  var m = 2 * (enM + boyM);
-  if (kayit >= 1) m += boyM;
-  if (kayit >= 2) m += enM;
+  var m = 2 * (enM + boyM) + k.dikeyKayit * boyM + k.yatayKayit * (k.enMm / 1000);
+  // Açılı doğramada köşe birleşim dikmesi.
+  if (k.aciliMi) m += boyM;
   return m * k.adet;
 }
 
