@@ -267,7 +267,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 painter: _Cizim(
                   en: (k.cepheSayisi > 1 ? k.toplamEnMm : k.enMm).toDouble(),
                   cepheler: k.cepheler,
-                  jaluzi: k.secimAdi('Cam', '').startsWith('Jaluzili') ? (k.secimAdi('Cam', '').contains('motorlu') ? 2 : 1) : 0,
+                  jaluzi: k.secimAdi('Cam', '').startsWith('Jaluzili') ? 1 : 0,
                   altSabit: k.boyMm > 0 ? (k.altSabitMm ?? 400) / k.boyMm : 0,
                   ustSabit: k.boyMm > 0 ? (k.ustSabitMm ?? 400) / k.boyMm : 0,
                   ortaKayit: k.secimAdi('Orta kayıt', 'Yok') == 'Var' && k.boyMm > 0 ? (k.ortaKayitMm ?? 1000) / k.boyMm : 0,
