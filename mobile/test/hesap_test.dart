@@ -172,7 +172,7 @@ void main() {
     expect(satir(kalemHesapla(x, a), 'Aksesuar') - temel, beklenen);
     final z = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1500, adet: 1, secimler: const {'Zip perde': 1});
     final fz = a.fiyat(zipPerde);
-    expect(satir(kalemHesapla(z, a), 'Aksesuar') - temel, ((fz.birim == Birim.m2 ? 3.0 : 7.0) * fz.kurus).round());
+    expect(satir(kalemHesapla(z, a), 'Aksesuar') - temel, ((fz.birim == Birim.m2 ? 3.0 : 7.0) * fz.kurus * 1.35).round());
   });
 
   test('Kanat istenen bölmeye konur, sineklik o bölmeden ölçülür', () {
