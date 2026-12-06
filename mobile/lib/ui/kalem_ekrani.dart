@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -113,6 +115,21 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late final _orta = TextEditingController(text: '${widget.mevcut?.ortaKayitMm ?? 1000}');
   double _kisAci = 0.5;
   double _aci3d = -0.35;
+  final _cizimKey = GlobalKey();
+
+  /// Çizimi PNG olarak saklar (teklif PDF'inde müşteriye gösterilir).
+  Future<void> _cizimSakla(String id) async {
+    try {
+      final b = _cizimKey.currentContext?.findRenderObject();
+      if (b is! RenderRepaintBoundary) return;
+      final img = await b.toImage(pixelRatio: 2);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      if (data != null) widget.u.cizimler[id] = data.buffer.asUint8List();
+    } catch (_) {}
+  }
+  String _malzeme = 'Seçilen renk';
+  static const _malzemeler = {'Seçilen renk': null, 'Eloksal (metalik)': Color(0xFFA8B0B8), 'Antrasit mat': Color(0xFF3F4650), 'Ahşap desen': Color(0xFF8B5A2B), 'Beyaz PVC': Color(0xFFE5E7EB), 'Bronz': Color(0xFF7C5A3A)};
+  Color? get _malzemeRenk => _malzemeler[_malzeme];
   late final _onYuk = TextEditingController(text: '${widget.mevcut?.onYukMm ?? 2200}');
   late final _camAdedi = TextEditingController(text: widget.mevcut?.camAdedi?.toString() ?? '');
 
@@ -154,6 +171,22 @@ class _KalemEkraniState extends State<KalemEkrani> {
   Widget _uc3(Widget child) {
     if (urun.id == 'kis_bahcesi') return child;
     return Stack(children: [
+      // Profil kalınlığı: çizimin koyulaştırılmış kopyaları arkaya dizilir.
+      for (var z = 5; z >= 1; z--)
+        Positioned.fill(
+          child: Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()..setEntry(3, 2, 0.0015)..rotateY(_aci3d)..rotateX(0.12)..translateByDouble(0, 0, z * 3.0, 1),
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: ColorFiltered(
+                  colorFilter: ColorFilter.mode(Color.lerp(_malzemeRenk ?? const Color(0xFF334155), Colors.black, 0.35)!.withValues(alpha: 0.9), BlendMode.srcIn),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
       Positioned.fill(
         child: Transform(
           alignment: Alignment.center,
@@ -262,7 +295,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
         children: [
-          SizedBox(
+          RepaintBoundary(
+            key: _cizimKey,
+            child: SizedBox(
             height: 200,
             child: Card(
               child: _uc3(GestureDetector(
@@ -293,7 +328,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   ustSabit: k.boyMm > 0 ? (k.ustSabitMm ?? 400) / k.boyMm : 0,
                   ortaKayit: k.secimAdi('Orta kayıt', 'Yok') == 'Var' && k.boyMm > 0 ? (k.ortaKayitMm ?? 1000) / k.boyMm : 0,
                   boy: dogrusal ? 1000 : k.boyMm.toDouble(),
-                  renk: _ralSecili && ralBul(_ral.text) != null ? Color(ralBul(_ral.text)!.hex) : (_renkHex[renkAdi] ?? soluk),
+                  renk: _malzemeRenk ?? (_ralSecili && ralBul(_ral.text) != null ? Color(ralBul(_ral.text)!.hex) : (_renkHex[renkAdi] ?? soluk)),
                   kanat: urun.gruplar.where((g) => g.ad == 'Kanat').map((g) => k.secim(g).ad).firstOrNull ?? '',
                   xler: k.dikeyKonumlar,
                   yler: k.yatayKonumlar,
@@ -322,6 +357,16 @@ class _KalemEkraniState extends State<KalemEkrani> {
               ),
               )),
             ),
+          )),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Wrap(spacing: 0, runSpacing: 0, children: [
+              for (final m in _malzemeler.keys)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(label: Text(m, style: const TextStyle(fontSize: 11)), selected: _malzeme == m, onSelected: (_) => setState(() => _malzeme = m), visualDensity: VisualDensity.compact),
+                ),
+            ]),
           ),
           const Text('Kanadın yerini seçmek için çizimde bölmeye dokun.', style: TextStyle(fontSize: 11, color: soluk)),
           const SizedBox(height: 12),
@@ -572,7 +617,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 onPressed: hata != null
                     ? null
                     : () {
-                        widget.u.kalemKaydet(_kalem());
+                        final yeni = _kalem();
+                        _cizimSakla(yeni.id);
+                        widget.u.kalemKaydet(yeni);
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${_etiket.text} eklendi. Yeni poz ölçüsünü gir.')));
                         Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => KalemEkrani(u: widget.u, urun: urun)));
                       },
@@ -585,7 +632,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
               onPressed: hata != null
                   ? null
                   : () {
-                      widget.u.kalemKaydet(_kalem());
+                      final yeni = _kalem();
+                      _cizimSakla(yeni.id);
+                      widget.u.kalemKaydet(yeni);
                       Navigator.popUntil(context, (r) => r.isFirst);
                     },
               child: Text(widget.mevcut == null ? 'Teklife ekle' : 'Kaydet'),
