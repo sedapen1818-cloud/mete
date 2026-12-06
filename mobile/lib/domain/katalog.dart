@@ -732,7 +732,6 @@ const kepenkVeKapi = Urun(
 const projeTurleri = [
   ProjeTuru('ev', 'Ev', 'Pencere, cam balkon, küpeşte, kepenk', [pencere, camSistemleri, kupesteVeRuzgar, sineklik, zipPerde, kepenkVeKapi]),
   ProjeTuru('dukkan', 'Dükkan', 'Vitrin, kompozit cephe, kepenk', [vitrin, kompozit, kupesteVeRuzgar, zipPerde, kepenkVeKapi]),
-  ProjeTuru('ofis', 'Ofis', 'Pencere, cephe, kepenk', [pencere, kompozit, sineklik, zipPerde, kepenkVeKapi]),
   ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camSistemleri, kupesteVeRuzgar, sineklik, kepenkVeKapi]),
   ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, kupesteVeRuzgar, kepenkVeKapi]),
 ];
