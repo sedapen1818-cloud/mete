@@ -112,6 +112,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late final _ustSabit = TextEditingController(text: '${widget.mevcut?.ustSabitMm ?? 400}');
   late final _orta = TextEditingController(text: '${widget.mevcut?.ortaKayitMm ?? 1000}');
   double _kisAci = 0.5;
+  double _aci3d = -0.35;
   late final _onYuk = TextEditingController(text: '${widget.mevcut?.onYukMm ?? 2200}');
   late final _camAdedi = TextEditingController(text: widget.mevcut?.camAdedi?.toString() ?? '');
 
@@ -148,6 +149,21 @@ class _KalemEkraniState extends State<KalemEkrani> {
         arkaUcgenMm: int.tryParse(_ucgen.text),
         ozelFiyatKurus: _ozel.text.trim().isEmpty ? null : ((double.tryParse(_ozel.text.replaceAll(',', '.')) ?? 0) * 100).round(),
       );
+
+  /// Tüm sistemlerde 3D perspektif görünüm; yatay sürükleyince döner.
+  Widget _uc3(Widget child) {
+    if (urun.id == 'kis_bahcesi') return child;
+    return Stack(children: [
+      Positioned.fill(
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()..setEntry(3, 2, 0.0015)..rotateY(_aci3d)..rotateX(0.12),
+          child: child,
+        ),
+      ),
+      const Positioned(right: 6, top: 4, child: IgnorePointer(child: Text('↔ 3D döndür', style: TextStyle(fontSize: 10, color: Color(0xFF64748B))))),
+    ]);
+  }
 
   Widget _metin(String l, TextEditingController c, String key) => Expanded(
         child: TextField(
@@ -249,9 +265,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
           SizedBox(
             height: 200,
             child: Card(
-              child: GestureDetector(
+              child: _uc3(GestureDetector(
                 key: const Key('cizim'),
-                onHorizontalDragUpdate: urun.id == 'kis_bahcesi' ? (d) => setState(() => _kisAci = (_kisAci + d.delta.dx * 0.01).clamp(-1.3, 1.3)) : null,
+                onHorizontalDragUpdate: urun.id == 'kis_bahcesi' ? (d) => setState(() => _kisAci = (_kisAci + d.delta.dx * 0.01).clamp(-1.3, 1.3)) : (d) => setState(() => _aci3d = (_aci3d + d.delta.dx * 0.006).clamp(-0.9, 0.9)),
                 onTapUp: (d) {
                   final box = context.findRenderObject();
                   final size = Size(MediaQuery.of(context).size.width - 32, 200);
@@ -304,7 +320,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 ),
                 child: const SizedBox.expand(),
               ),
-              ),
+              )),
             ),
           ),
           const Text('Kanadın yerini seçmek için çizimde bölmeye dokun.', style: TextStyle(fontSize: 11, color: soluk)),
