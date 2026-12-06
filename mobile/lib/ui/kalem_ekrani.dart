@@ -588,13 +588,21 @@ class _Cizim extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     if (pervaz != 'Yok') {
-      // Pervaz: kasanın dışında bant.
-      final pv = Paint()
-        ..color = renk
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 8;
-      c.drawRect(r.inflate(9), pv);
-      c.drawRect(r.inflate(13), hat);
+      // Pervaz: seçilen kenarlarda kasanın dışında bant.
+      final pv = Paint()..color = renk;
+      final o = r.inflate(13);
+      final sol = pervaz != 'Sadece sağ', sag = pervaz != 'Sadece sol';
+      final ust = pervaz.startsWith('4') || pervaz.startsWith('3'), alt = pervaz.startsWith('4');
+      final bantlar = [
+        if (sol) Rect.fromLTRB(o.left, o.top, r.left - 5, o.bottom),
+        if (sag) Rect.fromLTRB(r.right + 5, o.top, o.right, o.bottom),
+        if (ust) Rect.fromLTRB(o.left, o.top, o.right, r.top - 5),
+        if (alt) Rect.fromLTRB(o.left, r.bottom + 5, o.right, o.bottom),
+      ];
+      for (final b in bantlar) {
+        c.drawRect(b, pv);
+        c.drawRect(b, hat);
+      }
     }
     c.drawPath(govde, Paint()..color = zip ? const Color(0xCCDBEAFE) : const Color(0xFFDBEAFE));
     final p = Paint()

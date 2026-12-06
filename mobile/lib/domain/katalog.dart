@@ -185,9 +185,16 @@ const pencere = Urun(
     ]),
     SecenekGrubu('Pervaz', [
       Secenek('Yok'),
-      Secenek('İç pervaz', katsayi: 1.04),
-      Secenek('Dış pervaz', katsayi: 1.04),
-      Secenek('İç + dış pervaz', katsayi: 1.08),
+      Secenek('4 taraf', katsayi: 1.04),
+      Secenek('3 taraf (alt hariç)', katsayi: 1.03),
+      Secenek('Sağ - sol', katsayi: 1.02),
+      Secenek('Sadece sağ', katsayi: 1.01),
+      Secenek('Sadece sol', katsayi: 1.01),
+    ]),
+    SecenekGrubu('Pervaz yüzü', [
+      Secenek('Önlü (dış)'),
+      Secenek('Arkalı (iç)'),
+      Secenek('Arkalı önlü', katsayi: 1.03),
     ]),
     SecenekGrubu('Sineklik', [
       Secenek('Yok'),
