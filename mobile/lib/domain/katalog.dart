@@ -251,21 +251,33 @@ const kapi = Urun(
 
 const camBalkon = Urun(
   id: 'cam_balkon',
-  ad: 'Cam balkon',
-  aciklama: 'Cam balkon · sürme · giyotin',
+  ad: 'Katlanır cam balkon',
+  aciklama: 'Katlanır · isicamsız / ısıcamlı',
   olcuTipi: OlcuTipi.camSistem,
   gruplar: [
-    SecenekGrubu('Sistem', [
-      Secenek('Cam balkon (katlanır)'),
-      Secenek('Sürme balkon', katsayi: 1.1),
-      Secenek('Giyotin', katsayi: 1.8, ekKurus: 1500000),
+    SecenekGrubu('Cam', [
+      Secenek('8 mm temperli'),
+      Secenek('10 mm temperli', katsayi: 1.15),
+      Secenek('Isıcamlı 4+12+4 temper', katsayi: 1.3),
+      Secenek('Isıcamlı Low-E', katsayi: 1.4),
     ]),
+    SecenekGrubu('Cam rengi', [
+      Secenek('Şeffaf'),
+      Secenek('Füme', katsayi: 1.05),
+      Secenek('Bronz', katsayi: 1.05),
+      Secenek('Mavi', katsayi: 1.05),
+    ]),
+    _renk,
+  ],
+);
+
+const surmeBalkon = Urun(
+  id: 'surme_balkon',
+  ad: 'Sürme cam balkon',
+  aciklama: "3'lü / 5'li ray ısıcamlı sürme",
+  olcuTipi: OlcuTipi.camSistem,
+  gruplar: [
     SecenekGrubu('Kesim programı', [
-      Secenek('Yok'),
-      Secenek('Lotus giyotin 22 mm'),
-      Secenek('Giyotin 24 mm zincirli'),
-      Secenek('Giyotin 24 mm kayışlı'),
-      Secenek('Silinebilir giyotin 24 mm'),
       Secenek("3'lü ısıcamlı sürme"),
       Secenek("5'li ısıcamlı sürme"),
     ]),
@@ -283,6 +295,43 @@ const camBalkon = Urun(
     ]),
     _renk,
   ],
+);
+
+const giyotin = Urun(
+  id: 'giyotin',
+  ad: 'Giyotin cam',
+  aciklama: 'Lotus 22 · zincirli / kayışlı 24 · silinebilir',
+  olcuTipi: OlcuTipi.camSistem,
+  gruplar: [
+    SecenekGrubu('Kesim programı', [
+      Secenek('Lotus giyotin 22 mm'),
+      Secenek('Giyotin 24 mm zincirli'),
+      Secenek('Giyotin 24 mm kayışlı'),
+      Secenek('Silinebilir giyotin 24 mm'),
+    ]),
+    SecenekGrubu('Cam', [
+      Secenek('8 mm temperli'),
+      Secenek('10 mm temperli', katsayi: 1.15),
+      Secenek('Isıcamlı 4+12+4 temper', katsayi: 1.3),
+      Secenek('Isıcamlı Low-E', katsayi: 1.4),
+    ]),
+    SecenekGrubu('Cam rengi', [
+      Secenek('Şeffaf'),
+      Secenek('Füme', katsayi: 1.05),
+      Secenek('Bronz', katsayi: 1.05),
+      Secenek('Mavi', katsayi: 1.05),
+    ]),
+    _renk,
+  ],
+);
+
+const camSistemleri = Urun(
+  id: 'grp_cam',
+  ad: 'Cam balkon',
+  aciklama: 'Katlanır · sürme · giyotin',
+  olcuTipi: OlcuTipi.camSistem,
+  gruplar: [],
+  altUrunler: [camBalkon, surmeBalkon, giyotin],
 );
 
 const kupeste = Urun(
@@ -549,9 +598,9 @@ const kepenkVeKapi = Urun(
 );
 
 const projeTurleri = [
-  ProjeTuru('ev', 'Ev', 'Pencere, cam balkon, küpeşte, kepenk', [pencere, camBalkon, kupesteVeRuzgar, sineklik, zipPerde, kepenkVeKapi]),
+  ProjeTuru('ev', 'Ev', 'Pencere, cam balkon, küpeşte, kepenk', [pencere, camSistemleri, kupesteVeRuzgar, sineklik, zipPerde, kepenkVeKapi]),
   ProjeTuru('dukkan', 'Dükkan', 'Doğrama, kompozit cephe, kepenk', [pencere, kompozit, kupesteVeRuzgar, zipPerde, kepenkVeKapi]),
   ProjeTuru('ofis', 'Ofis', 'Pencere, cephe, kepenk', [pencere, kompozit, sineklik, zipPerde, kepenkVeKapi]),
-  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camBalkon, kupesteVeRuzgar, sineklik, kepenkVeKapi]),
+  ProjeTuru('insaat', 'İnşaat', 'Pozlar + daire sayısı ile toplu teklif', [pencere, camSistemleri, kupesteVeRuzgar, sineklik, kepenkVeKapi]),
   ProjeTuru('kis_bahcesi', 'Kış bahçesi', 'Hazır şablonlar', [kisBahcesi, tavanZip, zipPerde, kupesteVeRuzgar, kepenkVeKapi]),
 ];

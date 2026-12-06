@@ -81,7 +81,7 @@ void main() {
   });
 
   test('Kesim programı seçilince fiyat kg + cam m² üzerinden', () {
-    final k = Kalem(id: '1', urun: camBalkon, etiket: 'P1', enMm: 3500, boyMm: 3000, adet: 1, secimler: {'Kesim programı': 2});
+    final k = Kalem(id: '1', urun: giyotin, etiket: 'P1', enMm: 3500, boyMm: 3000, adet: 1, secimler: {'Kesim programı': 1});
     final ks = kalemKesim(k)!;
     final a = FiyatAyarlari();
     final r = kalemHesapla(k, a);
