@@ -71,4 +71,28 @@ void main() {
     expect(u.daireSayisi, 24);
     expect(find.byKey(const Key('senaryo_Alüminyum + monoblok')), findsOneWidget);
   });
+
+  testWidgets('RAL kataloğundan renk seçilir', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final u = Uygulama();
+    await u.yukle();
+    await tester.pumpWidget(AluVizyonApp(uygulama: u));
+    await tester.tap(find.byKey(const Key('proje_ev')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('urun_pencere')));
+    await tester.pumpAndSettle();
+    final ral = find.text('RAL (özel kod)');
+    await tester.scrollUntilVisible(ral, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(ral);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ral_katalog')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('ral_7016')), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byKey(const Key('ral_7016')));
+    await tester.pumpAndSettle();
+    expect(find.text('Antrasit gri'), findsOneWidget);
+  });
 }

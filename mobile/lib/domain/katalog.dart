@@ -71,8 +71,15 @@ const _renk = SecenekGrubu('Renk', [
   Secenek('Antrasit', katsayi: 1.08),
   Secenek('Siyah', katsayi: 1.08),
   Secenek('Bronz', katsayi: 1.1),
-  Secenek('Ahşap desen', katsayi: 1.15),
   Secenek('RAL (özel kod)', katsayi: 1.12),
+  Secenek('Tekstür (mat dokulu)', katsayi: 1.12),
+  Secenek('Eloksal naturel', katsayi: 1.1),
+  Secenek('Eloksal bronz', katsayi: 1.12),
+  Secenek('Ahşap desen: Altın meşe', katsayi: 1.18),
+  Secenek('Ahşap desen: Ceviz', katsayi: 1.18),
+  Secenek('Ahşap desen: Maun', katsayi: 1.18),
+  Secenek('Ahşap desen: Koyu meşe', katsayi: 1.18),
+  Secenek('Ahşap desen: Antrasit ahşap', katsayi: 1.2),
 ]);
 
 /// Profil markaları (kullanıcının listesi). Katsayılar örnek: 1.0.

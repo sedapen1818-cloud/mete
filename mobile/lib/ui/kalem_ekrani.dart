@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/hesap.dart';
 import '../domain/katalog.dart';
+import '../domain/ral.dart';
 import '../state/uygulama.dart';
 import 'tema.dart';
 
@@ -10,7 +11,14 @@ const _renkHex = {
   'Antrasit': Color(0xFF374151),
   'Siyah': Color(0xFF0A0A0A),
   'Bronz': Color(0xFF8B6B4A),
-  'Ahşap desen': Color(0xFF7C4A2D),
+  'Tekstür (mat dokulu)': Color(0xFF3F3F46),
+  'Eloksal naturel': Color(0xFFB8BCC2),
+  'Eloksal bronz': Color(0xFF6B5134),
+  'Ahşap desen: Altın meşe': Color(0xFFB07A3B),
+  'Ahşap desen: Ceviz': Color(0xFF5C3A21),
+  'Ahşap desen: Maun': Color(0xFF6B2E1F),
+  'Ahşap desen: Koyu meşe': Color(0xFF4A3222),
+  'Ahşap desen: Antrasit ahşap': Color(0xFF33302E),
 };
 
 /// 3. adım: seçenekler, ölçü ve anlık fiyat.
@@ -50,6 +58,49 @@ class _KalemEkraniState extends State<KalemEkrani> {
   bool get _ralSecili {
     final g = urun.gruplar.where((g) => g.ad == 'Renk').firstOrNull;
     return g != null && g.secenekler[(_sec['Renk'] ?? 0).clamp(0, g.secenekler.length - 1)].ad.startsWith('RAL');
+  }
+
+  Future<void> _ralSec() async {
+    final r = await showModalBottomSheet<RalRenk>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: kart,
+      builder: (c) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(c).size.height * 0.7,
+          child: GridView.count(
+            padding: const EdgeInsets.all(12),
+            crossAxisCount: MediaQuery.of(c).size.width > 700 ? 6 : 3,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 0.95,
+            children: [
+              for (final r in ralKatalogu)
+                InkWell(
+                  key: Key('ral_${r.kod}'),
+                  onTap: () => Navigator.pop(c, r),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Column(children: [
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Color(r.hex),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: cizgi),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('RAL ${r.kod}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text(r.ad, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: soluk)),
+                  ]),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (r != null) setState(() => _ral.text = r.kod);
   }
 
   @override
@@ -93,12 +144,27 @@ class _KalemEkraniState extends State<KalemEkrani> {
             const SizedBox(height: 12),
           ],
           if (_ralSecili) ...[
-            TextField(
-              key: const Key('ral'),
-              controller: _ral,
-              decoration: const InputDecoration(labelText: 'RAL kodu (ör. 7016)'),
-              onChanged: (_) => setState(() {}),
-            ),
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('ral'),
+                  controller: _ral,
+                  decoration: InputDecoration(
+                    labelText: 'RAL kodu (ör. 7016)',
+                    helperText: ralBul(_ral.text)?.ad,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                key: const Key('ral_katalog'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                onPressed: _ralSec,
+                icon: const Icon(Icons.palette_outlined),
+                label: const Text('Katalog'),
+              ),
+            ]),
             const SizedBox(height: 12),
           ],
           SizedBox(
@@ -108,7 +174,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 painter: _Cizim(
                   en: k.enMm.toDouble(),
                   boy: dogrusal ? 1000 : k.boyMm.toDouble(),
-                  renk: _renkHex[renkAdi] ?? soluk,
+                  renk: _ralSecili && ralBul(_ral.text) != null ? Color(ralBul(_ral.text)!.hex) : (_renkHex[renkAdi] ?? soluk),
                   kayit: urun.kanatSayisiGrubu == null ? 0 : (_sec[urun.kanatSayisiGrubu] ?? 0),
                 ),
                 child: const SizedBox.expand(),

@@ -1,6 +1,7 @@
 import 'package:aluvizyon/domain/ayarlar.dart';
 import 'package:aluvizyon/domain/hesap.dart';
 import 'package:aluvizyon/domain/katalog.dart';
+import 'package:aluvizyon/domain/ral.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final a = FiyatAyarlari();
@@ -65,6 +66,12 @@ void main() {
   test('Cam rengi yalnız camı etkiler', () {
     final fume = kalemHesapla(k(pencere, 1500, 1200, 1, {'Cam rengi': 1}), a);
     expect(satir(fume, 'Malzeme'), 135000 + (1.8 * 90000 * 1.15 * 1.1).round());
+  });
+
+  test('RAL kataloğu: kod bulunur', () {
+    expect(ralBul('RAL 7016')!.ad, 'Antrasit gri');
+    expect(ralBul('0000'), isNull);
+    expect(ralKatalogu.map((r) => r.kod).toSet().length, ralKatalogu.length);
   });
 
   test('RAL kodu özete yazılır', () {
