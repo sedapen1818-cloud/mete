@@ -158,7 +158,7 @@ const pencere = Urun(
   olcuTipi: OlcuTipi.dograma,
   gruplar: [
     SecenekGrubu('Sistem', [Secenek('PVC'), Secenek('Alüminyum')]),
-    SecenekGrubu('Form', [Secenek('Düz'), Secenek('Açılı (köşe)', katsayi: 1.1)]),
+    SecenekGrubu('Form', [Secenek('Düz'), Secenek('Açılı (köşe)', katsayi: 1.1), Secenek('Eğimli (trapez)', katsayi: 1.15), Secenek('Kırık köşe (sol üst)', katsayi: 1.15), Secenek('Kırık köşe (sağ üst)', katsayi: 1.15)]),
     _marka,
     _seri,
     SecenekGrubu('Kanat', [

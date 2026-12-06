@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'ayarlar.dart';
 export 'kesim.dart' show KesimSonucu;
 import 'katalog.dart';
@@ -24,6 +26,9 @@ class Kalem {
     this.aciDerece,
     this.en2Mm,
     this.kanatBolmeleri = const [],
+    this.sagBoyMm,
+    this.kirikEnMm,
+    this.kirikBoyMm,
   });
 
   final String id;
@@ -86,6 +91,22 @@ class Kalem {
   final int? aciDerece;
   final int? en2Mm;
 
+  /// Eğimli (trapez) doğrama: boyMm sol yükseklik, sagBoyMm sağ yükseklik.
+  final int? sagBoyMm;
+  bool get egimliMi => urun.gruplar.any((g) => g.ad == 'Form' && secim(g).ad.startsWith('Eğimli'));
+  /// Kırık köşe: kesilen köşenin yatay ve dikey ölçüsü (boşsa 300 mm).
+  final int? kirikEnMm;
+  final int? kirikBoyMm;
+  /// 0 yok, 1 sol üst, 2 sağ üst.
+  int get kirikKose {
+    final f = urun.gruplar.where((g) => g.ad == 'Form').map((g) => secim(g).ad).firstOrNull ?? '';
+    return f.startsWith('Kırık köşe (sol') ? 1 : f.startsWith('Kırık köşe (sağ') ? 2 : 0;
+  }
+  double get kirikEn => kirikKose == 0 ? 0 : (kirikEnMm ?? 300).clamp(0, enMm).toDouble();
+  double get kirikBoy => kirikKose == 0 ? 0 : (kirikBoyMm ?? 300).clamp(0, boyMm).toDouble();
+
+  int get sagBoy => egimliMi ? (sagBoyMm ?? boyMm) : boyMm;
+
   bool get aciliMi => urun.gruplar.any((g) => g.ad == 'Form' && secim(g).ad.startsWith('Açılı'));
 
   /// Fiyatta kullanılan toplam en (açılıda iki kol).
@@ -147,6 +168,9 @@ class Kalem {
         'aciDerece': ?aciDerece,
         'en2Mm': ?en2Mm,
         'kanatBolmeleri': kanatBolmeleri,
+        'sagBoyMm': ?sagBoyMm,
+        'kirikEnMm': ?kirikEnMm,
+        'kirikBoyMm': ?kirikBoyMm,
       };
 
   static Kalem? fromJson(Map<String, dynamic> j) {
@@ -170,6 +194,9 @@ class Kalem {
       yatayOlculer: j['yatayOlculer'] is List ? [for (final v in j['yatayOlculer'] as List) if (v is int) v] : const [],
       aciDerece: j['aciDerece'] is int ? j['aciDerece'] as int : null,
       en2Mm: j['en2Mm'] is int ? j['en2Mm'] as int : null,
+      sagBoyMm: j['sagBoyMm'] is int ? j['sagBoyMm'] as int : null,
+      kirikEnMm: j['kirikEnMm'] is int ? j['kirikEnMm'] as int : null,
+      kirikBoyMm: j['kirikBoyMm'] is int ? j['kirikBoyMm'] as int : null,
       kanatBolmeleri: j['kanatBolmeleri'] is List ? [for (final v in j['kanatBolmeleri'] as List) if (v is int) v] : const [],
     );
   }
@@ -256,11 +283,23 @@ double miktar(Kalem k, Birim b) {
     return k.enMm / 1000 * k.adet;
   }
   if (b == Birim.m2) {
-    final alan = enM * boyM;
+    // Eğimli doğramada trapez alanı: en × (sol + sağ) / 2.
+    final alan = (k.egimliMi ? enM * (boyM + k.sagBoy / 1000) / 2 : enM * boyM) - k.kirikEn * k.kirikBoy / 2e6;
     return (alan < 1 ? 1.0 : alan) * k.adet;
   }
   if (k.urun.olcuTipi != OlcuTipi.dograma) return enM * k.adet;
   var m = 2 * (enM + boyM) + k.dikeyKayit * boyM + k.yatayKayit * (k.enMm / 1000);
+  if (k.egimliMi) {
+    // Trapez çevre: alt + sol + sağ + eğimli üst kenar; dikey kayıtlar ortalama yükseklikte.
+    final sag = k.sagBoy / 1000;
+    final ust = sqrt(enM * enM + (boyM - sag) * (boyM - sag));
+    m = enM + boyM + sag + ust + k.dikeyKayit * (boyM + sag) / 2 + k.yatayKayit * (k.enMm / 1000);
+  }
+  if (k.kirikKose != 0) {
+    // Kırık köşe: kesilen iki kenar yerine eğik kenar.
+    final a = k.kirikEn / 1000, b = k.kirikBoy / 1000;
+    m += sqrt(a * a + b * b) - a - b;
+  }
   // Açılı doğramada köşe birleşim dikmesi.
   if (k.aciliMi) m += boyM;
   return m * k.adet;
