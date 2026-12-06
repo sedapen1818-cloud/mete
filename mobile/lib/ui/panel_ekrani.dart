@@ -118,6 +118,7 @@ class _PanelEkraniState extends State<PanelEkrani> {
               ),
             ),
           const _Baslik('Giderler'),
+          _para('Kumanda (adet başı, kumandalı seçimlerde)', a.kumandaFiyat, (k) => a = a.kopya(kumandaFiyat: k)),
           _para('Aksesuar (adet başı)', a.aksesuarAdet, (k) => a = a.kopya(aksesuarAdet: k)),
           _para('İşçilik (m² başı)', a.iscilikM2, (k) => a = a.kopya(iscilikM2: k)),
           _para('Montaj (adet başı)', a.montajAdet, (k) => a = a.kopya(montajAdet: k)),

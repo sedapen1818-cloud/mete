@@ -74,6 +74,26 @@ void main() {
     expect(ralKatalogu.map((r) => r.kod).toSet().length, ralKatalogu.length);
   });
 
+  test('Kepenk: motor eki ve kumanda fiyatı', () {
+    final m = kepenk.gruplar.firstWhere((g) => g.ad == 'Motor').secenekler.indexWhere((x) => x.ad == '70 seri 100 Nm');
+    final r = kalemHesapla(k(kepenk, 3000, 2500, 1, {'Motor': m, 'Kontrol': 1}), a);
+    expect(satir(r, 'Aksesuar'), 65000 + 750000 + 75000);
+  });
+
+  test('Demir kepenk özel fiyatla hesaplanır', () {
+    final kk = Kalem(id: '1', urun: kepenk, etiket: 'K', enMm: 3000, boyMm: 2500, adet: 2,
+        secimler: {'Malzeme': 2}, ozelFiyatKurus: 1500000);
+    expect(kk.ozelFiyatli, isTrue);
+    expect(satir(kalemHesapla(kk, a), 'Malzeme'), 3000000);
+    expect(Kalem.fromJson(kk.toJson())!.ozelFiyatKurus, 1500000);
+  });
+
+  test('Otomatik geçiş her projede var', () {
+    for (final p in projeTurleri) {
+      expect(p.urunler.contains(otomatikGecis), isTrue, reason: p.ad);
+    }
+  });
+
   test('RAL kodu özete yazılır', () {
     final renk = pencere.gruplar.firstWhere((g) => g.ad == 'Renk');
     final i = renk.secenekler.indexWhere((s) => s.ad.startsWith('RAL'));
