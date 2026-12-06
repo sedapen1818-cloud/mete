@@ -26,7 +26,7 @@ const _renkHex = {
 /// Çizimin hemen altında simgeyle seçilen gruplar (kanat ve kayıt).
 const _simgeli = {
   'Kanat': [''],
-  'Form': ['▭', '⌐', '⏢', '◸', '◹', '⬠'],
+  'Form': ['▭', '⏢', '◸', '◹', '⬠'],
 };
 
 /// Sekme olarak gösterilen gruplar.

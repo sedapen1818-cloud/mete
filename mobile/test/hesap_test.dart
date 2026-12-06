@@ -37,12 +37,6 @@ void main() {
     expect(Kalem.fromJson(Map<String, dynamic>.from(x.toJson()))!.dikeyOlculer, [800]);
   });
 
-  test('Açılı doğrama iki kolu ve köşe dikmesini sayar', () {
-    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 1000, boyMm: 1000, adet: 1, secimler: const {'Form': 1}, aciDerece: 90, en2Mm: 1000);
-    expect(x.toplamEnMm, 2000);
-    expect(miktar(x, Birim.mtul), closeTo(2 * (2 + 1) + 1, 1e-9));
-  });
-
   test('Alüminyum: mtül × kg/m × kg fiyatı; monoblok eki', () {
     final alu = kalemHesapla(k(pencere, 1500, 1200, 1, {'Sistem': 1, 'Panjur': 2}), a);
     expect(satir(alu, 'Malzeme'), (5.4 * 1.1 * 30000).round() + 178200);
@@ -190,20 +184,20 @@ void main() {
   });
 
   test('Eğimli (trapez) doğrama: alan ve çevre sol/sağ yükseklikten', () {
-    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 2}, sagBoyMm: 200);
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 1}, sagBoyMm: 200);
     expect(miktar(x, Birim.m2), closeTo(1.2, 1e-9));
     expect(miktar(x, Birim.mtul), closeTo(2 + 1 + 0.2 + sqrt(4 + 0.64), 1e-9));
   });
 
   test('Kırık köşe: kesilen üçgen alandan düşer, eğik kenar eklenir', () {
-    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 3}, kirikEnMm: 400, kirikBoyMm: 300);
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 2}, kirikEnMm: 400, kirikBoyMm: 300);
     expect(x.kirikKose, 1);
     expect(miktar(x, Birim.m2), closeTo(2 - 0.06, 1e-9));
     expect(miktar(x, Birim.mtul), closeTo(6 + 0.5 - 0.7, 1e-9));
   });
 
   test('İki üst köşesi kırık', () {
-    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 5}, kirikEnMm: 400, kirikBoyMm: 300);
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 2000, boyMm: 1000, adet: 1, secimler: const {'Form': 4}, kirikEnMm: 400, kirikBoyMm: 300);
     expect(x.kirikKose, 3);
     expect(miktar(x, Birim.m2), closeTo(2 - 0.12, 1e-9));
     expect(miktar(x, Birim.mtul), closeTo(6 + 2 * (0.5 - 0.7), 1e-9));
