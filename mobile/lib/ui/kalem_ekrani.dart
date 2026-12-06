@@ -111,6 +111,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late final _altSabit = TextEditingController(text: '${widget.mevcut?.altSabitMm ?? 400}');
   late final _ustSabit = TextEditingController(text: '${widget.mevcut?.ustSabitMm ?? 400}');
   late final _orta = TextEditingController(text: '${widget.mevcut?.ortaKayitMm ?? 1000}');
+  late final _onYuk = TextEditingController(text: '${widget.mevcut?.onYukMm ?? 2200}');
   late final _camAdedi = TextEditingController(text: widget.mevcut?.camAdedi?.toString() ?? '');
 
   static List<int> _liste(String t) => [for (final p in t.split(RegExp(r'[,; ]+'))) ?int.tryParse(p)];
@@ -135,6 +136,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
         en2Mm: int.tryParse(_en2.text),
         en3Mm: int.tryParse(_en3.text),
         camAdedi: int.tryParse(_camAdedi.text),
+        onYukMm: int.tryParse(_onYuk.text),
         altSabitMm: int.tryParse(_altSabit.text),
         ustSabitMm: int.tryParse(_ustSabit.text),
         ortaKayitMm: int.tryParse(_orta.text),
@@ -267,7 +269,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 painter: _Cizim(
                   en: (k.cepheSayisi > 1 ? k.toplamEnMm : k.enMm).toDouble(),
                   cepheler: k.cepheler,
-                  korkuluk: urun.id == 'seksiyonel' ? [k.secimAdi('Panel', ''), k.secimAdi('Yaya kapısı', 'Yok'), ''] : urun.id == 'otomatik_gecis' ? [k.secimAdi('Sistem', ''), '', '', ''] : urun.id == 'kepenk' ? [k.secimAdi('Görünüm', 'Kapalı'), k.secimAdi('Lamel / panel', ''), k.secimAdi('Kutu', 'Kutusuz')] : urun.id == 'zip_perde' || urun.id == 'tavan_zip' ? [urun.id == 'tavan_zip' ? 'Yatay' : k.secimAdi('Yön', 'Dikey'), k.secimAdi('Kumaş', ''), k.secimAdi('Hareket', '')] : urun.id == 'ruzgar_kirici' ? [k.secimAdi('Model', 'Standart'), k.secimAdi('Hareket', 'Manuel')] : urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
+                  korkuluk: urun.id == 'kis_bahcesi' ? [k.secimAdi('Şablon', ''), k.secimAdi('Çatı', ''), for (final ad in const ['Ön cephe', 'Sol cephe', 'Sağ cephe', 'Arka cephe']) k.kisAcikCepheler.contains(ad) ? k.secimAdi(ad, 'Açık (boş)') : 'Duvar', '${k.onYuk}', '${k.arkaYuk}', '${k.boyMm}', '${k.camAdedi ?? max(2, (k.enMm / 1000).round())}'] : urun.id == 'seksiyonel' ? [k.secimAdi('Panel', ''), k.secimAdi('Yaya kapısı', 'Yok'), ''] : urun.id == 'otomatik_gecis' ? [k.secimAdi('Sistem', ''), '', '', ''] : urun.id == 'kepenk' ? [k.secimAdi('Görünüm', 'Kapalı'), k.secimAdi('Lamel / panel', ''), k.secimAdi('Kutu', 'Kutusuz')] : urun.id == 'zip_perde' || urun.id == 'tavan_zip' ? [urun.id == 'tavan_zip' ? 'Yatay' : k.secimAdi('Yön', 'Dikey'), k.secimAdi('Kumaş', ''), k.secimAdi('Hareket', '')] : urun.id == 'ruzgar_kirici' ? [k.secimAdi('Model', 'Standart'), k.secimAdi('Hareket', 'Manuel')] : urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
                   jaluzi: k.secimAdi('Cam', '').startsWith('Jaluzili') ? 1 : 0,
                   altSabit: k.boyMm > 0 ? (k.altSabitMm ?? 400) / k.boyMm : 0,
                   ustSabit: k.boyMm > 0 ? (k.ustSabitMm ?? 400) / k.boyMm : 0,
@@ -306,9 +308,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
           const Text('Kanadın yerini seçmek için çizimde bölmeye dokun.', style: TextStyle(fontSize: 11, color: soluk)),
           const SizedBox(height: 12),
           Row(children: [
-            sayi(k.cepheSayisi > 1 ? '1. cephe eni (mm)' : 'En (mm)', _en, 'en'),
+            sayi(urun.id == 'kis_bahcesi' ? 'Genişlik (mm)' : k.cepheSayisi > 1 ? '1. cephe eni (mm)' : 'En (mm)', _en, 'en'),
             const SizedBox(width: 8),
-            if (!dogrusal) ...[sayi('Boy (mm)', _boy, 'boy'), const SizedBox(width: 8)],
+            if (!dogrusal) ...[sayi(urun.id == 'kis_bahcesi' ? 'Derinlik / çıkma (mm)' : 'Boy (mm)', _boy, 'boy'), const SizedBox(width: 8)],
             sayi('Adet', _adet, 'adet'),
           ]),
           if (hata != null)
@@ -378,6 +380,23 @@ class _KalemEkraniState extends State<KalemEkrani> {
             ],
             const SizedBox(height: 8),
           ],
+          if (urun.id == 'kis_bahcesi') ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              sayi('Ön yükseklik (mm)', _onYuk, 'on_yuk'),
+              const SizedBox(width: 8),
+              sayi('Arka / duvar yük. (mm)', _duvar, 'arka_duvar'),
+              const SizedBox(width: 8),
+              sayi('Çatı bölme adedi', _camAdedi, 'cati_bolme'),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                k.boyMm > 0 ? 'Çatı eğimi: ${(atan2((k.arkaYuk - k.onYuk).toDouble(), k.boyMm.toDouble()) * 180 / pi).toStringAsFixed(1)}° (%${((k.arkaYuk - k.onYuk) / k.boyMm * 100).toStringAsFixed(1)})' : '',
+                style: const TextStyle(fontSize: 12, color: soluk),
+              ),
+            ),
+          ],
           if (urun.olcuTipi == OlcuTipi.camSistem) ...[
             const SizedBox(height: 8),
             Row(children: [
@@ -403,7 +422,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
               sec: _sec,
               degisti: () => setState(() {}),
             ),
-          for (final g in urun.gruplar.where((g) => g.ad != 'Marka' && !_simgeli.containsKey(g.ad) && !_sekmeli.contains(g.ad))) ...[
+          for (final g in urun.gruplar.where((g) => g.ad != 'Marka' && !_simgeli.containsKey(g.ad) && !_sekmeli.contains(g.ad) && (!g.ad.endsWith(' cephe') || urun.id != 'kis_bahcesi' || k.kisAcikCepheler.contains(g.ad)))) ...[
             Text(g.ad, style: const TextStyle(color: soluk, fontSize: 12)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
@@ -418,16 +437,6 @@ class _KalemEkraniState extends State<KalemEkrani> {
           ],
           if (_kalem().knnMi) ...[
             Row(children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('arka_duvar'),
-                  controller: _duvar,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Arka duvar (mm)', hintText: '2800'),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   key: const Key('arka_ucgen'),
@@ -667,7 +676,7 @@ class _Cizim extends CustomPainter {
         c.drawRect(b, hat);
       }
     }
-    final korkulukMu = sistem == 'kupeste' || sistem == 'ruzgar_kirici' || sistem == 'zip_perde' || sistem == 'tavan_zip' || sistem == 'kepenk' || sistem == 'seksiyonel' || sistem == 'otomatik_gecis';
+    final korkulukMu = sistem == 'kupeste' || sistem == 'ruzgar_kirici' || sistem == 'zip_perde' || sistem == 'tavan_zip' || sistem == 'kepenk' || sistem == 'seksiyonel' || sistem == 'otomatik_gecis' || sistem == 'kis_bahcesi';
     if (!korkulukMu) c.drawPath(govde, Paint()..color = zip ? const Color(0xCCDBEAFE) : const Color(0xFFDBEAFE));
     final p = Paint()
       ..color = renk
@@ -676,7 +685,7 @@ class _Cizim extends CustomPainter {
     // Kasa: içe doğru kalın profil bandı ve ince hatlar (sabit bölmelerde de görünür).
     c.save();
     if (korkulukMu) {
-      c.clipRect(r.inflate(24));
+      c.clipRect(sistem == 'kis_bahcesi' ? Offset.zero & s : r.inflate(24));
     } else {
       c.drawPath(govde, hat);
       c.clipPath(govde);
@@ -934,6 +943,8 @@ class _Cizim extends CustomPainter {
         c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = const Color(0xFF334155)..strokeWidth = kalin + 2..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
         c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = renkK..strokeWidth = kalin..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
       }
+    } else if (sistem == 'kis_bahcesi' && korkuluk.length == 10) {
+      _kisBahcesiCiz(c, s, korkuluk);
     } else if (sistem == 'seksiyonel' && korkuluk.length == 3) {
       // Seksiyonel kapı: yatay paneller, panel tipine göre desen, yaya kapısı.
       final pn = korkuluk[0];
@@ -1330,6 +1341,118 @@ class _Cizim extends CustomPainter {
   Rect _mmRect((double, double, double, double) m, Rect r, double olcek) {
     final dy = r.height / boy;
     return Rect.fromLTRB(r.left + m.$1 * olcek, r.top + m.$2 * dy, r.left + m.$3 * olcek, r.top + m.$4 * dy);
+  }
+
+  /// Kış bahçesi: eğik (oblik) görünüm; ön yüz, sağ yan, eğimli çatı ve duvarlar.
+  void _kisBahcesiCiz(Canvas c, Size s, List<String> v) {
+    final cati = v[1];
+    final on = v[2], sol = v[3], sag = v[4], arka = v[5];
+    final onY = double.tryParse(v[6]) ?? 2200, arY = double.tryParse(v[7]) ?? 2800, der = max(500.0, double.tryParse(v[8]) ?? 3000);
+    final bolme = max(1, int.tryParse(v[9]) ?? 3);
+    const kx = 0.55, ky = 0.32; // derinlik ekseni: sağa-yukarı
+    final genis = en + der * kx, yuks = max(onY, arY) + der * ky;
+    final o = min((s.width - 40) / genis, (s.height - 40) / yuks);
+    final x0 = (s.width - genis * o) / 2, y0 = s.height - 22.0;
+    Offset p(double x, double d, double h) => Offset(x0 + (x + d * kx) * o, y0 - (h + d * ky) * o);
+    double hAt(double d) => onY + (arY - onY) * d / der;
+    final hat = Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+    final profil = Paint()..color = renk..strokeWidth = 4..strokeCap = StrokeCap.round;
+    void yuz(List<Offset> k, String tip, {bool yan = false}) {
+      final path = Path()..addPolygon(k, true);
+      if (tip == 'Duvar') {
+        c.drawPath(path, Paint()..color = const Color(0xFFE2E8F0));
+        c.save();
+        c.clipPath(path);
+        final t = Paint()..color = const Color(0xFFCBD5E1)..strokeWidth = 1;
+        for (var i = -400.0; i < 800; i += 10) {
+          c.drawLine(Offset(i, 0), Offset(i + 300, 300), t);
+        }
+        c.restore();
+      } else if (tip != 'Açık (boş)') {
+        final renkCam = tip == 'Zip perde' ? const Color(0xAA475569) : const Color(0x5538BDF8);
+        c.drawPath(path, Paint()..color = renkCam);
+        c.save();
+        c.clipPath(path);
+        final b = path.getBounds();
+        final ince2 = Paint()..color = const Color(0xFF64748B)..strokeWidth = 1.2;
+        if (tip == 'Giyotin') {
+          for (var i = 1; i < 3; i++) {
+            final y = b.top + b.height * i / 3;
+            c.drawLine(Offset(b.left, y), Offset(b.right, y), ince2..strokeWidth = 2.5);
+          }
+        } else if (tip == 'Zip perde') {
+          for (var y = b.top; y < b.bottom; y += 3) {
+            c.drawLine(Offset(b.left, y), Offset(b.right, y), Paint()..color = const Color(0x22FFFFFF));
+          }
+        } else {
+          final n = tip == 'Katlanır cam balkon' ? 6 : tip == 'Sürme' ? 4 : 3;
+          for (var i = 1; i < n; i++) {
+            final t = i / n;
+            final a = Offset.lerp(k[0], k[1], t)!, bb = Offset.lerp(k[3], k[2], t)!;
+            c.drawLine(a, bb, ince2..strokeWidth = tip == 'Sabit doğrama' || tip == 'Eğimli doğrama' ? 3 : 1.5);
+          }
+        }
+        c.restore();
+      }
+      c.drawPath(path, hat);
+    }
+    // Arka ve sol yüzler (arkada kalanlar) önce.
+    final arkaK = [p(0, der, 0), p(en, der, 0), p(en, der, arY), p(0, der, arY)];
+    yuz(arkaK, arka == 'Duvar' ? 'Duvar' : arka);
+    final solK = [p(0, 0, 0), p(0, der, 0), p(0, der, arY), p(0, 0, onY)];
+    yuz(solK, sol);
+    // Çatı.
+    final catiK = [p(0, 0, onY), p(en, 0, onY), p(en, der, arY), p(0, der, arY)];
+    final catiPath = Path()..addPolygon(catiK, true);
+    final bio = cati.startsWith('Alüminyum'), tente = cati.startsWith('Otomatik');
+    c.drawPath(catiPath, Paint()..color = tente ? const Color(0xCCF1F5F9) : bio ? renk.withValues(alpha: 0.9) : const Color(0x6638BDF8));
+    c.save();
+    c.clipPath(catiPath);
+    if (bio) {
+      for (var d = 150.0; d < der; d += 180) {
+        c.drawLine(p(0, d, hAt(d)), p(en, d, hAt(d)), Paint()..color = const Color(0xFF64748B)..strokeWidth = 2);
+      }
+    } else if (tente) {
+      var i = 0;
+      for (var x = 0.0; x < en; x += 250) {
+        if (i.isEven) c.drawPath(Path()..addPolygon([p(x, 0, onY), p(x + 250, 0, onY), p(x + 250, der, arY), p(x, der, arY)], true), Paint()..color = const Color(0x5594A3B8));
+        i++;
+      }
+    } else {
+      for (var i = 1; i < bolme; i++) {
+        final x = en * i / bolme;
+        c.drawLine(p(x, 0, onY), p(x, der, arY), profil..strokeWidth = 3);
+      }
+      if (cati.startsWith('Rolling')) {
+        final a = p(en * 0.5, der * 0.2, hAt(der * 0.2)), b = p(en * 0.5, der * 0.8, hAt(der * 0.8));
+        c.drawLine(a, b, Paint()..color = const Color(0xFF0369A1)..strokeWidth = 2);
+        final d = (b - a) / (b - a).distance * 8;
+        c.drawLine(b, b - d + Offset(-d.dy, d.dx) * 0.6, Paint()..color = const Color(0xFF0369A1)..strokeWidth = 2);
+        c.drawLine(b, b - d - Offset(-d.dy, d.dx) * 0.6, Paint()..color = const Color(0xFF0369A1)..strokeWidth = 2);
+      }
+    }
+    c.restore();
+    c.drawPath(catiPath, hat);
+    // Ön ve sağ yüzler.
+    final sagK = [p(en, 0, 0), p(en, der, 0), p(en, der, arY), p(en, 0, onY)];
+    yuz(sagK, sag);
+    final onK = [p(0, 0, 0), p(en, 0, 0), p(en, 0, onY), p(0, 0, onY)];
+    yuz(onK, on);
+    // Taşıyıcı dikmeler ve oluk.
+    for (final x in [0.0, en]) {
+      c.drawLine(p(x, 0, 0), p(x, 0, onY), profil..strokeWidth = 5);
+    }
+    c.drawLine(p(0, 0, onY), p(en, 0, onY), profil..strokeWidth = 6);
+    // Ölçü yazıları.
+    final ts = const TextStyle(fontSize: 10, color: Color(0xFF334155));
+    void yaz(String t, Offset at) {
+      final tp = TextPainter(text: TextSpan(text: t, style: ts), textDirection: TextDirection.ltr)..layout();
+      tp.paint(c, at - Offset(tp.width / 2, tp.height / 2));
+    }
+    yaz('${en.round()}', p(en / 2, 0, 0) + const Offset(0, 9));
+    yaz('ön ${onY.round()}', p(0, 0, onY / 2) - const Offset(22, 0));
+    yaz('arka ${arY.round()}', p(en, der, arY / 2) + const Offset(26, 0));
+    yaz('${der.round()}', p(en, der / 2, 0) + const Offset(18, 4));
   }
 
   @override
