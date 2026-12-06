@@ -185,11 +185,10 @@ const pencere = Urun(
     ]),
     SecenekGrubu('Pervaz', [
       Secenek('Yok'),
+      Secenek('Tek sağ', katsayi: 1.01),
+      Secenek('Tek sol', katsayi: 1.01),
+      Secenek('3 taraf', katsayi: 1.03),
       Secenek('4 taraf', katsayi: 1.04),
-      Secenek('3 taraf (alt hariç)', katsayi: 1.03),
-      Secenek('Sağ - sol', katsayi: 1.02),
-      Secenek('Sadece sağ', katsayi: 1.01),
-      Secenek('Sadece sol', katsayi: 1.01),
     ]),
     SecenekGrubu('Pervaz yüzü', [
       Secenek('Önlü (dış)'),
@@ -493,7 +492,7 @@ const tavanZip = Urun(
   olcuTipi: OlcuTipi.yuzey,
   gruplar: [
     SecenekGrubu('Kumaş', [Secenek('Screen (güneş)'), Secenek('Blackout', katsayi: 1.15)]),
-    SecenekGrubu('Hareket', [Secenek('Motorlu', ekKurus: 900000), Secenek('Motorlu + sensör', ekKurus: 1400000)]),
+    SecenekGrubu('Hareket', [Secenek('Manuel'), Secenek('Motorlu', ekKurus: 900000), Secenek('Motorlu + sensör', ekKurus: 1400000)]),
     _renk,
   ],
 );
