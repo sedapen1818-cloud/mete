@@ -249,11 +249,21 @@ const kapi = Urun(
   ],
 );
 
+const _kumanda = SecenekGrubu('Kumanda', [
+  Secenek('Yok'),
+  Secenek('1 adet', ekKurus: 150000),
+  Secenek('2 adet', ekKurus: 300000),
+  Secenek('3 adet', ekKurus: 450000),
+  Secenek('4 adet', ekKurus: 600000),
+]);
+const _zipEk = SecenekGrubu('Zip perde', [Secenek('Yok'), Secenek('Manuel'), Secenek('Motorlu')]);
+
 const _balkonForm = [
   SecenekGrubu('Tasarım', [Secenek('Düz'), Secenek('L balkon (2 cephe)'), Secenek('U balkon (3 cephe)')]),
   SecenekGrubu('Açılım', [Secenek('Sağa toplanır'), Secenek('Sola toplanır'), Secenek('İki yana toplanır')]),
   SecenekGrubu('Sabit doğrama', [Secenek('Yok'), Secenek('Altta', katsayi: 1.15), Secenek('Üstte', katsayi: 1.15), Secenek('Altta ve üstte', katsayi: 1.3)]),
   SecenekGrubu('Orta kayıt', [Secenek('Yok'), Secenek('Var', katsayi: 1.05)]),
+  _zipEk,
 ];
 
 const camBalkon = Urun(
@@ -313,11 +323,15 @@ const giyotin = Urun(
   olcuTipi: OlcuTipi.camSistem,
   gruplar: [
     SecenekGrubu('Kesim programı', [
-      Secenek('Lotus giyotin 22 mm'),
-      Secenek('Giyotin 24 mm zincirli'),
-      Secenek('Giyotin 24 mm kayışlı'),
-      Secenek('Silinebilir giyotin 24 mm'),
+      Secenek('Normal · Lotus 22 mm'),
+      Secenek('Normal · 24 mm zincirli'),
+      Secenek('Normal · 24 mm kayışlı'),
+      Secenek('Silinebilir · 24 mm'),
     ]),
+    SecenekGrubu('Tasarım', [Secenek('Düz'), Secenek('L balkon (2 cephe)'), Secenek('U balkon (3 cephe)')]),
+    SecenekGrubu('Motor', [Secenek('Manuel'), Secenek('Motorlu', katsayi: 1.25)]),
+    _kumanda,
+    _zipEk,
     SecenekGrubu('Cam', [
       Secenek('8 mm temperli'),
       Secenek('10 mm temperli', katsayi: 1.15),

@@ -253,10 +253,10 @@ KesimSonucu? kalemKesim(Kalem k) {
   if (g == null) return null;
   final w = k.enMm.toDouble(), h = k.boyMm.toDouble(), n = k.adet;
   return switch (k.secim(g).ad) {
-    'Lotus giyotin 22 mm' => lotusGiyotin22(w, h, n),
-    'Giyotin 24 mm zincirli' => giyotin24(w, h, zincirli: true, n: n),
-    'Giyotin 24 mm kayışlı' => giyotin24(w, h, zincirli: false, n: n),
-    'Silinebilir giyotin 24 mm' => silinebilirGiyotin(w, h, n),
+    'Lotus giyotin 22 mm' || 'Normal · Lotus 22 mm' => lotusGiyotin22(w, h, n),
+    'Giyotin 24 mm zincirli' || 'Normal · 24 mm zincirli' => giyotin24(w, h, zincirli: true, n: n),
+    'Giyotin 24 mm kayışlı' || 'Normal · 24 mm kayışlı' => giyotin24(w, h, zincirli: false, n: n),
+    'Silinebilir giyotin 24 mm' || 'Silinebilir · 24 mm' => silinebilirGiyotin(w, h, n),
     "3'lü ısıcamlı sürme" => isicamliSurme(w, h, ray: 3, n: n),
     "5'li ısıcamlı sürme" => isicamliSurme(w, h, ray: 5, n: n),
     'KNN112 düz oluk' => knn112(w, h, (k.arkaDuvarMm ?? knnArkaDuvarMm).toDouble(), arkaUcgen: k.arkaUcgenMm?.toDouble(), oval: false, ayak: knnAyak(w), bolme: knnBolme(w), n: n),
