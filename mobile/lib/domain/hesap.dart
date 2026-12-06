@@ -439,7 +439,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
         'Sürme' => surmeBalkon,
         'Katlanır cam balkon' => camBalkon,
         'Zip perde' => zipPerde,
-        'Eğimli doğrama' || 'Sabit doğrama' => pencere,
+        'Eğimli doğrama' || 'Sabit doğrama' || 'Kaldır-sür' => pencere,
         _ => null,
       };
       if (u == null) continue;
@@ -447,10 +447,17 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
       final uz = (yan ? k.boyMm : k.enMm).toDouble();
       final h = ad == 'Ön cephe' ? k.onYuk.toDouble() : ad == 'Arka cephe' ? k.arkaYuk.toDouble() : (k.onYuk + k.arkaYuk) / 2;
       final f = a.fiyat(u);
-      final kats = t == 'Eğimli doğrama' ? 1.15 : t == 'Sabit doğrama' ? 0.85 : t == 'Zip perde' ? 1.35 : 1.0;
+      final kats = t == 'Kaldır-sür' ? 1.6 : t == 'Eğimli doğrama' ? 1.15 : t == 'Sabit doğrama' ? 0.85 : t == 'Zip perde' ? 1.35 : 1.0;
       final m = f.birim == Birim.m2 ? (uz * h / 1e6).clamp(1.0, double.infinity) : uz / 1000;
       ekUrun += _r(m * f.kurus * kats * k.adet);
       ekNot.add('${ad.toLowerCase()}: ${t.toLowerCase()} ${uz.round()}×${h.round()} mm');
+    }
+    final kapiYeri = _grupAdi(k, 'Kapı yeri');
+    if (kapiYeri != 'Yok') {
+      final kt = _grupAdi(k, 'Kapı tipi');
+      final kf = kt.contains('çift') ? 1600000 : kt.startsWith('Otomatik kayar') ? 2800000 : kt.startsWith('Otomatik') ? 2200000 : 900000;
+      ekUrun += kf * k.adet;
+      ekNot.add('${kapiYeri.toLowerCase()} cephede ${kt.toLowerCase()}');
     }
   }
   final kepenkTipi = _grupAdi(k, 'Kepenk');

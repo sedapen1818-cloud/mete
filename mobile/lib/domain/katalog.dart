@@ -616,7 +616,7 @@ const kompozit = Urun(
 
 /// VARSAYIM: kış bahçesi için en çok istenen 3 hazır şablon.
 /// Kış bahçesi cephe dolgu seçenekleri (her açık taraf için).
-const kisCepheSecenekleri = [Secenek('Açık (boş)'), Secenek('Giyotin'), Secenek('Sürme'), Secenek('Katlanır cam balkon'), Secenek('Zip perde'), Secenek('Eğimli doğrama'), Secenek('Sabit doğrama')];
+const kisCepheSecenekleri = [Secenek('Açık (boş)'), Secenek('Giyotin'), Secenek('Sürme'), Secenek('Kaldır-sür'), Secenek('Katlanır cam balkon'), Secenek('Zip perde'), Secenek('Eğimli doğrama'), Secenek('Sabit doğrama')];
 
 const kisBahcesi = Urun(
   id: 'kis_bahcesi',
@@ -635,11 +635,20 @@ const kisBahcesi = Urun(
       Secenek('Otomatik tente', katsayi: 0.7),
       Secenek('Alüminyum bioklimatik', katsayi: 1.5),
       Secenek('Rolling roof (sürgülü cam çatı)', katsayi: 1.9),
+      Secenek('Demir konstrüksiyon + sandviç panel (önde oluk)', katsayi: 0.8),
     ]),
     SecenekGrubu('Ön cephe', kisCepheSecenekleri),
     SecenekGrubu('Sol cephe', kisCepheSecenekleri),
     SecenekGrubu('Sağ cephe', kisCepheSecenekleri),
     SecenekGrubu('Arka cephe', kisCepheSecenekleri),
+    SecenekGrubu('Kapı yeri', [Secenek('Yok'), Secenek('Ön'), Secenek('Sol'), Secenek('Sağ')]),
+    SecenekGrubu('Kapı tipi', [
+      Secenek('Alüminyum kapı tek kanat'),
+      Secenek('Alüminyum kapı çift kanat'),
+      Secenek('Otomatik kayar kapı (fotoselli)'),
+      Secenek('Otomatik çarpma kapı'),
+    ]),
+    SecenekGrubu('Orta kayıt', [Secenek('Yok'), Secenek('Var', katsayi: 1.03)]),
     SecenekGrubu('Kesim programı', [
       Secenek('Yok'),
       Secenek('KNN112 düz oluk'),
