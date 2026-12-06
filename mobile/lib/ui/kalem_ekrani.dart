@@ -752,6 +752,16 @@ class _Cizim extends CustomPainter {
         final y = r.top + r.height * i / panel;
         c.drawLine(Offset(r.left, y), Offset(r.right, y), p..strokeWidth = 4);
       }
+      // L/U giyotin: cephe ayrımları.
+      if (cepheler.length > 1) {
+        final top = cepheler.fold<int>(0, (a, b) => a + b);
+        var acc = 0;
+        for (var i = 0; i < cepheler.length - 1; i++) {
+          acc += cepheler[i];
+          final cx = r.left + r.width * acc / max(1, top);
+          c.drawLine(Offset(cx, r.top - 6), Offset(cx, r.bottom + 6), Paint()..color = const Color(0xFF0F172A)..strokeWidth = 4);
+        }
+      }
       final x = r.center.dx, y0 = r.bottom - 10, y1 = r.top + r.height / panel;
       c.drawLine(Offset(x, y0), Offset(x, y1), ince);
       c.drawLine(Offset(x - 6, y1 + 8), Offset(x, y1), ince);
@@ -850,7 +860,7 @@ class _Cizim extends CustomPainter {
     }
     c.restore();
       // Kuş bakışı plan (sol üst): düz, L veya U.
-      if (cepheler.length > 1 && sistem.contains('balkon')) {
+      if (cepheler.length > 1 && (sistem.contains('balkon') || sistem == 'giyotin')) {
         const o = Offset(8, 8);
         final plan = Path()..moveTo(o.dx, o.dy + 22)..lineTo(o.dx, o.dy)..lineTo(o.dx + 30, o.dy);
         if (cepheler.length > 2) plan.lineTo(o.dx + 30, o.dy + 22);

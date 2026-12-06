@@ -133,6 +133,7 @@ const _cam = SecenekGrubu('Cam', [
   Secenek('6+16+6 temperli ısıcam', camKatsayi: 1.9),
   Secenek('4+16+4 Low-E + argon', camKatsayi: 1.45),
   Secenek('4+12+4+12+4 üçlü cam', camKatsayi: 1.7),
+  Secenek('Jaluzili ısıcam (cam içi perde)', camKatsayi: 2.6),
   Secenek('33.1 lamine + 16 + 4 ısıcam', camKatsayi: 1.8),
   Secenek('4 mm tek cam', camKatsayi: 0.45),
   Secenek('6 mm temperli', camKatsayi: 0.9),
@@ -249,11 +250,21 @@ const kapi = Urun(
   ],
 );
 
+const _kumanda = SecenekGrubu('Kumanda', [
+  Secenek('Yok'),
+  Secenek('1 adet', ekKurus: 150000),
+  Secenek('2 adet', ekKurus: 300000),
+  Secenek('3 adet', ekKurus: 450000),
+  Secenek('4 adet', ekKurus: 600000),
+]);
+const _zipEk = SecenekGrubu('Zip perde', [Secenek('Yok'), Secenek('Manuel'), Secenek('Motorlu')]);
+
 const _balkonForm = [
   SecenekGrubu('Tasarım', [Secenek('Düz'), Secenek('L balkon (2 cephe)'), Secenek('U balkon (3 cephe)')]),
   SecenekGrubu('Açılım', [Secenek('Sağa toplanır'), Secenek('Sola toplanır'), Secenek('İki yana toplanır')]),
   SecenekGrubu('Sabit doğrama', [Secenek('Yok'), Secenek('Altta', katsayi: 1.15), Secenek('Üstte', katsayi: 1.15), Secenek('Altta ve üstte', katsayi: 1.3)]),
   SecenekGrubu('Orta kayıt', [Secenek('Yok'), Secenek('Var', katsayi: 1.05)]),
+  _zipEk,
 ];
 
 const camBalkon = Urun(
@@ -267,6 +278,8 @@ const camBalkon = Urun(
       Secenek('8 mm temperli'),
       Secenek('10 mm temperli', katsayi: 1.15),
       Secenek('Isıcamlı 4+12+4 temper', katsayi: 1.3),
+      Secenek('Isıcamlı 4+16+4 temper', katsayi: 1.35),
+      Secenek('Jaluzili ısıcam (cam içi perde)', katsayi: 1.9),
       Secenek('Isıcamlı Low-E', katsayi: 1.4),
     ]),
     SecenekGrubu('Cam rengi', [
@@ -274,6 +287,9 @@ const camBalkon = Urun(
       Secenek('Füme', katsayi: 1.05),
       Secenek('Bronz', katsayi: 1.05),
       Secenek('Mavi', katsayi: 1.05),
+      Secenek('Yeşil', katsayi: 1.05),
+      Secenek('Mat (asitli)', katsayi: 1.1),
+      Secenek('Reflekte', katsayi: 1.12),
     ]),
     _renk,
   ],
@@ -294,6 +310,8 @@ const surmeBalkon = Urun(
       Secenek('8 mm temperli'),
       Secenek('10 mm temperli', katsayi: 1.15),
       Secenek('Isıcamlı 4+12+4 temper', katsayi: 1.3),
+      Secenek('Isıcamlı 4+16+4 temper', katsayi: 1.35),
+      Secenek('Jaluzili ısıcam (cam içi perde)', katsayi: 1.9),
       Secenek('Isıcamlı Low-E', katsayi: 1.4),
     ]),
     SecenekGrubu('Cam rengi', [
@@ -301,6 +319,9 @@ const surmeBalkon = Urun(
       Secenek('Füme', katsayi: 1.05),
       Secenek('Bronz', katsayi: 1.05),
       Secenek('Mavi', katsayi: 1.05),
+      Secenek('Yeşil', katsayi: 1.05),
+      Secenek('Mat (asitli)', katsayi: 1.1),
+      Secenek('Reflekte', katsayi: 1.12),
     ]),
     _renk,
   ],
@@ -313,15 +334,21 @@ const giyotin = Urun(
   olcuTipi: OlcuTipi.camSistem,
   gruplar: [
     SecenekGrubu('Kesim programı', [
-      Secenek('Lotus giyotin 22 mm'),
-      Secenek('Giyotin 24 mm zincirli'),
-      Secenek('Giyotin 24 mm kayışlı'),
-      Secenek('Silinebilir giyotin 24 mm'),
+      Secenek('Normal · Lotus 22 mm'),
+      Secenek('Normal · 24 mm zincirli'),
+      Secenek('Normal · 24 mm kayışlı'),
+      Secenek('Silinebilir · 24 mm'),
     ]),
+    SecenekGrubu('Tasarım', [Secenek('Düz'), Secenek('L balkon (2 cephe)'), Secenek('U balkon (3 cephe)')]),
+    SecenekGrubu('Motor', [Secenek('Manuel'), Secenek('Motorlu', katsayi: 1.25)]),
+    _kumanda,
+    _zipEk,
     SecenekGrubu('Cam', [
       Secenek('8 mm temperli'),
       Secenek('10 mm temperli', katsayi: 1.15),
       Secenek('Isıcamlı 4+12+4 temper', katsayi: 1.3),
+      Secenek('Isıcamlı 4+16+4 temper', katsayi: 1.35),
+      Secenek('Jaluzili ısıcam (cam içi perde)', katsayi: 1.9),
       Secenek('Isıcamlı Low-E', katsayi: 1.4),
     ]),
     SecenekGrubu('Cam rengi', [
@@ -329,6 +356,9 @@ const giyotin = Urun(
       Secenek('Füme', katsayi: 1.05),
       Secenek('Bronz', katsayi: 1.05),
       Secenek('Mavi', katsayi: 1.05),
+      Secenek('Yeşil', katsayi: 1.05),
+      Secenek('Mat (asitli)', katsayi: 1.1),
+      Secenek('Reflekte', katsayi: 1.12),
     ]),
     _renk,
   ],
