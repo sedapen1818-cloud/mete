@@ -1,5 +1,7 @@
 import 'ayarlar.dart';
+export 'kesim.dart' show KesimSonucu;
 import 'katalog.dart';
+import 'kesim.dart';
 
 /// Teklifteki bir kalem (poz).
 class Kalem {
@@ -87,6 +89,27 @@ final Map<String, Urun> tumUrunler = {
     for (final u in p.urunler) u.id: u,
 };
 
+/// VARSAYIM: kış bahçesinde en = cephe, boy = açılım; arka duvar yüksekliği 2800 mm.
+const knnArkaDuvarMm = 2800.0;
+
+/// Seçili Excel kesim programına göre kesim listesi (yoksa null).
+KesimSonucu? kalemKesim(Kalem k) {
+  final g = k.urun.gruplar.where((g) => g.ad == 'Kesim programı').firstOrNull;
+  if (g == null) return null;
+  final w = k.enMm.toDouble(), h = k.boyMm.toDouble(), n = k.adet;
+  return switch (k.secim(g).ad) {
+    'Lotus giyotin 22 mm' => lotusGiyotin22(w, h, n),
+    'Giyotin 24 mm zincirli' => giyotin24(w, h, zincirli: true, n: n),
+    'Giyotin 24 mm kayışlı' => giyotin24(w, h, zincirli: false, n: n),
+    'Silinebilir giyotin 24 mm' => silinebilirGiyotin(w, h, n),
+    "3'lü ısıcamlı sürme" => isicamliSurme(w, h, ray: 3, n: n),
+    "5'li ısıcamlı sürme" => isicamliSurme(w, h, ray: 5, n: n),
+    'KNN112 düz oluk' => knn112(w, h, knnArkaDuvarMm, oval: false, ayak: knnAyak(w), bolme: knnBolme(w), n: n),
+    'KNN112 oval oluk' => knn112(w, h, knnArkaDuvarMm, oval: true, ayak: knnAyak(w), bolme: knnBolme(w), n: n),
+    _ => null,
+  };
+}
+
 class Satir {
   const Satir(this.ad, this.kurus, [this.detay = '']);
   final String ad;
@@ -165,7 +188,17 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
   final String mkStr;
   final String neden;
   final pb = a.paraBirimi;
-  if (k.urun.olcuTipi == OlcuTipi.dograma) {
+  final kesim = kalemKesim(k);
+  if (kesim != null) {
+    // Excel kesim programı: profil kg × alüminyum kg fiyatı + cam m² (fire dahil).
+    // Sistem seçeneği katsayısı uygulanmaz, cam tipi katsayısı uygulanır.
+    katsayi = 1.0;
+    mk = kesim.toplamKg;
+    final cm2 = kesim.cam.m2;
+    malzeme = _r(mk * a.aluKg) + _r(cm2 * a.camM2 * camK * (1 + a.camFirePct / 100));
+    mkStr = '${mk.toStringAsFixed(2)} kg profil + ${cm2.toStringAsFixed(2)} m² cam';
+    neden = '${kesim.sistem} kesim listesi: ${mk.toStringAsFixed(2)} kg × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² cam (cam firesi %${_p(a.camFirePct)})';
+  } else if (k.urun.olcuTipi == OlcuTipi.dograma) {
     // Doğrama: PVC ortak mtül fiyatı, alüminyum ortak kg fiyatı + cam m².
     mk = miktar(k, Birim.mtul);
     final cm2 = miktar(k, Birim.m2);

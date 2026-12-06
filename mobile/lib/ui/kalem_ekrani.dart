@@ -231,6 +231,27 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 ]),
               ),
             ),
+            if (kalemKesim(k) case final ks?)
+              Card(
+                child: ExpansionTile(
+                  key: const Key('kesim_listesi'),
+                  title: Text('Kesim listesi · ${ks.sistem}'),
+                  subtitle: Text('${ks.toplamKg.toStringAsFixed(2)} kg profil · ${ks.cam.m2.toStringAsFixed(2)} m² cam', style: const TextStyle(fontSize: 12, color: soluk)),
+                  children: [
+                    for (final p in ks.profiller)
+                      ListTile(
+                        dense: true,
+                        title: Text('${p.kod} ${p.ad}'),
+                        trailing: Text('${p.olcu.toStringAsFixed(1)} mm × ${p.adet}'),
+                      ),
+                    ListTile(
+                      dense: true,
+                      title: Text('Cam: ${ks.cam.ad}'),
+                      trailing: Text('${ks.cam.en.toStringAsFixed(1)} × ${ks.cam.boy.toStringAsFixed(1)} × ${ks.cam.adet}'),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ],
       ),

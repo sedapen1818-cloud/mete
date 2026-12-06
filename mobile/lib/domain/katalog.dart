@@ -227,6 +227,15 @@ const camBalkon = Urun(
       Secenek('Sürme balkon', katsayi: 1.1),
       Secenek('Giyotin', katsayi: 1.8, ekKurus: 1500000),
     ]),
+    SecenekGrubu('Kesim programı', [
+      Secenek('Yok'),
+      Secenek('Lotus giyotin 22 mm'),
+      Secenek('Giyotin 24 mm zincirli'),
+      Secenek('Giyotin 24 mm kayışlı'),
+      Secenek('Silinebilir giyotin 24 mm'),
+      Secenek("3'lü ısıcamlı sürme"),
+      Secenek("5'li ısıcamlı sürme"),
+    ]),
     SecenekGrubu('Cam', [
       Secenek('8 mm temperli'),
       Secenek('10 mm temperli', katsayi: 1.15),
@@ -422,6 +431,11 @@ const kisBahcesi = Urun(
       Secenek('Giyotin + cam tavan', katsayi: 1.6),
       Secenek('Sürme + bioklimatik', katsayi: 1.8),
       Secenek('Tente + sabit doğrama', katsayi: 1.0),
+    ]),
+    SecenekGrubu('Kesim programı', [
+      Secenek('Yok'),
+      Secenek('KNN112 düz oluk'),
+      Secenek('KNN112 oval oluk'),
     ]),
     _aluMarka,
     _seri,
