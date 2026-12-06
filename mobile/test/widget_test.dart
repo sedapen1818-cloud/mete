@@ -88,7 +88,11 @@ void main() {
     await tester.scrollUntilVisible(sekme, 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(sekme);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('RAL (özel kod)'));
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'RAL (özel kod)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'RAL (özel kod)'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('ral_katalog')), 200, scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ral_katalog')));
     await tester.pumpAndSettle();
@@ -96,5 +100,34 @@ void main() {
     await tester.tap(find.byKey(const Key('ral_7016')));
     await tester.pumpAndSettle();
     expect(find.text('Antrasit gri'), findsOneWidget);
+  });
+
+  testWidgets('Poz ekle: aynı üründen yeni poz açılır, kayıt sayısı sınırsız', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final u = Uygulama();
+    await u.yukle();
+    await tester.pumpWidget(AluVizyonApp(uygulama: u));
+    await tester.tap(find.byKey(const Key('proje_ev')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('urun_pencere')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 4; i++) {
+      await tester.scrollUntilVisible(find.byKey(const Key('dikey_arti')), 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.byKey(const Key('dikey_arti')));
+      await tester.pump();
+    }
+    await tester.pump();
+    expect(find.byKey(const Key('kayit_x'), skipOffstage: false), findsOneWidget);
+    await tester.tap(find.byKey(const Key('poz_ekle')));
+    await tester.pumpAndSettle();
+    expect(u.kalemler, hasLength(1));
+    expect(u.kalemler.first.dikeyKayit, 4);
+    expect(find.byKey(const Key('poz_ekle')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('kalem_ekle')));
+    await tester.pumpAndSettle();
+    expect(u.kalemler, hasLength(2));
   });
 }

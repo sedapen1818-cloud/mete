@@ -23,8 +23,8 @@ const _renkHex = {
 
 /// Çizimin hemen altında simgeyle seçilen gruplar (kanat ve kayıt).
 const _simgeli = {
-  'Kanat': ['◸', '▢', '◸◹', '⇆', '⇉', '⤒'],
-  'Kasa / orta kayıt': ['▢', '◫', '⊞'],
+  'Kanat': ['◁', '▢', '◁▽', '▽', '⇆', '⇉', '⤒'],
+  'Form': ['▭', '⌐'],
 };
 
 /// Sekme olarak gösterilen gruplar.
@@ -95,8 +95,14 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late final _duvar = TextEditingController(text: widget.mevcut?.arkaDuvarMm?.toString() ?? '');
   late final _ucgen = TextEditingController(text: widget.mevcut?.arkaUcgenMm?.toString() ?? '');
 
-  late final _kx = TextEditingController(text: widget.mevcut?.kayitDikeyMm?.toString() ?? '');
-  late final _ky = TextEditingController(text: widget.mevcut?.kayitYatayMm?.toString() ?? '');
+  late int _dikey = widget.mevcut?.dikeyKayit ?? 0;
+  late int _yatay = widget.mevcut?.yatayKayit ?? 0;
+  late final _kx = TextEditingController(text: widget.mevcut?.dikeyOlculer.join(', ') ?? '');
+  late final _ky = TextEditingController(text: widget.mevcut?.yatayOlculer.join(', ') ?? '');
+  late final _aci = TextEditingController(text: '${widget.mevcut?.aciDerece ?? 90}');
+  late final _en2 = TextEditingController(text: '${widget.mevcut?.en2Mm ?? 1000}');
+
+  static List<int> _liste(String t) => [for (final p in t.split(RegExp(r'[,; ]+'))) ?int.tryParse(p)];
 
   Urun get urun => widget.urun;
 
@@ -110,10 +116,24 @@ class _KalemEkraniState extends State<KalemEkrani> {
         secimler: _sec,
         ralKodu: _ral.text,
         arkaDuvarMm: int.tryParse(_duvar.text),
-        kayitDikeyMm: int.tryParse(_kx.text),
-        kayitYatayMm: int.tryParse(_ky.text),
+        dikeyKayit: _dikey,
+        yatayKayit: _yatay,
+        dikeyOlculer: _liste(_kx.text),
+        yatayOlculer: _liste(_ky.text),
+        aciDerece: int.tryParse(_aci.text),
+        en2Mm: int.tryParse(_en2.text),
         arkaUcgenMm: int.tryParse(_ucgen.text),
         ozelFiyatKurus: _ozel.text.trim().isEmpty ? null : ((double.tryParse(_ozel.text.replaceAll(',', '.')) ?? 0) * 100).round(),
+      );
+
+  Widget _metin(String l, TextEditingController c, String key) => Expanded(
+        child: TextField(
+          key: Key(key),
+          controller: c,
+          keyboardType: TextInputType.text,
+          decoration: InputDecoration(labelText: l, hintText: 'Otomatik ortalı'),
+          onChanged: (_) => setState(() {}),
+        ),
       );
 
   String? get _hata => olcuHatasi(urun.olcuTipi, int.tryParse(_en.text), int.tryParse(_boy.text), int.tryParse(_adet.text));
@@ -199,10 +219,11 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   en: k.enMm.toDouble(),
                   boy: dogrusal ? 1000 : k.boyMm.toDouble(),
                   renk: _ralSecili && ralBul(_ral.text) != null ? Color(ralBul(_ral.text)!.hex) : (_renkHex[renkAdi] ?? soluk),
-                  kayit: urun.kanatSayisiGrubu == null ? 0 : (_sec[urun.kanatSayisiGrubu] ?? 0),
                   kanat: urun.gruplar.where((g) => g.ad == 'Kanat').map((g) => k.secim(g).ad).firstOrNull ?? '',
-                  kayitX: k.kayitDikeyMm?.toDouble(),
-                  kayitY: k.kayitYatayMm?.toDouble(),
+                  xler: k.dikeyKonumlar,
+                  yler: k.yatayKonumlar,
+                  en2: k.aciliMi ? (k.en2Mm ?? 0).toDouble() : 0,
+                  aci: k.aciDerece ?? 90,
                   panjur: urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                   kupeste: urun.gruplar.where((g) => g.ad == 'Önüne küpeşte').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                 ),
@@ -239,11 +260,32 @@ class _KalemEkraniState extends State<KalemEkrani> {
             ]),
             const SizedBox(height: 8),
           ],
-          if (urun.kanatSayisiGrubu != null && (_sec[urun.kanatSayisiGrubu] ?? 0) > 0) ...[
+          if (urun.olcuTipi == OlcuTipi.dograma) ...[
             Row(children: [
-              sayi('Dikey kayıt soldan (mm)', _kx, 'kayit_x'),
-              if ((_sec[urun.kanatSayisiGrubu] ?? 0) >= 2) ...[const SizedBox(width: 8), sayi('Yatay kayıt üstten (mm)', _ky, 'kayit_y')],
+              Expanded(child: _Sayac(ad: 'Dikey kayıt', anahtar: 'dikey', deger: _dikey, degisti: (v) => setState(() => _dikey = v))),
+              const SizedBox(width: 8),
+              Expanded(child: _Sayac(ad: 'Yatay kayıt', anahtar: 'yatay', deger: _yatay, degisti: (v) => setState(() => _yatay = v))),
             ]),
+            if (_dikey > 0 || _yatay > 0) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                if (_dikey > 0) _metin('Dikey kayıtlar soldan (mm, virgülle)', _kx, 'kayit_x'),
+                if (_dikey > 0 && _yatay > 0) const SizedBox(width: 8),
+                if (_yatay > 0) _metin('Yatay kayıtlar üstten (mm, virgülle)', _ky, 'kayit_y'),
+              ]),
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text('Boş bırakılan kayıtlar standart olarak eşit aralıklı ortalanır.', style: TextStyle(fontSize: 11, color: soluk)),
+              ),
+            ],
+            if (k.aciliMi) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                sayi('Köşe açısı (°)', _aci, 'aci'),
+                const SizedBox(width: 8),
+                sayi('2. kol eni (mm)', _en2, 'en2'),
+              ]),
+            ],
             const SizedBox(height: 8),
           ],
           TextField(controller: _etiket, decoration: const InputDecoration(labelText: 'Etiket (ör. Salon)')),
@@ -386,6 +428,22 @@ class _KalemEkraniState extends State<KalemEkrani> {
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: mavi)),
               ]),
             ),
+            if (widget.mevcut == null) ...[
+              OutlinedButton.icon(
+                key: const Key('poz_ekle'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                icon: const Icon(Icons.add),
+                label: const Text('Poz ekle'),
+                onPressed: hata != null
+                    ? null
+                    : () {
+                        widget.u.kalemKaydet(_kalem());
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${_etiket.text} eklendi. Yeni poz ölçüsünü gir.')));
+                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => KalemEkrani(u: widget.u, urun: urun)));
+                      },
+              ),
+              const SizedBox(width: 8),
+            ],
             FilledButton(
               key: const Key('kalem_ekle'),
               style: FilledButton.styleFrom(minimumSize: const Size(140, 52)),
@@ -406,31 +464,52 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, required this.kayit, this.kanat = '', this.kayitX, this.kayitY, this.panjur = 'Yok', this.kupeste = 'Yok'});
+  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok'});
   final String panjur, kupeste;
-  final double en, boy;
+  final double en, boy, en2;
   final Color renk;
-  final int kayit;
   final String kanat;
-  final double? kayitX, kayitY;
+  final List<double> xler, yler;
+  final int aci;
 
   @override
   void paint(Canvas c, Size s) {
     if (en <= 0 || boy <= 0) return;
-    final olcek = ((s.width - 60) / en).clamp(0.0, (s.height - 40) / boy);
-    final w = en * olcek, h = boy * olcek;
+    final olcek = ((s.width - 60) / (en + en2)).clamp(0.0, (s.height - 40) / boy);
+    final w = en * olcek, h = boy * olcek, w2 = en2 * olcek;
     final kutu = panjur == 'Yok' ? 0.0 : 18.0;
-    final r = Rect.fromLTWH((s.width - w) / 2, (s.height - h) / 2 - 6 + kutu / 2, w, h - kutu);
+    final r = Rect.fromLTWH((s.width - w - w2) / 2, (s.height - h) / 2 - 6 + kutu / 2, w, h - kutu);
     c.drawRect(r, Paint()..color = const Color(0xFF1E3A5F));
     final p = Paint()
       ..color = renk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6;
     c.drawRect(r, p);
-    final x = r.left + ((kayitX ?? en / 2).clamp(0, en)) * olcek;
-    final y = r.top + ((kayitY ?? boy / 2).clamp(0, boy)) * olcek;
-    if (kayit >= 1) c.drawLine(Offset(x, r.top), Offset(x, r.bottom), p..strokeWidth = 4);
-    if (kayit >= 2) c.drawLine(Offset(r.left, y), Offset(r.right, y), p..strokeWidth = 4);
+    if (w2 > 0) {
+      // Açılı ikinci kol: perspektif paralelkenar.
+      final egim = h * 0.12;
+      final kol = Path()
+        ..moveTo(r.right, r.top)
+        ..lineTo(r.right + w2, r.top + egim)
+        ..lineTo(r.right + w2, r.bottom - egim)
+        ..lineTo(r.right, r.bottom)
+        ..close();
+      c.drawPath(kol, Paint()..color = const Color(0xFF1E3A5F));
+      c.drawPath(kol, Paint()
+        ..color = renk
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5);
+      final at = TextPainter(text: TextSpan(text: '$aci°', style: const TextStyle(color: soluk, fontSize: 11)), textDirection: TextDirection.ltr)..layout();
+      at.paint(c, Offset(r.right - at.width / 2, r.top - 14));
+    }
+    final xs = [for (final v in xler) r.left + v.clamp(0, en) * olcek];
+    final ys = [for (final v in yler) r.top + v.clamp(0, boy) * (r.height / boy)];
+    for (final x in xs) {
+      c.drawLine(Offset(x, r.top), Offset(x, r.bottom), p..strokeWidth = 4);
+    }
+    for (final y in ys) {
+      c.drawLine(Offset(r.left, y), Offset(r.right, y), p..strokeWidth = 4);
+    }
     if (kutu > 0) {
       // Panjur / monoblok kutusu ve lamel çizgileri.
       final kr = Rect.fromLTWH(r.left, r.top - kutu, r.width, kutu);
@@ -458,14 +537,18 @@ class _Cizim extends CustomPainter {
       }
     }
     // Kanat sembolü (ilk bölmeye): açılır üçgen, sürme ok, sabit boş.
-    final b = kayit >= 1 ? Rect.fromLTRB(r.left, r.top, x, r.bottom) : r;
+    final b = Rect.fromLTRB(r.left, ys.isEmpty ? r.top : ys.last, xs.isEmpty ? r.right : xs.first, r.bottom);
     final ince = Paint()
       ..color = soluk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     if (kanat.startsWith('Açılır') || kanat.startsWith('Çift')) {
-      c.drawPath(Path()..moveTo(b.left + 4, b.top + 4)..lineTo(b.right - 4, b.center.dy)..lineTo(b.left + 4, b.bottom - 4), ince);
-      c.drawPath(Path()..moveTo(b.left + 4, b.bottom - 4)..lineTo(b.center.dx, b.top + 4)..lineTo(b.right - 4, b.bottom - 4), ince);
+      // Yandan açılır: tepe noktası menteşe tarafında (dikey sembol).
+      c.drawPath(Path()..moveTo(b.right - 4, b.top + 4)..lineTo(b.left + 4, b.center.dy)..lineTo(b.right - 4, b.bottom - 4), ince);
+    }
+    if (kanat.startsWith('Vasistas') || kanat.startsWith('Çift')) {
+      // Vasistas: tepe noktası altta.
+      c.drawPath(Path()..moveTo(b.left + 4, b.top + 4)..lineTo(b.center.dx, b.bottom - 4)..lineTo(b.right - 4, b.top + 4), ince);
     } else if (kanat.contains('ür')) {
       c.drawLine(Offset(b.left + 10, b.center.dy), Offset(b.right - 10, b.center.dy), ince);
       c.drawLine(Offset(b.right - 18, b.center.dy - 6), Offset(b.right - 10, b.center.dy), ince);
@@ -479,5 +562,23 @@ class _Cizim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cizim o) => o.en != en || o.boy != boy || o.renk != renk || o.kayit != kayit || o.kanat != kanat || o.kayitX != kayitX || o.kayitY != kayitY || o.panjur != panjur || o.kupeste != kupeste;
+  bool shouldRepaint(_Cizim o) => o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste;
+}
+
+class _Sayac extends StatelessWidget {
+  const _Sayac({required this.ad, required this.anahtar, required this.deger, required this.degisti});
+  final String ad, anahtar;
+  final int deger;
+  final ValueChanged<int> degisti;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Row(children: [
+          const SizedBox(width: 10),
+          Expanded(child: Text(ad, style: const TextStyle(fontSize: 13))),
+          IconButton(key: Key('${anahtar}_eksi'), onPressed: deger > 0 ? () => degisti(deger - 1) : null, icon: const Icon(Icons.remove)),
+          Text('$deger', key: Key('${anahtar}_sayi'), style: const TextStyle(fontWeight: FontWeight.bold)),
+          IconButton(key: Key('${anahtar}_arti'), onPressed: () => degisti(deger + 1), icon: const Icon(Icons.add)),
+        ]),
+      );
 }
