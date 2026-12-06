@@ -61,6 +61,10 @@ class FiyatAyarlari {
     this.firmaTelefon = '',
     this.paraBirimi = ParaBirimi.tryTl,
     Map<String, UrunFiyati>? urunFiyatlari,
+    this.pvcMtul = 25000,
+    this.aluKg = 30000,
+    this.aluKgM = 1.1,
+    this.camM2 = 90000,
     this.aksesuarAdet = 65000,
     this.iscilikM2 = 40000,
     this.montajAdet = 30000,
@@ -75,6 +79,15 @@ class FiyatAyarlari {
   final String firmaTelefon;
   final ParaBirimi paraBirimi;
   final Map<String, UrunFiyati> urunFiyatlari;
+  /// PVC ortak metretül fiyatı (doğrama: kasa + kanat + kayıt metresi).
+  final int pvcMtul;
+
+  /// Alüminyum ortak kilo fiyatı.
+  final int aluKg;
+
+  /// VARSAYIM: ortalama profil ağırlığı kg/m (seri kataloğundan gelecek).
+  final double aluKgM;
+  final int camM2;
   final int aksesuarAdet;
   final int iscilikM2;
   final int montajAdet;
@@ -91,6 +104,10 @@ class FiyatAyarlari {
     String? firmaTelefon,
     ParaBirimi? paraBirimi,
     Map<String, UrunFiyati>? urunFiyatlari,
+    int? pvcMtul,
+    int? aluKg,
+    double? aluKgM,
+    int? camM2,
     int? aksesuarAdet,
     int? iscilikM2,
     int? montajAdet,
@@ -105,6 +122,10 @@ class FiyatAyarlari {
         firmaTelefon: firmaTelefon ?? this.firmaTelefon,
         paraBirimi: paraBirimi ?? this.paraBirimi,
         urunFiyatlari: urunFiyatlari ?? this.urunFiyatlari,
+        pvcMtul: pvcMtul ?? this.pvcMtul,
+        aluKg: aluKg ?? this.aluKg,
+        aluKgM: aluKgM ?? this.aluKgM,
+        camM2: camM2 ?? this.camM2,
         aksesuarAdet: aksesuarAdet ?? this.aksesuarAdet,
         iscilikM2: iscilikM2 ?? this.iscilikM2,
         montajAdet: montajAdet ?? this.montajAdet,
@@ -120,6 +141,10 @@ class FiyatAyarlari {
         'firmaTelefon': firmaTelefon,
         'paraBirimi': paraBirimi.kod,
         'urunFiyatlari': urunFiyatlari.map((k, v) => MapEntry(k, v.toJson())),
+        'pvcMtul': pvcMtul,
+        'aluKg': aluKg,
+        'aluKgM': aluKgM,
+        'camM2': camM2,
         'aksesuarAdet': aksesuarAdet,
         'iscilikM2': iscilikM2,
         'montajAdet': montajAdet,
@@ -155,6 +180,10 @@ class FiyatAyarlari {
       firmaTelefon: s('firmaTelefon', d.firmaTelefon),
       paraBirimi: ParaBirimi.values.where((e) => e.kod == j['paraBirimi']).firstOrNull ?? d.paraBirimi,
       urunFiyatlari: uf,
+      pvcMtul: i(j['pvcMtul'], d.pvcMtul),
+      aluKg: i(j['aluKg'], d.aluKg),
+      aluKgM: j['aluKgM'] is num && (j['aluKgM'] as num) > 0 && (j['aluKgM'] as num) < 20 ? (j['aluKgM'] as num).toDouble() : d.aluKgM,
+      camM2: i(j['camM2'], d.camM2),
       aksesuarAdet: i(j['aksesuarAdet'], d.aksesuarAdet),
       iscilikM2: i(j['iscilikM2'], d.iscilikM2),
       montajAdet: i(j['montajAdet'], d.montajAdet),

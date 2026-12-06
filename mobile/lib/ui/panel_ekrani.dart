@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/ayarlar.dart';
 import '../domain/hesap.dart';
+import '../domain/katalog.dart';
 import '../state/uygulama.dart';
 import 'tema.dart';
 
@@ -76,8 +77,24 @@ class _PanelEkraniState extends State<PanelEkrani> {
             items: [for (final p in ParaBirimi.values) DropdownMenuItem(value: p, child: Text('${p.kod} (${p.sembol})'))],
             onChanged: (p) => setState(() => a = a.kopya(paraBirimi: p)),
           ),
-          const _Baslik('Ürün birim fiyatları (KDV hariç)'),
-          for (final urun in urunler)
+          const _Baslik('Doğrama (pencere, kapı)'),
+          _para('PVC ortak metretül fiyatı', a.pvcMtul, (k) => a = a.kopya(pvcMtul: k), key: const Key('pvc_mtul')),
+          _para('Alüminyum ortak kilo fiyatı', a.aluKg, (k) => a = a.kopya(aluKg: k), key: const Key('alu_kg')),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: TextFormField(
+              initialValue: '${a.aluKgM}',
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Alüminyum ortalama ağırlık', suffixText: 'kg/m'),
+              onChanged: (v) {
+                final x = _say(v);
+                if (x != null && x > 0 && x < 20) a = a.kopya(aluKgM: x);
+              },
+            ),
+          ),
+          _para('Cam m² fiyatı', a.camM2, (k) => a = a.kopya(camM2: k)),
+          const _Baslik('Diğer ürünler (KDV hariç)'),
+          for (final urun in urunler.where((u) => u.olcuTipi != OlcuTipi.dograma))
             Card(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),

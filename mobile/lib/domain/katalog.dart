@@ -72,6 +72,42 @@ const _renk = SecenekGrubu('Renk', [
   Secenek('RAL (özel kod)', katsayi: 1.12),
 ]);
 
+/// Profil markaları (kullanıcının listesi). Katsayılar örnek: 1.0.
+/// Düşüm/kesit verileri katalog gelince seri bazında eklenecek.
+const pvcMarkalari = ['Fıratpen', 'Pimapen', 'Rehau', 'Adopen', 'Europen', 'Winsa'];
+const aluMarkalari = ['Asaş', 'Saray', 'Okyanus', 'Asistal', 'Akpa', 'Kenan Metal'];
+
+const _marka = SecenekGrubu('Marka', [
+  Secenek('Fıratpen (PVC)'),
+  Secenek('Pimapen (PVC)'),
+  Secenek('Rehau (PVC)'),
+  Secenek('Adopen (PVC)'),
+  Secenek('Europen (PVC)'),
+  Secenek('Winsa (PVC)'),
+  Secenek('Asaş (Alü)'),
+  Secenek('Saray (Alü)'),
+  Secenek('Okyanus (Alü)'),
+  Secenek('Asistal (Alü)'),
+  Secenek('Akpa (Alü)'),
+  Secenek('Kenan Metal (Alü)'),
+]);
+
+/// VARSAYIM: seri tipleri ve katsayıları; gerçek seri adları kataloglardan.
+const _seri = SecenekGrubu('Seri', [
+  Secenek('Standart'),
+  Secenek('Isı yalıtımlı', katsayi: 1.25),
+  Secenek('Yalıtımsız', katsayi: 0.9),
+]);
+
+const _aluMarka = SecenekGrubu('Marka', [
+  Secenek('Asaş'),
+  Secenek('Saray'),
+  Secenek('Okyanus'),
+  Secenek('Asistal'),
+  Secenek('Akpa'),
+  Secenek('Kenan Metal'),
+]);
+
 const pencere = Urun(
   id: 'pencere',
   ad: 'Pencere',
@@ -79,12 +115,16 @@ const pencere = Urun(
   olcuTipi: OlcuTipi.dograma,
   kanatSayisiGrubu: 'Kasa / orta kayıt',
   gruplar: [
-    SecenekGrubu('Sistem', [Secenek('PVC'), Secenek('Alüminyum', katsayi: 1.35)]),
+    SecenekGrubu('Sistem', [Secenek('PVC'), Secenek('Alüminyum')]),
+    _marka,
+    _seri,
     SecenekGrubu('Kanat', [
       Secenek('Açılır'),
       Secenek('Sabit', katsayi: 0.85),
       Secenek('Çift açılım', katsayi: 1.1),
       Secenek('Sürme', katsayi: 1.15),
+      Secenek('Sürgü (paralel sürme)', katsayi: 1.25),
+      Secenek('Kaldır-sür', katsayi: 1.6, ekKurus: 800000),
     ]),
     SecenekGrubu('Kasa / orta kayıt', [
       Secenek('Kayıtsız'),
@@ -112,11 +152,19 @@ const kapi = Urun(
   olcuTipi: OlcuTipi.dograma,
   gruplar: [
     SecenekGrubu('Tip', [
-      Secenek('Alüminyum doğrama kapı', katsayi: 1.35),
-      Secenek('Cam kapı (menteşeli)', katsayi: 1.2),
-      Secenek('Fotoselli', katsayi: 1.2, ekKurus: 3500000),
+      Secenek('PVC kapı'),
+      Secenek('Alüminyum kapı'),
+      Secenek('Alüminyum cam kapı (menteşeli)', katsayi: 1.2),
+      Secenek('Alüminyum fotoselli', katsayi: 1.2, ekKurus: 3500000),
     ]),
-    SecenekGrubu('Kanat', [Secenek('Tek kanat'), Secenek('Çift kanat', katsayi: 1.15)]),
+    _marka,
+    _seri,
+    SecenekGrubu('Kanat', [
+      Secenek('Tek kanat'),
+      Secenek('Çift kanat', katsayi: 1.15),
+      Secenek('Kaldır-sür', katsayi: 1.6, ekKurus: 800000),
+      Secenek('Sürgü', katsayi: 1.25),
+    ]),
     _renk,
   ],
 );
@@ -150,6 +198,7 @@ const kupeste = Urun(
       Secenek('Kafe önü bölme', katsayi: 1.25),
     ]),
     SecenekGrubu('Dolgu', [Secenek('Cam', katsayi: 1.2), Secenek('Çubuk')]),
+    _aluMarka,
     _renk,
   ],
 );
@@ -209,6 +258,8 @@ const kisBahcesi = Urun(
       Secenek('Sürme + bioklimatik', katsayi: 1.8),
       Secenek('Tente + sabit doğrama', katsayi: 1.0),
     ]),
+    _aluMarka,
+    _seri,
     SecenekGrubu('Ek panel', [Secenek('Yok'), Secenek('Yan panel', katsayi: 1.1)]),
     _renk,
   ],
