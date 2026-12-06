@@ -177,4 +177,13 @@ void main() {
     final fz = a.fiyat(zipPerde);
     expect(satir(kalemHesapla(z, a), 'Aksesuar') - temel, ((fz.birim == Birim.m2 ? 3.0 : 7.0) * fz.kurus).round());
   });
+
+  test('Kanat istenen bölmeye konur, sineklik o bölmeden ölçülür', () {
+    final x = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 3000, boyMm: 1500, adet: 1, secimler: const {}, dikeyKayit: 2, kanatBolmeleri: const [1]);
+    expect(x.bolmeBul(1500, 700), 1);
+    expect(x.kanatOlcusu, (1000.0, 1500.0));
+    final v = Kalem(id: '1', urun: pencere, etiket: 'P', enMm: 3000, boyMm: 1500, adet: 1, secimler: const {}, dikeyKayit: 2);
+    expect(v.kanatlar, [0]);
+    expect(Kalem.fromJson(Map<String, dynamic>.from(x.toJson()))!.kanatBolmeleri, [1]);
+  });
 }

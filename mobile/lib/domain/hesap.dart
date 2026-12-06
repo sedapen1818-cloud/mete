@@ -23,6 +23,7 @@ class Kalem {
     this.yatayOlculer = const [],
     this.aciDerece,
     this.en2Mm,
+    this.kanatBolmeleri = const [],
   });
 
   final String id;
@@ -54,6 +55,33 @@ class Kalem {
   final List<int> dikeyOlculer;
   final List<int> yatayOlculer;
 
+  /// Açılır kanadın konduğu bölmeler (soldan sağa, üstten alta sıra no). Boşsa sol alt.
+  final List<int> kanatBolmeleri;
+
+  int get sutunSayisi => dikeyKayit + 1;
+  int get satirSayisi => yatayKayit + 1;
+  int get bolmeSayisi => sutunSayisi * satirSayisi;
+
+  List<int> get kanatlar {
+    final v = [for (final i in kanatBolmeleri) if (i >= 0 && i < bolmeSayisi) i];
+    return v.isEmpty ? [(satirSayisi - 1) * sutunSayisi] : v;
+  }
+
+  /// Bölmenin mm cinsinden sınırları (sol, üst, sağ, alt).
+  (double, double, double, double) bolme(int i) {
+    final xs = [0.0, ...dikeyKonumlar, enMm.toDouble()];
+    final ys = [0.0, ...yatayKonumlar, boyMm.toDouble()];
+    final sut = i % sutunSayisi, sat = i ~/ sutunSayisi;
+    return (xs[sut], ys[sat], xs[sut + 1], ys[sat + 1]);
+  }
+
+  /// mm konumundaki bölmenin sıra numarası.
+  int bolmeBul(double x, double y) {
+    final sut = dikeyKonumlar.where((v) => v < x).length;
+    final sat = yatayKonumlar.where((v) => v < y).length;
+    return sat * sutunSayisi + sut;
+  }
+
   /// Açılı (köşe) doğrama: köşe açısı ve ikinci kolun eni.
   final int? aciDerece;
   final int? en2Mm;
@@ -70,8 +98,8 @@ class Kalem {
   /// Kanat (ilk açılır bölme) ölçüsü: soldan ilk dikey kayda, alttan son yatay kayda kadar.
   /// VARSAYIM: sineklik ölçüsü kanat bölmesi ölçüsüdür.
   (double, double) get kanatOlcusu {
-    final xs = dikeyKonumlar, ys = yatayKonumlar;
-    return (xs.isEmpty ? enMm.toDouble() : xs.first, ys.isEmpty ? boyMm.toDouble() : boyMm - ys.last);
+    final (l, t, r, b) = bolme(kanatlar.first);
+    return (r - l, b - t);
   }
 
   List<double> get dikeyKonumlar => _konumlar(dikeyKayit, dikeyOlculer, enMm.toDouble());
@@ -118,6 +146,7 @@ class Kalem {
         'yatayOlculer': yatayOlculer,
         'aciDerece': ?aciDerece,
         'en2Mm': ?en2Mm,
+        'kanatBolmeleri': kanatBolmeleri,
       };
 
   static Kalem? fromJson(Map<String, dynamic> j) {
@@ -141,6 +170,7 @@ class Kalem {
       yatayOlculer: j['yatayOlculer'] is List ? [for (final v in j['yatayOlculer'] as List) if (v is int) v] : const [],
       aciDerece: j['aciDerece'] is int ? j['aciDerece'] as int : null,
       en2Mm: j['en2Mm'] is int ? j['en2Mm'] as int : null,
+      kanatBolmeleri: j['kanatBolmeleri'] is List ? [for (final v in j['kanatBolmeleri'] as List) if (v is int) v] : const [],
     );
   }
 }

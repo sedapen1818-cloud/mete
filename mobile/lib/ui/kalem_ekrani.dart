@@ -97,6 +97,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
   late int _dikey = widget.mevcut?.dikeyKayit ?? 0;
   late int _yatay = widget.mevcut?.yatayKayit ?? 0;
+  late final List<int> _kanatlar = [...?widget.mevcut?.kanatBolmeleri];
   late final _kx = TextEditingController(text: widget.mevcut?.dikeyOlculer.join(', ') ?? '');
   late final _ky = TextEditingController(text: widget.mevcut?.yatayOlculer.join(', ') ?? '');
   late final _aci = TextEditingController(text: '${widget.mevcut?.aciDerece ?? 90}');
@@ -122,6 +123,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
         yatayOlculer: _liste(_ky.text),
         aciDerece: int.tryParse(_aci.text),
         en2Mm: int.tryParse(_en2.text),
+        kanatBolmeleri: List.of(_kanatlar),
         arkaUcgenMm: int.tryParse(_ucgen.text),
         ozelFiyatKurus: _ozel.text.trim().isEmpty ? null : ((double.tryParse(_ozel.text.replaceAll(',', '.')) ?? 0) * 100).round(),
       );
@@ -135,6 +137,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
           onChanged: (_) => setState(() {}),
         ),
       );
+
+  bool _panjurVar(Kalem k) => (urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok') != 'Yok';
 
   String? get _hata => olcuHatasi(urun.olcuTipi, int.tryParse(_en.text), int.tryParse(_boy.text), int.tryParse(_adet.text));
 
@@ -214,7 +218,24 @@ class _KalemEkraniState extends State<KalemEkrani> {
           SizedBox(
             height: 200,
             child: Card(
-              child: CustomPaint(
+              child: GestureDetector(
+                key: const Key('cizim'),
+                onTapUp: (d) {
+                  final box = context.findRenderObject();
+                  final size = Size(MediaQuery.of(context).size.width - 32, 200);
+                  final (r, olcek) = _Cizim.yerlesim(size, k.enMm.toDouble(), dogrusal ? 1000 : k.boyMm.toDouble(), k.aciliMi ? (k.en2Mm ?? 0).toDouble() : 0, _panjurVar(k));
+                  if (box == null || olcek <= 0 || !r.contains(d.localPosition)) return;
+                  final i = k.bolmeBul((d.localPosition.dx - r.left) / olcek, (d.localPosition.dy - r.top) / (r.height / k.boyMm));
+                  setState(() {
+                    if (_kanatlar.isEmpty) _kanatlar.addAll(k.kanatlar);
+                    if (_kanatlar.contains(i)) {
+                      if (_kanatlar.length > 1) _kanatlar.remove(i);
+                    } else {
+                      _kanatlar.add(i);
+                    }
+                  });
+                },
+                child: CustomPaint(
                 painter: _Cizim(
                   en: k.enMm.toDouble(),
                   boy: dogrusal ? 1000 : k.boyMm.toDouble(),
@@ -226,13 +247,16 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   aci: k.aciDerece ?? 90,
                   panjur: urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                   sineklik: k.sineklikTipi != 'Yok',
+                  kanatRect: [for (final i in k.kanatlar) k.bolme(i)],
                   zip: k.zipTipi != 'Yok',
                   kupeste: urun.gruplar.where((g) => g.ad == 'Önüne küpeşte').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                 ),
                 child: const SizedBox.expand(),
               ),
+              ),
             ),
           ),
+          const Text('Kanadın yerini seçmek için çizimde bölmeye dokun.', style: TextStyle(fontSize: 11, color: soluk)),
           const SizedBox(height: 12),
           Row(children: [
             sayi('En (mm)', _en, 'en'),
@@ -468,7 +492,15 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false});
+  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const []});
+  final List<(double, double, double, double)> kanatRect;
+
+  static (Rect, double) yerlesim(Size s, double en, double boy, double en2, bool panjur) {
+    final olcek = ((s.width - 60) / (en + en2)).clamp(0.0, (s.height - 40) / boy);
+    final w = en * olcek, h = boy * olcek, w2 = en2 * olcek;
+    final kutu = panjur ? 18.0 : 0.0;
+    return (Rect.fromLTWH((s.width - w - w2) / 2, (s.height - h) / 2 - 6 + kutu / 2, w, h - kutu), olcek);
+  }
   final bool sineklik, zip;
   final String panjur, kupeste;
   final double en, boy, en2;
@@ -560,7 +592,7 @@ class _Cizim extends CustomPainter {
     }
     if (sineklik) {
       // Sineklik: kanat bölmesinde ızgara.
-      final kb = Rect.fromLTRB(r.left, ys.isEmpty ? r.top : ys.last, xs.isEmpty ? r.right : xs.first, r.bottom).deflate(5);
+      final kb = _mmRect(kanatRect.isEmpty ? (0, 0, en, boy) : kanatRect.first, r, olcek).deflate(5);
       final tel = Paint()
         ..color = const Color(0x4494A3B8)
         ..strokeWidth = 0.8;
@@ -572,12 +604,14 @@ class _Cizim extends CustomPainter {
       }
     }
     // Kanat sembolü (ilk bölmeye): açılır üçgen, sürme ok, sabit boş.
-    final b = Rect.fromLTRB(r.left, ys.isEmpty ? r.top : ys.last, xs.isEmpty ? r.right : xs.first, r.bottom);
+    final kanatlar = kanatRect.isEmpty ? [_mmRect((0, 0, en, boy), r, olcek)] : [for (final k in kanatRect) _mmRect(k, r, olcek)];
     final ince = Paint()
       ..color = soluk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    kanatSembolu(c, b, kanat, ince);
+    for (final b in kanatlar) {
+      kanatSembolu(c, b, kanat, ince);
+    }
     final tp = TextPainter(
       text: TextSpan(text: '${en.round()} × ${boy.round()} mm', style: const TextStyle(color: soluk, fontSize: 11)),
       textDirection: TextDirection.ltr,
@@ -585,8 +619,13 @@ class _Cizim extends CustomPainter {
     tp.paint(c, Offset((s.width - tp.width) / 2, r.bottom + 4));
   }
 
+  Rect _mmRect((double, double, double, double) m, Rect r, double olcek) {
+    final dy = r.height / boy;
+    return Rect.fromLTRB(r.left + m.$1 * olcek, r.top + m.$2 * dy, r.left + m.$3 * olcek, r.top + m.$4 * dy);
+  }
+
   @override
-  bool shouldRepaint(_Cizim o) => o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
+  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
 }
 
 class _Sayac extends StatelessWidget {
