@@ -588,19 +588,23 @@ class _Cizim extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     if (pervaz != 'Yok') {
-      // Pervaz: seçilen kenarlarda kasanın dışında bant.
-      final pv = Paint()..color = renk;
-      final o = r.inflate(13);
-      final sol = pervaz != 'Sadece sağ', sag = pervaz != 'Sadece sol';
-      final ust = pervaz.startsWith('4') || pervaz.startsWith('3'), alt = pervaz.startsWith('4');
+      // Pervaz: kasaya bitişik bant; 3 tarafta alt yok, tek sağ/sol sadece o yan.
+      const g = 9.0;
+      final pv = Paint()..color = Color.lerp(renk, const Color(0xFF64748B), 0.35)!;
+      final ust = pervaz.startsWith('3') || pervaz.startsWith('4');
+      final alt = pervaz.startsWith('4');
+      final sol = pervaz != 'Tek sağ', sag = pervaz != 'Tek sol';
+      final ty = ust ? r.top - g : r.top, by = alt ? r.bottom + g : r.bottom;
       final bantlar = [
-        if (sol) Rect.fromLTRB(o.left, o.top, r.left - 5, o.bottom),
-        if (sag) Rect.fromLTRB(r.right + 5, o.top, o.right, o.bottom),
-        if (ust) Rect.fromLTRB(o.left, o.top, o.right, r.top - 5),
-        if (alt) Rect.fromLTRB(o.left, r.bottom + 5, o.right, o.bottom),
+        if (ust) Rect.fromLTRB(r.left - (sol ? g : 0), r.top - g, r.right + (sag ? g : 0), r.top),
+        if (alt) Rect.fromLTRB(r.left - (sol ? g : 0), r.bottom, r.right + (sag ? g : 0), r.bottom + g),
+        if (sol) Rect.fromLTRB(r.left - g, ty, r.left, by),
+        if (sag) Rect.fromLTRB(r.right, ty, r.right + g, by),
       ];
       for (final b in bantlar) {
         c.drawRect(b, pv);
+      }
+      for (final b in bantlar) {
         c.drawRect(b, hat);
       }
     }
