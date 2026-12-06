@@ -383,7 +383,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(children: [
-                        Expanded(child: Text(s.detay.isEmpty ? s.ad : '${s.ad} (${s.detay})', style: const TextStyle(color: Color(0xFFCBD5E1)))),
+                        Expanded(child: Text(s.detay.isEmpty ? s.ad : '${s.ad} (${s.detay})', style: const TextStyle(color: Color(0xFF334155)))),
                         Text(paraYaz(s.kurus, a.paraBirimi)),
                       ]),
                     ),
@@ -494,12 +494,17 @@ class _Cizim extends CustomPainter {
       }
       c.drawRect(Rect.fromLTWH(zr.left - 3, zr.top - 8, zr.width + 6, 8), Paint()..color = const Color(0xFF94A3B8));
     }
-    c.drawRect(r, Paint()..color = zip ? const Color(0xCC1E3A5F) : const Color(0xFF1E3A5F));
+    c.drawRect(r, Paint()..color = zip ? const Color(0xCCDBEAFE) : const Color(0xFFDBEAFE));
     final p = Paint()
       ..color = renk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6;
     c.drawRect(r, p);
+    // İnce dış hat: beyaz doğrama beyaz zeminde de görünsün.
+    c.drawRect(r.inflate(3), Paint()
+      ..color = const Color(0xFF94A3B8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1);
     if (w2 > 0) {
       // Açılı ikinci kol: perspektif paralelkenar.
       final egim = h * 0.12;
@@ -509,7 +514,7 @@ class _Cizim extends CustomPainter {
         ..lineTo(r.right + w2, r.bottom - egim)
         ..lineTo(r.right, r.bottom)
         ..close();
-      c.drawPath(kol, Paint()..color = const Color(0xFF1E3A5F));
+      c.drawPath(kol, Paint()..color = const Color(0xFFDBEAFE));
       c.drawPath(kol, Paint()
         ..color = renk
         ..style = PaintingStyle.stroke
