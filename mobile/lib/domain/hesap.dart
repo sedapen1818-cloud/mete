@@ -27,6 +27,7 @@ class Kalem {
     this.en2Mm,
     this.en3Mm,
     this.camAdedi,
+    this.onYukMm,
     this.altSabitMm,
     this.ustSabitMm,
     this.ortaKayitMm,
@@ -99,6 +100,21 @@ class Kalem {
   /// Cam balkon: U balkonda 3. cephe eni ve kullanıcının girdiği cam adedi.
   final int? en3Mm;
   final int? camAdedi;
+
+  /// Kış bahçesi: ön (düşük) taraf yüksekliği; arka yükseklik arkaDuvarMm.
+  final int? onYukMm;
+
+  /// Kış bahçesinde şablona göre açık (doldurulabilir) cepheler.
+  List<String> get kisAcikCepheler {
+    final t = secimAdi('Şablon', '');
+    if (t.startsWith('4')) return const ['Ön cephe', 'Sol cephe', 'Sağ cephe', 'Arka cephe'];
+    if (t.startsWith('2')) return const ['Ön cephe', 'Sağ cephe'];
+    if (t.startsWith('1')) return const ['Ön cephe'];
+    return const ['Ön cephe', 'Sol cephe', 'Sağ cephe'];
+  }
+
+  int get onYuk => onYukMm ?? 2200;
+  int get arkaYuk => arkaDuvarMm ?? 2800;
 
   /// Cam balkon: alt/üst sabit doğrama yüksekliği ve orta kayıt yüksekliği (alttan, mm).
   final int? altSabitMm, ustSabitMm, ortaKayitMm;
@@ -191,6 +207,7 @@ class Kalem {
         'en2Mm': ?en2Mm,
         'en3Mm': ?en3Mm,
         'camAdedi': ?camAdedi,
+        'onYukMm': ?onYukMm,
         'altSabitMm': ?altSabitMm,
         'ustSabitMm': ?ustSabitMm,
         'ortaKayitMm': ?ortaKayitMm,
@@ -223,6 +240,7 @@ class Kalem {
       en2Mm: j['en2Mm'] is int ? j['en2Mm'] as int : null,
       en3Mm: j['en3Mm'] is int ? j['en3Mm'] as int : null,
       camAdedi: j['camAdedi'] is int ? j['camAdedi'] as int : null,
+      onYukMm: j['onYukMm'] is int ? j['onYukMm'] as int : null,
       altSabitMm: j['altSabitMm'] is int ? j['altSabitMm'] as int : null,
       ustSabitMm: j['ustSabitMm'] is int ? j['ustSabitMm'] as int : null,
       ortaKayitMm: j['ortaKayitMm'] is int ? j['ortaKayitMm'] as int : null,
@@ -411,6 +429,29 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     final (en, boy) = k.kanatOlcusu;
     ekUrun += ekFiyat(sineklik, en, boy, 1.0);
     ekNot.add('${k.sineklikTipi} sineklik ${en.round()}×${boy.round()} mm');
+  }
+  if (k.urun.id == 'kis_bahcesi') {
+    // Kış bahçesi: açık cephelere seçilen sistemler kendi fiyatıyla eklenir.
+    for (final ad in k.kisAcikCepheler) {
+      final t = _grupAdi(k, ad);
+      final u = switch (t) {
+        'Giyotin' => giyotin,
+        'Sürme' => surmeBalkon,
+        'Katlanır cam balkon' => camBalkon,
+        'Zip perde' => zipPerde,
+        'Eğimli doğrama' || 'Sabit doğrama' => pencere,
+        _ => null,
+      };
+      if (u == null) continue;
+      final yan = ad == 'Sol cephe' || ad == 'Sağ cephe';
+      final uz = (yan ? k.boyMm : k.enMm).toDouble();
+      final h = ad == 'Ön cephe' ? k.onYuk.toDouble() : ad == 'Arka cephe' ? k.arkaYuk.toDouble() : (k.onYuk + k.arkaYuk) / 2;
+      final f = a.fiyat(u);
+      final kats = t == 'Eğimli doğrama' ? 1.15 : t == 'Sabit doğrama' ? 0.85 : t == 'Zip perde' ? 1.35 : 1.0;
+      final m = f.birim == Birim.m2 ? (uz * h / 1e6).clamp(1.0, double.infinity) : uz / 1000;
+      ekUrun += _r(m * f.kurus * kats * k.adet);
+      ekNot.add('${ad.toLowerCase()}: ${t.toLowerCase()} ${uz.round()}×${h.round()} mm');
+    }
   }
   final kepenkTipi = _grupAdi(k, 'Kepenk');
   if (kepenkTipi != 'Yok') {

@@ -615,17 +615,31 @@ const kompozit = Urun(
 );
 
 /// VARSAYIM: kış bahçesi için en çok istenen 3 hazır şablon.
+/// Kış bahçesi cephe dolgu seçenekleri (her açık taraf için).
+const kisCepheSecenekleri = [Secenek('Açık (boş)'), Secenek('Giyotin'), Secenek('Sürme'), Secenek('Katlanır cam balkon'), Secenek('Zip perde'), Secenek('Eğimli doğrama'), Secenek('Sabit doğrama')];
+
 const kisBahcesi = Urun(
   id: 'kis_bahcesi',
   ad: 'Kış bahçesi',
-  aciklama: 'Hazır şablon · tavan · yan sistem',
+  aciklama: 'Şablon · çatı · eğim · yan sistemler',
   olcuTipi: OlcuTipi.yuzey,
   gruplar: [
-    SecenekGrubu('Hazır şablon', [
-      Secenek('Giyotin + cam tavan', katsayi: 1.6),
-      Secenek('Sürme + bioklimatik', katsayi: 1.8),
-      Secenek('Tente + sabit doğrama', katsayi: 1.0),
+    SecenekGrubu('Şablon', [
+      Secenek('4 taraf açık (bağımsız)', katsayi: 1.15),
+      Secenek('3 taraf açık (duvara bitişik)'),
+      Secenek('2 taraf açık (köşe)', katsayi: 0.95),
+      Secenek('1 taraf açık (iki duvar arası)', katsayi: 0.9),
     ]),
+    SecenekGrubu('Çatı', [
+      Secenek('Cam çatı (bölmeli)'),
+      Secenek('Otomatik tente', katsayi: 0.7),
+      Secenek('Alüminyum bioklimatik', katsayi: 1.5),
+      Secenek('Rolling roof (sürgülü cam çatı)', katsayi: 1.9),
+    ]),
+    SecenekGrubu('Ön cephe', kisCepheSecenekleri),
+    SecenekGrubu('Sol cephe', kisCepheSecenekleri),
+    SecenekGrubu('Sağ cephe', kisCepheSecenekleri),
+    SecenekGrubu('Arka cephe', kisCepheSecenekleri),
     SecenekGrubu('Kesim programı', [
       Secenek('Yok'),
       Secenek('KNN112 düz oluk'),
@@ -633,7 +647,6 @@ const kisBahcesi = Urun(
     ]),
     _aluMarka,
     _seri,
-    SecenekGrubu('Ek panel', [Secenek('Yok'), Secenek('Yan panel', katsayi: 1.1)]),
     _renk,
   ],
 );
