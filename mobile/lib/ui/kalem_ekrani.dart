@@ -267,6 +267,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 painter: _Cizim(
                   en: (k.cepheSayisi > 1 ? k.toplamEnMm : k.enMm).toDouble(),
                   cepheler: k.cepheler,
+                  korkuluk: urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
                   jaluzi: k.secimAdi('Cam', '').startsWith('Jaluzili') ? 1 : 0,
                   altSabit: k.boyMm > 0 ? (k.altSabitMm ?? 400) / k.boyMm : 0,
                   ustSabit: k.boyMm > 0 ? (k.ustSabitMm ?? 400) / k.boyMm : 0,
@@ -568,7 +569,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok', this.sistem = '', this.panel = 0, this.tasarim = 'Düz', this.acilim = 'Sağa toplanır', this.sabitDog = 'Yok', this.cepheler = const [], this.altSabit = 0.2, this.ustSabit = 0.2, this.ortaKayit = 0, this.jaluzi = 0});
+  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok', this.sistem = '', this.panel = 0, this.tasarim = 'Düz', this.acilim = 'Sağa toplanır', this.sabitDog = 'Yok', this.cepheler = const [], this.altSabit = 0.2, this.ustSabit = 0.2, this.ortaKayit = 0, this.jaluzi = 0, this.korkuluk = const []});
+  final List<String> korkuluk;
   final int jaluzi;
   final List<int> cepheler;
   final double altSabit, ustSabit, ortaKayit;
@@ -748,7 +750,81 @@ class _Cizim extends CustomPainter {
       ..color = soluk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    if (sistem == 'giyotin') {
+    if (sistem == 'kupeste' && korkuluk.length == 4) {
+      // Korkuluk: merdivende eğimli, alt baza ve üst küpeşte görünür.
+      c.drawRect(r.inflate(20), Paint()..color = Colors.white);
+      final merdiven = korkuluk[0].startsWith('Merdiven');
+      final yuk = r.height * (merdiven ? 0.42 : 0);
+      double taban(double x) => r.bottom - 4 - (x - r.left) / r.width * yuk;
+      final ustY = r.height * (merdiven ? 0.5 : 0.85);
+      if (merdiven) {
+        // Basamaklar.
+        final bas = Path()..moveTo(r.left, r.bottom);
+        const n = 6;
+        for (var i = 0; i < n; i++) {
+          final x0 = r.left + r.width * i / n, x1 = r.left + r.width * (i + 1) / n;
+          final y = r.bottom - yuk * (i + 1) / n;
+          bas..lineTo(x0, y)..lineTo(x1, y);
+        }
+        bas..lineTo(r.right, r.bottom)..close();
+        c.drawPath(bas, Paint()..color = const Color(0xFFE2E8F0));
+        c.drawPath(bas, ince);
+      } else {
+        c.drawLine(Offset(r.left - 6, r.bottom), Offset(r.right + 6, r.bottom), ince..strokeWidth = 2);
+      }
+      final baza = !korkuluk[2].startsWith('Yok');
+      final bazaH = baza ? (korkuluk[2].startsWith('Mini') ? 0.0 : 10.0) : 0.0;
+      Offset alt(double x) => Offset(x, taban(x) - bazaH);
+      Offset ust(double x) => Offset(x, taban(x) - ustY);
+      // Dolgu.
+      final dolgu = korkuluk[1];
+      final govdeK = Path()..moveTo(alt(r.left).dx, alt(r.left).dy)..lineTo(alt(r.right).dx, alt(r.right).dy)..lineTo(ust(r.right).dx, ust(r.right).dy + 4)..lineTo(ust(r.left).dx, ust(r.left).dy + 4)..close();
+      final panelSay = max(1, (en / 1000).round());
+      if (dolgu.startsWith('Cam')) {
+        c.drawPath(govdeK, Paint()..color = const Color(0x5538BDF8));
+        for (var i = 1; i < panelSay; i++) {
+          final x = r.left + r.width * i / panelSay;
+          c.drawLine(alt(x), ust(x) + const Offset(0, 4), Paint()..color = Colors.white..strokeWidth = 3);
+        }
+      } else if (dolgu.startsWith('Çubuk')) {
+        for (var x = r.left + 8; x < r.right; x += 10) {
+          c.drawLine(alt(x), ust(x), Paint()..color = renk..strokeWidth = 2);
+        }
+      } else {
+        c.drawPath(govdeK, Paint()..color = renk.withValues(alpha: 0.5));
+      }
+      c.drawPath(govdeK, ince);
+      // Dikmeler (baza yoksa) ya da mini kıskaçlar.
+      if (!baza || korkuluk[2].startsWith('Mini')) {
+        for (var i = 0; i <= panelSay; i++) {
+          final x = (r.left + r.width * i / panelSay).clamp(r.left + 3, r.right - 3);
+          if (!baza) {
+            c.drawLine(Offset(x, taban(x)), ust(x), Paint()..color = renk..strokeWidth = 5);
+          } else {
+            for (final f in [0.25, 0.75]) {
+              final xx = r.left + r.width * (i + f) / panelSay;
+              if (xx < r.right) c.drawRect(Rect.fromCenter(center: Offset(xx, taban(xx) - 6), width: 8, height: 12), Paint()..color = const Color(0xFF334155));
+            }
+          }
+        }
+      }
+      // Alt baza profili.
+      if (bazaH > 0) {
+        final bp = Path()..moveTo(r.left, taban(r.left))..lineTo(r.right, taban(r.right))..lineTo(r.right, taban(r.right) - bazaH)..lineTo(r.left, taban(r.left) - bazaH)..close();
+        c.drawPath(bp, Paint()..color = const Color(0xFF475569));
+        if (korkuluk[2].startsWith('Yandan')) {
+          c.drawLine(Offset(r.left, taban(r.left) + 6), Offset(r.right, taban(r.right) + 6), Paint()..color = const Color(0xFF475569)..strokeWidth = 4);
+        }
+      }
+      // Üst küpeşte profili.
+      final kp = korkuluk[3];
+      if (!kp.startsWith('Yok')) {
+        final kalin = kp.startsWith('U') ? 5.0 : 8.0;
+        final renkK = kp.startsWith('Ahşap') ? const Color(0xFF92400E) : renk;
+        c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = const Color(0xFF334155)..strokeWidth = kalin + 2..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
+        c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = renkK..strokeWidth = kalin..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
+      }
+    } else if (sistem == 'giyotin') {
       // Giyotin: üst üste 3 yatay panel, yukarı ok.
       for (var i = 1; i < panel; i++) {
         final y = r.top + r.height * i / panel;
@@ -897,7 +973,7 @@ class _Cizim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.sistem != sistem || o.tasarim != tasarim || o.acilim != acilim || o.sabitDog != sabitDog || o.cepheler.join() != cepheler.join() || o.altSabit != altSabit || o.ustSabit != ustSabit || o.ortaKayit != ortaKayit || o.jaluzi != jaluzi || o.panel != panel || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
+  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.sistem != sistem || o.tasarim != tasarim || o.acilim != acilim || o.sabitDog != sabitDog || o.cepheler.join() != cepheler.join() || o.altSabit != altSabit || o.ustSabit != ustSabit || o.ortaKayit != ortaKayit || o.jaluzi != jaluzi || o.korkuluk.join() != korkuluk.join() || o.panel != panel || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
 }
 
 class _Sayac extends StatelessWidget {
