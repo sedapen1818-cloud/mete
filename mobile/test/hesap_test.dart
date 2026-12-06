@@ -11,32 +11,31 @@ Kalem k(Urun u, int en, int boy, [int adet = 1, Map<String, int> s = const {}]) 
 int satir(KalemSonucu r, String bas) => r.satirlar.firstWhere((s) => s.ad.startsWith(bas)).kurus;
 
 void main() {
-  test('Pencere m²: alan × birim fiyat + giderler + kâr', () {
+  test('PVC pencere: ortak mtül + cam m² + giderler + kâr', () {
     final r = kalemHesapla(k(pencere, 1500, 1200), a);
-    expect(satir(r, 'Malzeme'), 630000); // 1.8 m² × 3500 TL
-    expect(satir(r, 'Fire'), 50400);
-    expect(satir(r, 'İşçilik'), 72000);
-    expect(satir(r, 'Montaj'), 30000);
-    expect(satir(r, 'Aksesuar'), 65000);
-    const maliyet = 630000 + 65000 + 50400 + 72000 + 30000;
+    expect(satir(r, 'Malzeme'), 135000 + 162000); // 5.4 mtül × 250 TL + 1.8 m² × 900 TL
+    expect(satir(r, 'Fire'), (297000 * 0.08).round());
+    const maliyet = 297000 + 65000 + 23760 + 72000 + 30000;
     expect(r.netKurus, maliyet + (maliyet * 0.25).round());
   });
 
-  test('Pencere mtül: çevre + orta kayıt', () {
-    final m = a.kopya(urunFiyatlari: {'pencere': const UrunFiyati(Birim.mtul, 100000)});
-    expect(satir(kalemHesapla(k(pencere, 1000, 1000), m), 'Malzeme'), 400000);
-    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 1}), m), 'Malzeme'), 500000);
-    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 2}), m), 'Malzeme'), 600000);
+  test('Orta kayıt mtülü artırır', () {
+    expect(satir(kalemHesapla(k(pencere, 1000, 1000), a), 'Malzeme'), 100000 + 90000);
+    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 1}), a), 'Malzeme'), 125000 + 90000);
+    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 2}), a), 'Malzeme'), 150000 + 90000);
   });
 
-  test('Alüminyum katsayısı ve monoblok eki', () {
+  test('Alüminyum: mtül × kg/m × kg fiyatı; monoblok eki', () {
     final alu = kalemHesapla(k(pencere, 1500, 1200, 1, {'Sistem': 1, 'Panjur': 2}), a);
-    expect(satir(alu, 'Malzeme'), (630000 * 1.35).round());
+    expect(satir(alu, 'Malzeme'), (5.4 * 1.1 * 30000).round() + 162000);
     expect(satir(alu, 'Aksesuar'), 65000 + 400000);
+    expect(alu.aciklama, contains('kg'));
   });
 
-  test('Küçük ölçüde minimum 1 m² uygulanır', () {
-    expect(satir(kalemHesapla(k(pencere, 500, 500), a), 'Malzeme'), 350000);
+  test('Alüminyum kapı tipi alüminyum sayılır', () {
+    final kk = k(kapi, 1000, 2100, 1, {'Tip': 1});
+    expect(kk.aluminyumMu, isTrue);
+    expect(k(kapi, 1000, 2100).aluminyumMu, isFalse);
   });
 
   test('Küpeşte mtül = en', () {
@@ -48,6 +47,12 @@ void main() {
     final a2 = kalemHesapla(k(kupeste, 2500, 7000), a);
     expect(a1.netKurus, a2.netKurus);
     expect(satir(a1, 'İşçilik'), 100000); // 2.5 m × 400 TL
+  });
+
+  test('Marka ve seri grupları; ısı yalıtımlı seri profili pahalandırır', () {
+    expect(pencere.gruplar.any((g) => g.ad == 'Marka'), isTrue);
+    final iy = kalemHesapla(k(pencere, 1500, 1200, 1, {'Seri': 1}), a);
+    expect(satir(iy, 'Malzeme'), (135000 * 1.25).round() + 162000);
   });
 
   test('RAL kodu özete yazılır', () {

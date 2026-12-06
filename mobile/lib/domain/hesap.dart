@@ -36,6 +36,11 @@ class Kalem {
         for (final g in urun.gruplar) secim(g).ad,
       ].where((s) => s != 'Yok').map((s) => s == 'RAL (özel kod)' ? ralEtiketi : s).join(' · ');
 
+  /// Doğramada malzeme alüminyum mu (Sistem / Tip seçiminden)?
+  bool get aluminyumMu => urun.gruplar
+      .where((g) => g.ad == 'Sistem' || g.ad == 'Tip')
+      .any((g) => secim(g).ad.startsWith('Alüminyum'));
+
   String get ralEtiketi => ralKodu.trim().isEmpty ? 'RAL' : 'RAL ${ralKodu.trim()}';
 
   Map<String, Object> toJson() => {
@@ -139,17 +144,36 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     ek += s.ekKurus * k.adet;
   }
   final f = a.fiyat(k.urun);
-  final mk = miktar(k, f.birim);
   // Doğrusal ürünlerde (küpeşte, rüzgar kırıcı) boy yok: işçilik metre bazlı.
   final alan = k.urun.olcuTipi == OlcuTipi.dogrusal ? k.enMm / 1000 * k.adet : miktar(k, Birim.m2);
-  final malzeme = _r(mk * f.kurus * katsayi);
+  final double mk;
+  final int malzeme;
+  final String mkStr;
+  final String neden;
+  final pb = a.paraBirimi;
+  if (k.urun.olcuTipi == OlcuTipi.dograma) {
+    // Doğrama: PVC ortak mtül fiyatı, alüminyum ortak kg fiyatı + cam m².
+    mk = miktar(k, Birim.mtul);
+    final cm2 = miktar(k, Birim.m2);
+    final alu = k.aluminyumMu;
+    final profil = alu ? _r(mk * a.aluKgM * a.aluKg * katsayi) : _r(mk * a.pvcMtul * katsayi);
+    malzeme = profil + _r(cm2 * a.camM2);
+    mkStr = '${mk.toStringAsFixed(2)} mtül profil + ${cm2.toStringAsFixed(2)} m² cam';
+    neden = alu
+        ? '${mk.toStringAsFixed(2)} m × ${a.aluKgM} kg/m × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² cam'
+        : '${mk.toStringAsFixed(2)} mtül × ${paraYaz(a.pvcMtul, pb)} PVC, ${cm2.toStringAsFixed(2)} m² cam';
+  } else {
+    mk = miktar(k, f.birim);
+    malzeme = _r(mk * f.kurus * katsayi);
+    mkStr = '${mk.toStringAsFixed(2)} ${f.birim.etiket}';
+    neden = '$mkStr × ${paraYaz(f.kurus, pb)}/${f.birim.etiket}';
+  }
   final aks = a.aksesuarAdet * k.adet + ek;
   final fire = _r(malzeme * a.firePct / 100);
   final isc = _r(alan * a.iscilikM2);
   final mon = a.montajAdet * k.adet;
   final maliyet = malzeme + aks + fire + isc + mon;
   final kar = _r(maliyet * a.karPct / 100);
-  final mkStr = '${mk.toStringAsFixed(2)} ${f.birim.etiket}';
   return KalemSonucu(
     satirlar: [
       Satir('Malzeme', malzeme, mkStr),
@@ -160,7 +184,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
       Satir('Kâr (%${_p(a.karPct)})', kar),
     ],
     netKurus: maliyet + kar,
-    aciklama: '$mkStr × ${paraYaz(f.kurus, a.paraBirimi)}/${f.birim.etiket}'
+    aciklama: '$neden'
         '${katsayi != 1.0 ? ', seçenek katsayısı ×${katsayi.toStringAsFixed(2)}' : ''}'
         '. Birim fiyatlar ve oranlar usta panelinden.',
   );

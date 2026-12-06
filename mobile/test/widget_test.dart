@@ -42,10 +42,12 @@ void main() {
     await tester.pumpWidget(AluVizyonApp(uygulama: u));
     await tester.tap(find.byTooltip('Fiyat paneli'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('fiyat_pencere')), '4000');
+    await tester.enterText(find.byKey(const Key('pvc_mtul')), '275');
+    await tester.enterText(find.byKey(const Key('alu_kg')), '320');
     await tester.tap(find.byKey(const Key('panel_kaydet')));
     await tester.pumpAndSettle();
-    expect(u.ayarlar.urunFiyatlari['pencere']!.kurus, 400000);
+    expect(u.ayarlar.pvcMtul, 27500);
+    expect(u.ayarlar.aluKg, 32000);
   });
 
   testWidgets('İnşaat: daire sayısı ve karşılaştırma görünür', (tester) async {
