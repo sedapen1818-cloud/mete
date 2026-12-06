@@ -42,6 +42,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late final _ozel = TextEditingController(
       text: widget.mevcut?.ozelFiyatKurus == null ? '' : '${widget.mevcut!.ozelFiyatKurus! ~/ 100}');
 
+  late final _duvar = TextEditingController(text: widget.mevcut?.arkaDuvarMm?.toString() ?? '');
+  late final _ucgen = TextEditingController(text: widget.mevcut?.arkaUcgenMm?.toString() ?? '');
+
   Urun get urun => widget.urun;
 
   Kalem _kalem() => Kalem(
@@ -53,6 +56,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
         adet: int.tryParse(_adet.text) ?? 0,
         secimler: _sec,
         ralKodu: _ral.text,
+        arkaDuvarMm: int.tryParse(_duvar.text),
+        arkaUcgenMm: int.tryParse(_ucgen.text),
         ozelFiyatKurus: _ozel.text.trim().isEmpty ? null : ((double.tryParse(_ozel.text.replaceAll(',', '.')) ?? 0) * 100).round(),
       );
 
@@ -143,6 +148,30 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   selected: (_sec[g.ad] ?? 0) == i,
                   onSelected: (_) => setState(() => _sec[g.ad] = i),
                 ),
+            ]),
+            const SizedBox(height: 12),
+          ],
+          if (_kalem().knnMi) ...[
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('arka_duvar'),
+                  controller: _duvar,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Arka duvar (mm)', hintText: '2800'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: const Key('arka_ucgen'),
+                  controller: _ucgen,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Arka üçgen (mm)', hintText: 'Otomatik'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
             ]),
             const SizedBox(height: 12),
           ],
