@@ -225,6 +225,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   en2: k.aciliMi ? (k.en2Mm ?? 0).toDouble() : 0,
                   aci: k.aciDerece ?? 90,
                   panjur: urun.gruplar.where((g) => g.ad == 'Panjur').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
+                  sineklik: k.sineklikTipi != 'Yok',
+                  zip: k.zipTipi != 'Yok',
                   kupeste: urun.gruplar.where((g) => g.ad == 'Önüne küpeşte').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                 ),
                 child: const SizedBox.expand(),
@@ -464,7 +466,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok'});
+  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false});
+  final bool sineklik, zip;
   final String panjur, kupeste;
   final double en, boy, en2;
   final Color renk;
@@ -479,7 +482,19 @@ class _Cizim extends CustomPainter {
     final w = en * olcek, h = boy * olcek, w2 = en2 * olcek;
     final kutu = panjur == 'Yok' ? 0.0 : 18.0;
     final r = Rect.fromLTWH((s.width - w - w2) / 2, (s.height - h) / 2 - 6 + kutu / 2, w, h - kutu);
-    c.drawRect(r, Paint()..color = const Color(0xFF1E3A5F));
+    if (zip) {
+      // Zip perde: doğrama ölçüsünde, arkada kumaş görünümü + üst kutu.
+      final zr = r.inflate(5);
+      c.drawRect(zr, Paint()..color = const Color(0xFF475569));
+      final kumas = Paint()
+        ..color = const Color(0x33000000)
+        ..strokeWidth = 1;
+      for (var yy = zr.top; yy < zr.bottom; yy += 4) {
+        c.drawLine(Offset(zr.left, yy), Offset(zr.right, yy), kumas);
+      }
+      c.drawRect(Rect.fromLTWH(zr.left - 3, zr.top - 8, zr.width + 6, 8), Paint()..color = const Color(0xFF94A3B8));
+    }
+    c.drawRect(r, Paint()..color = zip ? const Color(0xCC1E3A5F) : const Color(0xFF1E3A5F));
     final p = Paint()
       ..color = renk
       ..style = PaintingStyle.stroke
@@ -536,6 +551,19 @@ class _Cizim extends CustomPainter {
         }
       }
     }
+    if (sineklik) {
+      // Sineklik: kanat bölmesinde ızgara.
+      final kb = Rect.fromLTRB(r.left, ys.isEmpty ? r.top : ys.last, xs.isEmpty ? r.right : xs.first, r.bottom).deflate(5);
+      final tel = Paint()
+        ..color = const Color(0x4494A3B8)
+        ..strokeWidth = 0.8;
+      for (var xx = kb.left; xx < kb.right; xx += 5) {
+        c.drawLine(Offset(xx, kb.top), Offset(xx, kb.bottom), tel);
+      }
+      for (var yy = kb.top; yy < kb.bottom; yy += 5) {
+        c.drawLine(Offset(kb.left, yy), Offset(kb.right, yy), tel);
+      }
+    }
     // Kanat sembolü (ilk bölmeye): açılır üçgen, sürme ok, sabit boş.
     final b = Rect.fromLTRB(r.left, ys.isEmpty ? r.top : ys.last, xs.isEmpty ? r.right : xs.first, r.bottom);
     final ince = Paint()
@@ -562,7 +590,7 @@ class _Cizim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cizim o) => o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste;
+  bool shouldRepaint(_Cizim o) => o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.zip != zip;
 }
 
 class _Sayac extends StatelessWidget {
