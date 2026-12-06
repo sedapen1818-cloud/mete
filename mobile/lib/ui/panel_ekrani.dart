@@ -92,7 +92,8 @@ class _PanelEkraniState extends State<PanelEkrani> {
               },
             ),
           ),
-          _para('Cam m² fiyatı', a.camM2, (k) => a = a.kopya(camM2: k)),
+          _para('Cam m² fiyatı (4+16+4 ısıcam baz)', a.camM2, (k) => a = a.kopya(camM2: k)),
+          _yuzde('Cam firesi', a.camFirePct, (x) => a = a.kopya(camFirePct: x)),
           const _Baslik('Diğer ürünler (KDV hariç)'),
           for (final urun in urunler.where((u) => u.olcuTipi != OlcuTipi.dograma))
             Card(

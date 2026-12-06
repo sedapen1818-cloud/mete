@@ -20,7 +20,7 @@ enum OlcuTipi {
 }
 
 class Secenek {
-  const Secenek(this.ad, {this.katsayi = 1.0, this.ekKurus = 0});
+  const Secenek(this.ad, {this.katsayi = 1.0, this.ekKurus = 0, this.camKatsayi = 1.0});
   final String ad;
 
   /// Malzeme maliyetine çarpan (ör. alüminyum 1.35).
@@ -28,6 +28,9 @@ class Secenek {
 
   /// Adet başına sabit ek tutar (ör. motor, fotosel).
   final int ekKurus;
+
+  /// Yalnız cam maliyetine çarpan (cam tipi seçenekleri).
+  final double camKatsayi;
 }
 
 class SecenekGrubu {
@@ -74,7 +77,7 @@ const _renk = SecenekGrubu('Renk', [
 
 /// Profil markaları (kullanıcının listesi). Katsayılar örnek: 1.0.
 /// Düşüm/kesit verileri katalog gelince seri bazında eklenecek.
-const pvcMarkalari = ['Fıratpen', 'Pimapen', 'Rehau', 'Adopen', 'Europen', 'Winsa'];
+const pvcMarkalari = ['Fıratpen', 'Pimapen', 'Rehau', 'Adopen', 'Egepen', 'Winsa'];
 const aluMarkalari = ['Asaş', 'Saray', 'Okyanus', 'Asistal', 'Akpa', 'Kenan Metal'];
 
 const _marka = SecenekGrubu('Marka', [
@@ -82,7 +85,7 @@ const _marka = SecenekGrubu('Marka', [
   Secenek('Pimapen (PVC)'),
   Secenek('Rehau (PVC)'),
   Secenek('Adopen (PVC)'),
-  Secenek('Europen (PVC)'),
+  Secenek('Egepen (PVC)'),
   Secenek('Winsa (PVC)'),
   Secenek('Asaş (Alü)'),
   Secenek('Saray (Alü)'),
@@ -108,6 +111,25 @@ const _aluMarka = SecenekGrubu('Marka', [
   Secenek('Kenan Metal'),
 ]);
 
+/// Cam tipleri. Katsayılar panelde girilen temel cam m² fiyatına
+/// (4+16+4 ısıcam) göre. VARSAYIM: piyasa ortalaması, usta değiştirebilir.
+const _cam = SecenekGrubu('Cam', [
+  Secenek('4+16+4 ısıcam'),
+  Secenek('4+16+4 Low-E ısıcam', camKatsayi: 1.3),
+  Secenek('4+16+4 temperli ısıcam', camKatsayi: 1.6),
+  Secenek('4+12+4+12+4 üçlü cam', camKatsayi: 1.7),
+  Secenek('33.1 lamine + 16 + 4 ısıcam', camKatsayi: 1.8),
+  Secenek('4 mm tek cam', camKatsayi: 0.45),
+  Secenek('6 mm temperli', camKatsayi: 0.9),
+  Secenek('8 mm temperli', camKatsayi: 1.15),
+  Secenek('10 mm temperli', camKatsayi: 1.45),
+  Secenek('4+4 lamine (8,38 mm)', camKatsayi: 1.1),
+  Secenek('5+5 lamine (10,76 mm)', camKatsayi: 1.4),
+  Secenek('6+6 temperli lamine', camKatsayi: 2.2),
+  Secenek('Buzlu / desenli 4+16+4', camKatsayi: 1.2),
+  Secenek('Reflekte 4+16+4', camKatsayi: 1.35),
+]);
+
 const pencere = Urun(
   id: 'pencere',
   ad: 'Pencere',
@@ -131,6 +153,7 @@ const pencere = Urun(
       Secenek('Dikey orta kayıt'),
       Secenek('Yatay + dikey'),
     ]),
+    _cam,
     SecenekGrubu('Panjur', [
       Secenek('Yok'),
       Secenek('Dış panjur', ekKurus: 250000),
@@ -165,6 +188,7 @@ const kapi = Urun(
       Secenek('Kaldır-sür', katsayi: 1.6, ekKurus: 800000),
       Secenek('Sürgü', katsayi: 1.25),
     ]),
+    _cam,
     _renk,
   ],
 );

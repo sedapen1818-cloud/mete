@@ -65,6 +65,7 @@ class FiyatAyarlari {
     this.aluKg = 30000,
     this.aluKgM = 1.1,
     this.camM2 = 90000,
+    this.camFirePct = 10,
     this.aksesuarAdet = 65000,
     this.iscilikM2 = 40000,
     this.montajAdet = 30000,
@@ -88,6 +89,9 @@ class FiyatAyarlari {
   /// VARSAYIM: ortalama profil ağırlığı kg/m (seri kataloğundan gelecek).
   final double aluKgM;
   final int camM2;
+
+  /// Cam kesim firesi (%), cam maliyetine eklenir.
+  final double camFirePct;
   final int aksesuarAdet;
   final int iscilikM2;
   final int montajAdet;
@@ -108,6 +112,7 @@ class FiyatAyarlari {
     int? aluKg,
     double? aluKgM,
     int? camM2,
+    double? camFirePct,
     int? aksesuarAdet,
     int? iscilikM2,
     int? montajAdet,
@@ -126,6 +131,7 @@ class FiyatAyarlari {
         aluKg: aluKg ?? this.aluKg,
         aluKgM: aluKgM ?? this.aluKgM,
         camM2: camM2 ?? this.camM2,
+        camFirePct: camFirePct ?? this.camFirePct,
         aksesuarAdet: aksesuarAdet ?? this.aksesuarAdet,
         iscilikM2: iscilikM2 ?? this.iscilikM2,
         montajAdet: montajAdet ?? this.montajAdet,
@@ -145,6 +151,7 @@ class FiyatAyarlari {
         'aluKg': aluKg,
         'aluKgM': aluKgM,
         'camM2': camM2,
+        'camFirePct': camFirePct,
         'aksesuarAdet': aksesuarAdet,
         'iscilikM2': iscilikM2,
         'montajAdet': montajAdet,
@@ -184,6 +191,7 @@ class FiyatAyarlari {
       aluKg: i(j['aluKg'], d.aluKg),
       aluKgM: j['aluKgM'] is num && (j['aluKgM'] as num) > 0 && (j['aluKgM'] as num) < 20 ? (j['aluKgM'] as num).toDouble() : d.aluKgM,
       camM2: i(j['camM2'], d.camM2),
+      camFirePct: p('camFirePct', d.camFirePct),
       aksesuarAdet: i(j['aksesuarAdet'], d.aksesuarAdet),
       iscilikM2: i(j['iscilikM2'], d.iscilikM2),
       montajAdet: i(j['montajAdet'], d.montajAdet),

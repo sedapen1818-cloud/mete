@@ -137,10 +137,12 @@ double miktar(Kalem k, Birim b) {
 
 KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
   var katsayi = 1.0;
+  var camK = 1.0;
   var ek = 0;
   for (final g in k.urun.gruplar) {
     final s = k.secim(g);
     katsayi *= s.katsayi;
+    camK *= s.camKatsayi;
     ek += s.ekKurus * k.adet;
   }
   final f = a.fiyat(k.urun);
@@ -157,11 +159,14 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     final cm2 = miktar(k, Birim.m2);
     final alu = k.aluminyumMu;
     final profil = alu ? _r(mk * a.aluKgM * a.aluKg * katsayi) : _r(mk * a.pvcMtul * katsayi);
-    malzeme = profil + _r(cm2 * a.camM2);
+    // Cam: m² × temel fiyat × cam tipi katsayısı + cam firesi.
+    final camNet = cm2 * a.camM2 * camK;
+    malzeme = profil + _r(camNet * (1 + a.camFirePct / 100));
     mkStr = '${mk.toStringAsFixed(2)} mtül profil + ${cm2.toStringAsFixed(2)} m² cam';
+    final camAd = k.urun.gruplar.where((g) => g.ad == 'Cam').map((g) => k.secim(g).ad).firstOrNull ?? 'cam';
     neden = alu
-        ? '${mk.toStringAsFixed(2)} m × ${a.aluKgM} kg/m × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² cam'
-        : '${mk.toStringAsFixed(2)} mtül × ${paraYaz(a.pvcMtul, pb)} PVC, ${cm2.toStringAsFixed(2)} m² cam';
+        ? '${mk.toStringAsFixed(2)} m × ${a.aluKgM} kg/m × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² $camAd (cam firesi %${_p(a.camFirePct)})'
+        : '${mk.toStringAsFixed(2)} mtül × ${paraYaz(a.pvcMtul, pb)} PVC, ${cm2.toStringAsFixed(2)} m² $camAd (cam firesi %${_p(a.camFirePct)})';
   } else {
     mk = miktar(k, f.birim);
     malzeme = _r(mk * f.kurus * katsayi);

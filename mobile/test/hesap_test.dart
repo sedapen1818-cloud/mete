@@ -13,21 +13,21 @@ int satir(KalemSonucu r, String bas) => r.satirlar.firstWhere((s) => s.ad.starts
 void main() {
   test('PVC pencere: ortak mtül + cam m² + giderler + kâr', () {
     final r = kalemHesapla(k(pencere, 1500, 1200), a);
-    expect(satir(r, 'Malzeme'), 135000 + 162000); // 5.4 mtül × 250 TL + 1.8 m² × 900 TL
-    expect(satir(r, 'Fire'), (297000 * 0.08).round());
-    const maliyet = 297000 + 65000 + 23760 + 72000 + 30000;
+    expect(satir(r, 'Malzeme'), 135000 + 178200); // 5.4 mtül × 250 TL + 1.8 m² × 900 TL + %10 cam firesi
+    expect(satir(r, 'Fire'), (313200 * 0.08).round());
+    const maliyet = 313200 + 65000 + 25056 + 72000 + 30000;
     expect(r.netKurus, maliyet + (maliyet * 0.25).round());
   });
 
   test('Orta kayıt mtülü artırır', () {
-    expect(satir(kalemHesapla(k(pencere, 1000, 1000), a), 'Malzeme'), 100000 + 90000);
-    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 1}), a), 'Malzeme'), 125000 + 90000);
-    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 2}), a), 'Malzeme'), 150000 + 90000);
+    expect(satir(kalemHesapla(k(pencere, 1000, 1000), a), 'Malzeme'), 100000 + 99000);
+    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 1}), a), 'Malzeme'), 125000 + 99000);
+    expect(satir(kalemHesapla(k(pencere, 1000, 1000, 1, {'Kasa / orta kayıt': 2}), a), 'Malzeme'), 150000 + 99000);
   });
 
   test('Alüminyum: mtül × kg/m × kg fiyatı; monoblok eki', () {
     final alu = kalemHesapla(k(pencere, 1500, 1200, 1, {'Sistem': 1, 'Panjur': 2}), a);
-    expect(satir(alu, 'Malzeme'), (5.4 * 1.1 * 30000).round() + 162000);
+    expect(satir(alu, 'Malzeme'), (5.4 * 1.1 * 30000).round() + 178200);
     expect(satir(alu, 'Aksesuar'), 65000 + 400000);
     expect(alu.aciklama, contains('kg'));
   });
@@ -52,7 +52,14 @@ void main() {
   test('Marka ve seri grupları; ısı yalıtımlı seri profili pahalandırır', () {
     expect(pencere.gruplar.any((g) => g.ad == 'Marka'), isTrue);
     final iy = kalemHesapla(k(pencere, 1500, 1200, 1, {'Seri': 1}), a);
-    expect(satir(iy, 'Malzeme'), (135000 * 1.25).round() + 162000);
+    expect(satir(iy, 'Malzeme'), (135000 * 1.25).round() + 178200);
+  });
+
+  test('Cam tipi yalnız camı etkiler; cam firesi eklenir', () {
+    final temper = pencere.gruplar.firstWhere((g) => g.ad == 'Cam').secenekler.indexWhere((x) => x.ad.startsWith('8 mm'));
+    final r = kalemHesapla(k(pencere, 1500, 1200, 1, {'Cam': temper}), a);
+    expect(satir(r, 'Malzeme'), 135000 + (1.8 * 90000 * 1.15 * 1.1).round());
+    expect(r.aciklama, contains('8 mm temperli'));
   });
 
   test('RAL kodu özete yazılır', () {
