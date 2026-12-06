@@ -629,6 +629,9 @@ const kisBahcesi = Urun(
       Secenek('3 taraf açık (duvara bitişik)'),
       Secenek('2 taraf açık (köşe)', katsayi: 0.95),
       Secenek('1 taraf açık (iki duvar arası)', katsayi: 0.9),
+      Secenek('Pergola Tip A: duvara yaslı', katsayi: 0.75),
+      Secenek('Pergola Tip B: bağımsız', katsayi: 0.85),
+      Secenek('Pergola Tip C: köşe (L)', katsayi: 1.1),
     ]),
     SecenekGrubu('Çatı', [
       Secenek('Cam çatı (bölmeli)'),
