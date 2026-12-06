@@ -271,7 +271,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 painter: _Cizim(
                   en: (k.cepheSayisi > 1 ? k.toplamEnMm : k.enMm).toDouble(),
                   cepheler: k.cepheler,
-                  korkuluk: urun.id == 'kis_bahcesi' ? [k.secimAdi('Şablon', ''), k.secimAdi('Çatı', ''), for (final ad in const ['Ön cephe', 'Sol cephe', 'Sağ cephe', 'Arka cephe']) k.kisAcikCepheler.contains(ad) ? k.secimAdi(ad, 'Açık (boş)') : 'Duvar', '${k.onYuk}', '${k.arkaYuk}', '${k.boyMm}', '${k.camAdedi ?? max(2, (k.enMm / 1000).round())}', '$_kisAci', k.secimAdi('Kapı yeri', 'Yok'), k.secimAdi('Kapı tipi', ''), k.secimAdi('Orta kayıt', 'Yok')] : urun.id == 'seksiyonel' ? [k.secimAdi('Panel', ''), k.secimAdi('Yaya kapısı', 'Yok'), ''] : urun.id == 'otomatik_gecis' ? [k.secimAdi('Sistem', ''), '', '', ''] : urun.id == 'kepenk' ? [k.secimAdi('Görünüm', 'Kapalı'), k.secimAdi('Lamel / panel', ''), k.secimAdi('Kutu', 'Kutusuz')] : urun.id == 'zip_perde' || urun.id == 'tavan_zip' ? [urun.id == 'tavan_zip' ? 'Yatay' : k.secimAdi('Yön', 'Dikey'), k.secimAdi('Kumaş', ''), k.secimAdi('Hareket', '')] : urun.id == 'ruzgar_kirici' ? [k.secimAdi('Model', 'Standart'), k.secimAdi('Hareket', 'Manuel')] : urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
+                  korkuluk: urun.id == 'kis_bahcesi' ? [k.secimAdi('Şablon', ''), k.secimAdi('Çatı', ''), for (final ad in const ['Ön cephe', 'Sol cephe', 'Sağ cephe', 'Arka cephe']) k.kisAcikCepheler.contains(ad) ? k.secimAdi(ad, 'Açık (boş)') : 'Duvar', '${k.onYuk}', '${k.arkaYuk}', '${k.boyMm}', '${k.camAdedi ?? max(2, (k.enMm / 1000).round())}', '$_kisAci', k.secimAdi('Kapı yeri', 'Yok'), k.secimAdi('Kapı tipi', ''), k.secimAdi('Orta kayıt', 'Yok'), k.dikeyOlculer.join(',')] : urun.id == 'seksiyonel' ? [k.secimAdi('Panel', ''), k.secimAdi('Yaya kapısı', 'Yok'), ''] : urun.id == 'otomatik_gecis' ? [k.secimAdi('Sistem', ''), '', '', ''] : urun.id == 'kepenk' ? [k.secimAdi('Görünüm', 'Kapalı'), k.secimAdi('Lamel / panel', ''), k.secimAdi('Kutu', 'Kutusuz')] : urun.id == 'zip_perde' || urun.id == 'tavan_zip' ? [urun.id == 'tavan_zip' ? 'Yatay' : k.secimAdi('Yön', 'Dikey'), k.secimAdi('Kumaş', ''), k.secimAdi('Hareket', '')] : urun.id == 'ruzgar_kirici' ? [k.secimAdi('Model', 'Standart'), k.secimAdi('Hareket', 'Manuel')] : urun.id == 'kupeste' ? [k.secimAdi('Kullanım', ''), k.secimAdi('Dolgu', ''), k.secimAdi('Alt baza', 'Yok'), k.secimAdi('Üst küpeşte', 'Yok')] : const [],
                   jaluzi: k.secimAdi('Cam', '').startsWith('Jaluzili') ? 1 : 0,
                   altSabit: k.boyMm > 0 ? (k.altSabitMm ?? 400) / k.boyMm : 0,
                   ustSabit: k.boyMm > 0 ? (k.ustSabitMm ?? 400) / k.boyMm : 0,
@@ -398,6 +398,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 style: const TextStyle(fontSize: 12, color: soluk),
               ),
             ),
+            Row(children: [_metin('Ön cephe ara kutu profil yerleri (soldan mm, ör. 2250, 4500)', _kx, 'kutu_ara')]),
           ],
           if (urun.olcuTipi == OlcuTipi.camSistem) ...[
             const SizedBox(height: 8),
@@ -945,7 +946,7 @@ class _Cizim extends CustomPainter {
         c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = const Color(0xFF334155)..strokeWidth = kalin + 2..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
         c.drawLine(ust(r.left - 6), ust(r.right + 6), Paint()..color = renkK..strokeWidth = kalin..strokeCap = kp.startsWith('Yuvarlak') ? StrokeCap.round : StrokeCap.butt);
       }
-    } else if (sistem == 'kis_bahcesi' && korkuluk.length == 14) {
+    } else if (sistem == 'kis_bahcesi' && korkuluk.length == 15) {
       _kisBahcesiCiz(c, s, korkuluk);
     } else if (sistem == 'seksiyonel' && korkuluk.length == 3) {
       // Seksiyonel kapı: yatay paneller, panel tipine göre desen, yaya kapısı.
@@ -1352,6 +1353,8 @@ class _Cizim extends CustomPainter {
     final bolme = max(1, int.tryParse(v[9]) ?? 3);
     final th = double.tryParse(v[10]) ?? 0.5;
     final kapiYeri = v[11], kapiTipi = v[12], orta = v[13] == 'Var';
+    final ara = [for (final t in v[14].split(',')) ?double.tryParse(t)]..removeWhere((x) => x <= 0 || x >= en);
+    ara.sort();
     final ct = cos(th), st = sin(th);
     (double, double) ham(double x, double d, double h) => (x * ct + d * st, -(h + (d * ct - x * st) * 0.32));
     final kose = [for (final x in [0.0, en]) for (final d in [0.0, der]) for (final h in [0.0, d == 0 ? onY : arY]) ham(x, d, h)];
@@ -1367,6 +1370,10 @@ class _Cizim extends CustomPainter {
     double hAt(double d) => onY + (arY - onY) * d / der;
     final hat = Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 1.5;
     final profil = Paint()..color = renk..strokeWidth = 4..strokeCap = StrokeCap.round;
+    void yaz2(String t, Offset at) {
+      final tp = TextPainter(text: TextSpan(text: t, style: const TextStyle(fontSize: 9, color: Color(0xFF0369A1))), textDirection: TextDirection.ltr)..layout();
+      tp.paint(c, at - Offset(tp.width / 2, tp.height / 2));
+    }
     void yuz(List<Offset> k, String tip, bool kapi) {
       final path = Path()..addPolygon(k, true);
       if (tip == 'Duvar') {
@@ -1407,19 +1414,30 @@ class _Cizim extends CustomPainter {
         // Kapı: yüzün ortasında, tabandan yukarı.
         Offset q(double u, double w) => Offset.lerp(Offset.lerp(k[0], k[1], u)!, Offset.lerp(k[3], k[2], u)!, w)!;
         final cift = kapiTipi.contains('çift') || kapiTipi.contains('kayar');
-        final a0 = cift ? 0.32 : 0.4, a1 = cift ? 0.68 : 0.6;
+        // Ön cephede ara kutu profil varsa kapı en sağdaki bölmeye oturur.
+        final b0 = kapiYeri == 'Ön' && ara.isNotEmpty ? ara.last / en : 0.0;
+        final bw = 1 - b0;
+        final a0 = b0 + bw * (b0 > 0 ? 0.08 : cift ? 0.32 : 0.4), a1 = b0 + bw * (b0 > 0 ? 0.92 : cift ? 0.68 : 0.6);
         final kp = Path()..addPolygon([q(a0, 0), q(a1, 0), q(a1, 0.85), q(a0, 0.85)], true);
         c.drawPath(kp, Paint()..color = const Color(0xFFE0F2FE));
         c.drawPath(kp, Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 3);
-        if (cift) c.drawLine(q(0.5, 0), q(0.5, 0.85), Paint()..color = const Color(0xFF334155)..strokeWidth = 2);
-        if (kapiTipi.startsWith('Otomatik')) c.drawCircle(q(0.5, 0.9), 3, Paint()..color = const Color(0xFFDC2626));
+        if (cift) c.drawLine(q((a0 + a1) / 2, 0), q((a0 + a1) / 2, 0.85), Paint()..color = const Color(0xFF334155)..strokeWidth = 2);
+        if (kapiTipi.startsWith('Otomatik')) c.drawCircle(q((a0 + a1) / 2, 0.9), 3, Paint()..color = const Color(0xFFDC2626));
       }
       c.drawPath(path, hat);
+      // Yan cephede sistem seçilince üstteki eğimli üçgen otomatik eğimli sabit doğrama olur.
+      final yanX = k[0] == p(0, der, 0) ? 0.0 : k[0] == p(en, 0, 0) ? en : null;
+      if (yanX != null && tip != 'Duvar' && tip != 'Açık (boş)' && arY > onY) {
+        final u = Path()..addPolygon([p(yanX, 0, onY), p(yanX, der, onY), p(yanX, der, arY)], true);
+        c.drawPath(u, Paint()..color = const Color(0x5538BDF8));
+        c.drawPath(u, Paint()..color = renk..style = PaintingStyle.stroke..strokeWidth = 3);
+        c.drawLine(p(yanX, der / 2, onY), p(yanX, der / 2, hAt(der / 2)), Paint()..color = renk..strokeWidth = 2);
+      }
     }
     final yuzler = <(double, List<Offset>, String, bool)>[
       (derinlik(en / 2, 0), [p(0, 0, 0), p(en, 0, 0), p(en, 0, onY), p(0, 0, onY)], v[2], kapiYeri == 'Ön'),
-      (derinlik(0, der / 2), [p(0, der, 0), p(0, 0, 0), p(0, 0, onY), p(0, der, arY)], v[3], kapiYeri == 'Sol'),
-      (derinlik(en, der / 2), [p(en, 0, 0), p(en, der, 0), p(en, der, arY), p(en, 0, onY)], v[4], kapiYeri == 'Sağ'),
+      (derinlik(0, der / 2), v[3] == 'Duvar' ? [p(0, der, 0), p(0, 0, 0), p(0, 0, onY), p(0, der, arY)] : [p(0, der, 0), p(0, 0, 0), p(0, 0, onY), p(0, der, onY)], v[3], kapiYeri == 'Sol'),
+      (derinlik(en, der / 2), v[4] == 'Duvar' ? [p(en, 0, 0), p(en, der, 0), p(en, der, arY), p(en, 0, onY)] : [p(en, 0, 0), p(en, der, 0), p(en, der, onY), p(en, 0, onY)], v[4], kapiYeri == 'Sağ'),
       (derinlik(en / 2, der), [p(en, der, 0), p(0, der, 0), p(0, der, arY), p(en, der, arY)], v[5], false),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
     for (final y in yuzler.take(2)) {
@@ -1468,8 +1486,15 @@ class _Cizim extends CustomPainter {
     for (final y in yuzler.skip(2)) {
       yuz(y.$2, y.$3, y.$4);
     }
+    // Köşelerde ve istenen yerlerde kutu profil.
+    final kutu = Paint()..color = const Color(0xFF1E293B)..strokeWidth = 7..strokeCap = StrokeCap.square;
     for (final x in [0.0, en]) {
-      c.drawLine(p(x, 0, 0), p(x, 0, onY), profil..strokeWidth = sandvic ? 7 : 5);
+      c.drawLine(p(x, der, 0), p(x, der, arY), kutu);
+      c.drawLine(p(x, 0, 0), p(x, 0, onY), kutu);
+    }
+    for (final x in ara) {
+      c.drawLine(p(x, 0, 0), p(x, 0, onY), kutu..strokeWidth = 5);
+      yaz2('${x.round()}', p(x, 0, 0) + const Offset(0, 20));
     }
     c.drawLine(p(0, 0, onY), p(en, 0, onY), profil..strokeWidth = 6);
     final ts = const TextStyle(fontSize: 10, color: Color(0xFF334155));
