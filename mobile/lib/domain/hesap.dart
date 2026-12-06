@@ -369,7 +369,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
   var ek = 0;
   for (final g in k.urun.gruplar) {
     final s = k.secim(g);
-    katsayi *= s.katsayi;
+    katsayi *= a.katsayilar['${k.urun.id}|${g.ad}|${s.ad}'] ?? s.katsayi;
     camK *= s.camKatsayi;
     ek += s.ekKurus * k.adet;
   }
@@ -464,15 +464,15 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
       ekUrun += _r((f.birim == Birim.m2 ? m2 : k.boyMm / 1000) * f.kurus * 1.15 * k.adet);
       ekNot.add('${ad.toLowerCase()} üstü eğimli sabit doğrama ${k.boyMm}×${egim.round()} mm');
     }
-    // Kutu profil: 4 köşe + ön cephe ara bölmeler (örnek 300 ₺/m).
+    // Kutu profil: 4 köşe + ön cephe ara bölmeler (panelden metre fiyatı).
     final araKutu = k.dikeyOlculer.where((x) => x > 0 && x < k.enMm).length;
     final kutuM = (2 * k.onYuk + 2 * k.arkaYuk + araKutu * k.onYuk) / 1000;
-    ekUrun += _r(kutuM * 30000 * k.adet);
+    ekUrun += _r(kutuM * a.sabit('kutu_profil_m') * k.adet);
     ekNot.add('kutu profil ${4 + araKutu} adet, ${kutuM.toStringAsFixed(1)} m');
     final kapiYeri = _grupAdi(k, 'Kapı yeri');
     if (kapiYeri != 'Yok') {
       final kt = _grupAdi(k, 'Kapı tipi');
-      final kf = kt.contains('çift') ? 1600000 : kt.startsWith('Otomatik kayar') ? 2800000 : kt.startsWith('Otomatik') ? 2200000 : 900000;
+      final kf = a.sabit(kt.contains('çift') ? 'kapi_cift' : kt.startsWith('Otomatik kayar') ? 'kapi_oto_kayar' : kt.startsWith('Otomatik') ? 'kapi_oto_carpma' : 'kapi_tek');
       ekUrun += kf * k.adet;
       ekNot.add('${kapiYeri.toLowerCase()} cephede ${kt.toLowerCase()}');
     }

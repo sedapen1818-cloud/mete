@@ -59,6 +59,16 @@ final Map<String, UrunFiyati> varsayilanUrunFiyatlari = {
 };
 
 /// Ustanın panelden değiştirdiği fiyatlar ve oranlar.
+/// Panelden değiştirilebilen sabit fiyatlar (kuruş) ve etiketleri.
+const sabitEtiketleri = {
+  'kapi_tek': 'Kış bahçesi kapısı: tek kanat (adet)',
+  'kapi_cift': 'Kış bahçesi kapısı: çift kanat (adet)',
+  'kapi_oto_kayar': 'Otomatik kayar kapı, fotoselli (adet)',
+  'kapi_oto_carpma': 'Otomatik çarpma kapı (adet)',
+  'kutu_profil_m': 'Kutu profil (metre)',
+};
+const varsayilanSabitler = {'kapi_tek': 900000, 'kapi_cift': 1600000, 'kapi_oto_kayar': 2800000, 'kapi_oto_carpma': 2200000, 'kutu_profil_m': 30000};
+
 class FiyatAyarlari {
   FiyatAyarlari({
     this.firmaAdi = 'Firma Adı',
@@ -79,7 +89,15 @@ class FiyatAyarlari {
     this.karPct = 25,
     this.kdvPct = 20,
     this.teklifGecerlilikGun = 15,
-  }) : urunFiyatlari = {...varsayilanUrunFiyatlari, ...?urunFiyatlari};
+    this.katsayilar = const {},
+    Map<String, int>? sabitler,
+  })  : urunFiyatlari = {...varsayilanUrunFiyatlari, ...?urunFiyatlari},
+        sabitler = {...varsayilanSabitler, ...?sabitler};
+
+  /// Seçenek katsayısı değişiklikleri: 'ürünId|grup|seçenek' → katsayı.
+  final Map<String, double> katsayilar;
+  final Map<String, int> sabitler;
+  int sabit(String k) => sabitler[k] ?? varsayilanSabitler[k] ?? 0;
 
   final String firmaAdi;
   final String firmaTelefon;
@@ -129,6 +147,8 @@ class FiyatAyarlari {
     double? karPct,
     double? kdvPct,
     int? teklifGecerlilikGun,
+    Map<String, double>? katsayilar,
+    Map<String, int>? sabitler,
   }) =>
       FiyatAyarlari(
         firmaAdi: firmaAdi ?? this.firmaAdi,
@@ -149,6 +169,8 @@ class FiyatAyarlari {
         karPct: karPct ?? this.karPct,
         kdvPct: kdvPct ?? this.kdvPct,
         teklifGecerlilikGun: teklifGecerlilikGun ?? this.teklifGecerlilikGun,
+        katsayilar: katsayilar ?? this.katsayilar,
+        sabitler: sabitler ?? this.sabitler,
       );
 
   Map<String, Object> toJson() => {
@@ -170,6 +192,8 @@ class FiyatAyarlari {
         'karPct': karPct,
         'kdvPct': kdvPct,
         'teklifGecerlilikGun': teklifGecerlilikGun,
+        'katsayilar': katsayilar,
+        'sabitler': sabitler,
       };
 
   /// Bozuk/eksik veride varsayılana döner; negatif değerleri kabul etmez.
@@ -211,6 +235,16 @@ class FiyatAyarlari {
       karPct: p('karPct', d.karPct),
       kdvPct: p('kdvPct', d.kdvPct),
       teklifGecerlilikGun: i(j['teklifGecerlilikGun'], d.teklifGecerlilikGun),
+      katsayilar: {
+        if (j['katsayilar'] is Map)
+          for (final e in (j['katsayilar'] as Map).entries)
+            if (e.key is String && e.value is num && (e.value as num) > 0 && (e.value as num) < 20) e.key as String: (e.value as num).toDouble(),
+      },
+      sabitler: {
+        if (j['sabitler'] is Map)
+          for (final e in (j['sabitler'] as Map).entries)
+            if (e.key is String && varsayilanSabitler.containsKey(e.key)) e.key as String: i(e.value, varsayilanSabitler[e.key]!),
+      },
     );
   }
 
