@@ -107,6 +107,7 @@ class Kalem {
   /// Kış bahçesinde şablona göre açık (doldurulabilir) cepheler.
   List<String> get kisAcikCepheler {
     final t = secimAdi('Şablon', '');
+    if (t.startsWith('Pergola')) return const [];
     if (t.startsWith('4')) return const ['Ön cephe', 'Sol cephe', 'Sağ cephe', 'Arka cephe'];
     if (t.startsWith('2')) return const ['Ön cephe', 'Sağ cephe'];
     if (t.startsWith('1')) return const ['Ön cephe'];

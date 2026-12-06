@@ -1352,7 +1352,8 @@ class _Cizim extends CustomPainter {
     final onY = double.tryParse(v[6]) ?? 2200, arY = double.tryParse(v[7]) ?? 2800, der = max(500.0, double.tryParse(v[8]) ?? 3000);
     final bolme = max(1, int.tryParse(v[9]) ?? 3);
     final th = double.tryParse(v[10]) ?? 0.5;
-    final kapiYeri = v[11], kapiTipi = v[12], orta = v[13] == 'Var';
+    final pergola = v[0].startsWith('Pergola'), lTip = v[0].contains('(L)'), tipA = v[0].contains('Tip A');
+    final kapiYeri = pergola ? 'Yok' : v[11], kapiTipi = v[12], orta = v[13] == 'Var';
     final ara = [for (final t in v[14].split(',')) ?double.tryParse(t)]..removeWhere((x) => x <= 0 || x >= en);
     ara.sort();
     final ct = cos(th), st = sin(th);
@@ -1368,6 +1369,73 @@ class _Cizim extends CustomPainter {
     }
     double derinlik(double x, double d) => d * ct - x * st;
     double hAt(double d) => onY + (arY - onY) * d / der;
+    // Plan: pergola köşe tipinde L, diğerlerinde dikdörtgen.
+    final planlar = lTip ? [(0.0, en, 0.0, der * 0.5), (en * 0.5, en, der * 0.5, der)] : [(0.0, en, 0.0, der)];
+    // Zemin gölgesi (ışık sol üstten).
+    for (final (x0, x1, d0, d1) in planlar) {
+      final g = Path()..addPolygon([p(x0 + 250, d0 - 150, 0), p(x1 + 250, d0 - 150, 0), p(x1 + 250, d1 - 150, 0), p(x0 + 250, d1 - 150, 0)], true);
+      c.drawPath(g, Paint()..color = const Color(0x2A0F172A)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
+    }
+    const antrasit = Color(0xFF3F4650);
+    final hatP = Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+    // Kutu profil dikme: görünen yüzleri açık/koyu tonla çizilir.
+    void direk(double x, double d, double h, [double w = 110]) {
+      final yz = <(double, List<Offset>, Color)>[
+        (derinlik(x, d - w / 2), [p(x - w / 2, d - w / 2, 0), p(x + w / 2, d - w / 2, 0), p(x + w / 2, d - w / 2, h), p(x - w / 2, d - w / 2, h)], const Color(0xFF4B5563)),
+        (derinlik(x, d + w / 2), [p(x - w / 2, d + w / 2, 0), p(x + w / 2, d + w / 2, 0), p(x + w / 2, d + w / 2, h), p(x - w / 2, d + w / 2, h)], const Color(0xFF4B5563)),
+        (derinlik(x - w / 2, d), [p(x - w / 2, d - w / 2, 0), p(x - w / 2, d + w / 2, 0), p(x - w / 2, d + w / 2, h), p(x - w / 2, d - w / 2, h)], const Color(0xFF2B3038)),
+        (derinlik(x + w / 2, d), [p(x + w / 2, d - w / 2, 0), p(x + w / 2, d + w / 2, 0), p(x + w / 2, d + w / 2, h), p(x + w / 2, d - w / 2, h)], const Color(0xFF2B3038)),
+      ]..sort((a, b) => b.$1.compareTo(a.$1));
+      for (final f in yz.skip(2)) {
+        c.drawPath(Path()..addPolygon(f.$2, true), Paint()..color = f.$3);
+      }
+    }
+    if (pergola) {
+      // Pergola: arka duvar (Tip A), dikmeler, kiriş çerçevesi ve lameller.
+      if (tipA) {
+        final w = Path()..addPolygon([p(-300, der, 0), p(en + 300, der, 0), p(en + 300, der, arY + 500), p(-300, der, arY + 500)], true);
+        c.drawPath(w, Paint()..color = const Color(0xFFE5E7EB));
+        c.drawPath(w, hatP);
+      }
+      final dikmeler = <(double, double)>{};
+      for (final (x0, x1, d0, d1) in planlar) {
+        for (final x in [x0, x1]) {
+          for (final d in [d0, d1]) {
+            if (tipA && d == der) continue;
+            dikmeler.add((x, d));
+          }
+        }
+      }
+      if (lTip) dikmeler.remove((en * 0.5, der * 0.5));
+      final sirali = dikmeler.toList()..sort((a, b) => derinlik(b.$1, b.$2).compareTo(derinlik(a.$1, a.$2)));
+      for (final (x, d) in sirali.where((e) => derinlik(e.$1, e.$2) > derinlik(en / 2, der / 2))) {
+        direk(x, d, hAt(d));
+      }
+      for (final (x0, x1, d0, d1) in planlar) {
+        final ust = [p(x0, d0, hAt(d0)), p(x1, d0, hAt(d0)), p(x1, d1, hAt(d1)), p(x0, d1, hAt(d1))];
+        final alt = [for (final (x, d) in [(x0, d0), (x1, d0), (x1, d1), (x0, d1)]) p(x, d, hAt(d) - 200)];
+        // Kiriş bandı (ön ve yanlar).
+        for (var i = 0; i < 4; i++) {
+          final j = (i + 1) % 4;
+          c.drawPath(Path()..addPolygon([alt[i], alt[j], ust[j], ust[i]], true), Paint()..color = i.isEven ? antrasit : const Color(0xFF2B3038));
+        }
+        c.drawPath(Path()..addPolygon(ust, true), Paint()..color = const Color(0xFF6B7280));
+        c.save();
+        c.clipPath(Path()..addPolygon(ust, true));
+        for (var d = d0 + 90; d < d1; d += 160) {
+          c.drawLine(p(x0, d, hAt(d)), p(x1, d, hAt(d)), Paint()..color = const Color(0xFF374151)..strokeWidth = max(2.0, 90 * o));
+          c.drawLine(p(x0, d + 50, hAt(d + 50)), p(x1, d + 50, hAt(d + 50)), Paint()..color = const Color(0x55FFFFFF)..strokeWidth = 1);
+        }
+        c.restore();
+      }
+      for (final (x, d) in sirali.where((e) => derinlik(e.$1, e.$2) <= derinlik(en / 2, der / 2))) {
+        direk(x, d, hAt(d) - 200);
+      }
+      final ts2 = const TextStyle(fontSize: 10, color: Color(0xFF334155));
+      final tp = TextPainter(text: TextSpan(text: '${en.round()} × ${der.round()} · h ${onY.round()}   ↔ döndür', style: ts2), textDirection: TextDirection.ltr)..layout();
+      tp.paint(c, Offset(8, s.height - 16));
+      return;
+    }
     final hat = Paint()..color = const Color(0xFF334155)..style = PaintingStyle.stroke..strokeWidth = 1.5;
     final profil = Paint()..color = renk..strokeWidth = 4..strokeCap = StrokeCap.round;
     void yaz2(String t, Offset at) {
@@ -1489,8 +1557,8 @@ class _Cizim extends CustomPainter {
     // Köşelerde ve istenen yerlerde kutu profil.
     final kutu = Paint()..color = const Color(0xFF1E293B)..strokeWidth = 7..strokeCap = StrokeCap.square;
     for (final x in [0.0, en]) {
-      c.drawLine(p(x, der, 0), p(x, der, arY), kutu);
-      c.drawLine(p(x, 0, 0), p(x, 0, onY), kutu);
+      direk(x, der, arY);
+      direk(x, 0, onY);
     }
     for (final x in ara) {
       c.drawLine(p(x, 0, 0), p(x, 0, onY), kutu..strokeWidth = 5);
