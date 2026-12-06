@@ -183,6 +183,12 @@ const pencere = Urun(
       Secenek('Dış panjur', ekKurus: 250000),
       Secenek('Monoblok', ekKurus: 400000),
     ]),
+    SecenekGrubu('Pervaz', [
+      Secenek('Yok'),
+      Secenek('İç pervaz', katsayi: 1.04),
+      Secenek('Dış pervaz', katsayi: 1.04),
+      Secenek('İç + dış pervaz', katsayi: 1.08),
+    ]),
     SecenekGrubu('Sineklik', [
       Secenek('Yok'),
       Secenek('Plise'),
