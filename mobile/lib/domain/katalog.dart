@@ -207,7 +207,7 @@ const pencere = Urun(
       Secenek('Sürme'),
       Secenek('Stor'),
     ]),
-    SecenekGrubu('Zip perde', [Secenek('Yok'), Secenek('Manuel'), Secenek('Motorlu')]),
+    SecenekGrubu('Zip perde', [Secenek('Yok'), Secenek('Motorlu')]),
     SecenekGrubu('Önüne küpeşte', [
       Secenek('Yok'),
       Secenek('Cam', ekKurus: 300000),
@@ -257,7 +257,7 @@ const _kumanda = SecenekGrubu('Kumanda', [
   Secenek('3 adet', ekKurus: 450000),
   Secenek('4 adet', ekKurus: 600000),
 ]);
-const _zipEk = SecenekGrubu('Zip perde', [Secenek('Yok'), Secenek('Manuel'), Secenek('Motorlu')]);
+const _zipEk = SecenekGrubu('Zip perde', [Secenek('Yok'), Secenek('Motorlu')]);
 
 const _balkonForm = [
   SecenekGrubu('Tasarım', [Secenek('Düz'), Secenek('L balkon (2 cephe)'), Secenek('U balkon (3 cephe)')]),
@@ -340,7 +340,6 @@ const giyotin = Urun(
       Secenek('Silinebilir · 24 mm'),
     ]),
     SecenekGrubu('Tasarım', [Secenek('Düz'), Secenek('L balkon (2 cephe)'), Secenek('U balkon (3 cephe)')]),
-    SecenekGrubu('Motor', [Secenek('Manuel'), Secenek('Motorlu', katsayi: 1.25)]),
     _kumanda,
     _zipEk,
     SecenekGrubu('Cam', [
@@ -568,11 +567,11 @@ const kisBahcesi = Urun(
 const zipPerde = Urun(
   id: 'zip_perde',
   ad: 'Zip perde',
-  aciklama: 'Dikey zip perde · manuel / motorlu',
+  aciklama: 'Dikey zip perde · motorlu',
   olcuTipi: OlcuTipi.yuzey,
   gruplar: [
     SecenekGrubu('Kumaş', [Secenek('Screen (güneş)'), Secenek('Blackout', katsayi: 1.15), Secenek('Şeffaf PVC', katsayi: 1.1)]),
-    SecenekGrubu('Hareket', [Secenek('Manuel'), Secenek('Motorlu', ekKurus: 700000), Secenek('Motorlu + kumanda', ekKurus: 900000)]),
+    SecenekGrubu('Hareket', [Secenek('Motorlu', ekKurus: 700000), Secenek('Motorlu + kumanda', ekKurus: 900000)]),
     _renk,
   ],
 );
