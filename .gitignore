@@ -1,7 +1,33 @@
+# Derleme
 bin/
 obj/
+build/
+.dart_tool/
+node_modules/
+.next/
+target/
+
+# IDE
 .vs/
 .idea/
 .vscode/
 *.user
+
+# Gizli bilgiler
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+secrets/
+
+# Claude Code kişisel ayarları
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,11 +1,13 @@
+# Yalnızca yerel geliştirme. Önce: cp .env.example .env
 services:
   postgres:
     image: postgres:16
     environment:
-      POSTGRES_USER: aluvizyon
-      POSTGRES_PASSWORD: aluvizyon_dev
-      POSTGRES_DB: aluvizyon
-    ports: ["5432:5432"]
+      POSTGRES_USER: ${POSTGRES_USER:-aluvizyon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyasinda POSTGRES_PASSWORD tanimlayin}
+      POSTGRES_DB: ${POSTGRES_DB:-aluvizyon}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
+    mem_limit: 512m
 volumes:
   pgdata:
