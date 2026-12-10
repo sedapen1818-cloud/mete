@@ -27,12 +27,13 @@ Future<Uint8List> teklifPdf({
   pw.Font? font,
   pw.Font? fontBold,
   Map<String, Uint8List> cizimler = const {},
+  TeklifEkleri ekler = const TeklifEkleri(),
 }) async {
   final t = tarih ?? DateTime.now();
   final normal = font ?? pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'));
   final kalin = fontBold ??
       (font ?? pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Bold.ttf')));
-  final sonuc = teklifHesapla(kalemler, ayarlar);
+  final sonuc = teklifHesapla(kalemler, ayarlar, ekler);
   final pb = ayarlar.paraBirimi;
   String para(int k) => paraYaz(k, pb);
 
@@ -204,6 +205,12 @@ Future<Uint8List> teklifPdf({
             pw.SizedBox(
               width: 230,
               child: pw.Column(children: [
+                if (sonuc.iskonto > 0) ...[
+                  toplamSatir('Kalemler toplamı', para(sonuc.kalemToplami)),
+                  toplamSatir('İskonto', '-${para(sonuc.iskonto)}'),
+                ],
+                if (sonuc.ekMaliyet != 0)
+                  toplamSatir(ekler.ekMaliyetAciklama.trim().isEmpty ? 'Ek maliyet' : ekler.ekMaliyetAciklama.trim(), para(sonuc.ekMaliyet)),
                 toplamSatir('Ara toplam (nakliye dahil)', para(sonuc.araToplam)),
                 toplamSatir('KDV (%${_yuzde(ayarlar.kdvPct)})', para(sonuc.kdv)),
                 pw.SizedBox(height: 4),

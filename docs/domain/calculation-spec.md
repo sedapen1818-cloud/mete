@@ -1,10 +1,10 @@
 # Hesap spesifikasyonu
 
-Durum: **Taslak — iş sahibi onayı bekleniyor.** Bu belge mevcut Dart koddaki (`mobile/lib/domain/hesap.dart`) davranışı kayda geçirir ve önerilen değişiklikleri işaretler.
+Durum: **Onaylandı (2026-12-10, kural sürümü 1).** S1–S6 iş sahibi tarafından onaylandı. Kod: `mobile/lib/domain/hesap.dart`, `para.dart`.
 
 ## Birimler
 - Ölçü: tam sayı mm. m = mm / 1000; m² = en_mm × boy_mm / 1.000.000.
-- Para: tam sayı **kuruş** (bugün). Ara çarpımlar bugün `double` ile yapılıp `round()` ile kuruşa yuvarlanıyor. **Öneri:** Decimal (ADR-003), yuvarlama yalnız aşağıdaki noktalarda, "yarım yukarı" (half-up).
+- Para: tam sayı **kuruş**. Yüzdeler (fire, kâr, iskonto, KDV) baz puana çevrilip tam sayıyla çarpılır ve kuruşa **yarım yukarı** (sıfırdan uzağa) yuvarlanır (`para.dart`). Kalan `double` kullanımı: malzeme miktarı × birim fiyat (m², mtül, kg); bu adım Decimal'e sonraki işte taşınacak (ADR-003).
 - Tutarlar KDV hariç saklanır; para birimi ayarlardan.
 
 ## Kalem (poz) hesabı — mevcut sıra
@@ -21,13 +21,17 @@ Durum: **Taslak — iş sahibi onayı bekleniyor.** Bu belge mevcut Dart koddaki
 7. **Kâr** = maliyet × kâr % (kuruşa yuvarlanır).
 8. **Kalem net** = maliyet + kâr.
 
-## Teklif hesabı — mevcut sıra
-1. **Ara toplam** = Σ kalem net + nakliye (teklif başına bir kez, kalem varsa).
-2. **KDV** = ara toplam × KDV % (kuruşa yuvarlanır).
-3. **Genel toplam** = ara toplam + KDV.
+## Teklif hesabı
+1. **Kalem toplamı** = Σ kalem net (kâr dahil, KDV hariç).
+2. **İskonto** = kalem toplamı × iskonto % + iskonto tutarı; 0 ile kalem toplamı arasında sınırlanır. Nakliye ve ek maliyete uygulanmaz (S1).
+3. **Nakliye**: teklif başına bir kez, kalem varsa; kâr ve fire eklenmez (S3).
+4. **Ek maliyet**: teklif düzeyinde serbest satır, açıklamalı, eksi olabilir (S2).
+5. **Ara toplam (KDV matrahı)** = kalem toplamı − iskonto + nakliye + ek maliyet.
+6. **KDV** = ara toplam × KDV %, tek oran, varsayılan %20 (S6).
+7. **Genel toplam** = ara toplam + KDV.
 
-## Eksik / onay gereken kurallar
-| # | Soru | Önerilen varsayılan |
+## Onaylanan kurallar (2026-12-10)
+| # | Konu | Karar |
 |---|---|---|
 | S1 | İskonto yok. Nereye girsin? | Kâr eklendikten sonra, KDV'den önce; teklif toplamına % veya tutar |
 | S2 | "Ek maliyet" kalemi yok | Teklif düzeyinde KDV hariç serbest satır |
@@ -36,7 +40,7 @@ Durum: **Taslak — iş sahibi onayı bekleniyor.** Bu belge mevcut Dart koddaki
 | S5 | Yuvarlama | Her satır kuruşa half-up; genel toplam kuruş |
 | S6 | KDV oranı ürüne göre farklı olabilir mi? | Tek oran, ayarlardan (varsayılan %20) |
 
-Onaylanınca bu tablo kurala dönüşür ve golden testlere bağlanır.
+Golden testler: `mobile/test/golden/teklif_v1.json`.
 
 ## Golden testler
 - Konum: `mobile/test/golden/` (JSON girdi → beklenen kuruş çıktıları). Aynı dosyalar ileride C#/Rust çekirdeğinde de çalıştırılır.

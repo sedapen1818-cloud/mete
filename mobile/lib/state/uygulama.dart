@@ -22,8 +22,9 @@ class Uygulama extends ChangeNotifier {
   String musteriTelefon = '';
   int daireSayisi = 1;
   List<Kalem> kalemler = [];
+  TeklifEkleri ekler = const TeklifEkleri();
 
-  TeklifSonucu get sonuc => teklifHesapla(kalemler, ayarlar);
+  TeklifSonucu get sonuc => teklifHesapla(kalemler, ayarlar, ekler);
 
   Future<void> yukle() async {
     final p = await SharedPreferences.getInstance();
@@ -36,6 +37,7 @@ class Uygulama extends ChangeNotifier {
         musteriAdi = j['musteriAdi'] as String? ?? '';
         musteriTelefon = j['musteriTelefon'] as String? ?? '';
         daireSayisi = (j['daireSayisi'] as int?) ?? 1;
+        ekler = TeklifEkleri.fromJson(j['ekler'] as Map<String, dynamic>?);
         kalemler = [
           for (final e in (j['kalemler'] as List? ?? const []))
             ?Kalem.fromJson(e as Map<String, dynamic>),
@@ -56,6 +58,7 @@ class Uygulama extends ChangeNotifier {
         'musteriAdi': musteriAdi,
         'musteriTelefon': musteriTelefon,
         'daireSayisi': daireSayisi,
+        'ekler': ekler.toJson(),
         'kalemler': [for (final k in kalemler) k.toJson()],
       }),
     );
@@ -75,6 +78,12 @@ class Uygulama extends ChangeNotifier {
 
   void daireAyarla(int d) {
     daireSayisi = d < 1 ? 1 : d;
+    notifyListeners();
+    _kaydet();
+  }
+
+  void eklerAyarla(TeklifEkleri e) {
+    ekler = e;
     notifyListeners();
     _kaydet();
   }
@@ -99,6 +108,7 @@ class Uygulama extends ChangeNotifier {
 
   void yeniTeklif() {
     kalemler = [];
+    ekler = const TeklifEkleri();
     musteriAdi = '';
     musteriTelefon = '';
     notifyListeners();

@@ -1,0 +1,19 @@
+{
+  "aciklama": "TEMSİLİ değerler: fiyatlar uygulamanın varsayılan örnek ayarlarıdır, gerçek fiyat değildir. Sıra: docs/domain/calculation-spec.md. Tutarlar kuruş.",
+  "kural_surumu": 1,
+  "kalem": {"id": "g1", "urun": "pencere", "etiket": "P1", "enMm": 1500, "boyMm": 1200, "adet": 1, "secimler": {}},
+  "vakalar": [
+    {"ad": "iskonto ve ek maliyet yok",
+     "ekler": {},
+     "beklenen": {"kalemToplami": 631570, "iskonto": 0, "nakliye": 25000, "ekMaliyet": 0, "araToplam": 656570, "kdv": 131314, "toplam": 787884}},
+    {"ad": "yüzde 10 + 1000 TL iskonto, KDV yarım yukarı",
+     "ekler": {"iskontoPct": 10, "iskontoKurus": 100000},
+     "beklenen": {"kalemToplami": 631570, "iskonto": 163157, "nakliye": 25000, "ekMaliyet": 0, "araToplam": 493413, "kdv": 98683, "toplam": 592096}},
+    {"ad": "yüzde 7,5 iskonto yarım yukarı + ek maliyet 1500,50",
+     "ekler": {"iskontoPct": 7.5, "ekMaliyetKurus": 150050, "ekMaliyetAciklama": "İskele"},
+     "beklenen": {"kalemToplami": 631570, "iskonto": 47368, "nakliye": 25000, "ekMaliyet": 150050, "araToplam": 759252, "kdv": 151850, "toplam": 911102}},
+    {"ad": "iskonto kalem toplamını aşamaz, nakliyeye uygulanmaz",
+     "ekler": {"iskontoKurus": 10000000},
+     "beklenen": {"kalemToplami": 631570, "iskonto": 631570, "nakliye": 25000, "ekMaliyet": 0, "araToplam": 25000, "kdv": 5000, "toplam": 30000}}
+  ]
+}
