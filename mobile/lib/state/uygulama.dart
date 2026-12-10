@@ -6,12 +6,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/ayarlar.dart';
 import '../domain/hesap.dart';
 import '../domain/katalog.dart';
+import '../domain/teklif_kaydi.dart';
 
 /// Uygulama durumu: aktif teklif ve usta ayarları. Cihazda saklanır
 /// (internet gerekmez).
 class Uygulama extends ChangeNotifier {
   static const _ayarAnahtar = 'ayarlar_v2';
   static const _teklifAnahtar = 'teklif_v2';
+  static const _arsivAnahtar = 'arsiv_v1';
+  static const _surumAnahtar = 'fiyat_surumu';
 
   FiyatAyarlari ayarlar = FiyatAyarlari();
   ProjeTuru proje = projeTurleri.first;
@@ -24,11 +27,29 @@ class Uygulama extends ChangeNotifier {
   List<Kalem> kalemler = [];
   TeklifEkleri ekler = const TeklifEkleri();
 
+  /// Kaydedilmiş teklif revizyonları (en yeni başta). Değişmezler.
+  List<TeklifKaydi> arsiv = [];
+
+  /// Fiyat ayarları sürümü: panelde her kayıtta 1 artar.
+  int fiyatSurumu = 1;
+
+  /// Düzenlenen teklif arşivden açıldıysa numarası (yeni kayıt revizyon olur).
+  String? aktifNo;
+
   TeklifSonucu get sonuc => teklifHesapla(kalemler, ayarlar, ekler);
 
   Future<void> yukle() async {
     final p = await SharedPreferences.getInstance();
     ayarlar = FiyatAyarlari.decode(p.getString(_ayarAnahtar));
+    fiyatSurumu = p.getInt(_surumAnahtar) ?? 1;
+    final ar = p.getString(_arsivAnahtar);
+    if (ar != null) {
+      try {
+        arsiv = [for (final e in (jsonDecode(ar) as List).cast<Map<String, dynamic>>()) TeklifKaydi.fromJson(e)];
+      } catch (_) {
+        arsiv = [];
+      }
+    }
     final ham = p.getString(_teklifAnahtar);
     if (ham != null) {
       try {
@@ -38,6 +59,7 @@ class Uygulama extends ChangeNotifier {
         musteriTelefon = j['musteriTelefon'] as String? ?? '';
         daireSayisi = (j['daireSayisi'] as int?) ?? 1;
         ekler = TeklifEkleri.fromJson(j['ekler'] as Map<String, dynamic>?);
+        aktifNo = j['aktifNo'] as String?;
         kalemler = [
           for (final e in (j['kalemler'] as List? ?? const []))
             ?Kalem.fromJson(e as Map<String, dynamic>),
@@ -59,6 +81,7 @@ class Uygulama extends ChangeNotifier {
         'musteriTelefon': musteriTelefon,
         'daireSayisi': daireSayisi,
         'ekler': ekler.toJson(),
+        'aktifNo': ?aktifNo,
         'kalemler': [for (final k in kalemler) k.toJson()],
       }),
     );
@@ -109,6 +132,7 @@ class Uygulama extends ChangeNotifier {
   void yeniTeklif() {
     kalemler = [];
     ekler = const TeklifEkleri();
+    aktifNo = null;
     musteriAdi = '';
     musteriTelefon = '';
     notifyListeners();
@@ -117,8 +141,61 @@ class Uygulama extends ChangeNotifier {
 
   Future<void> ayarKaydet(FiyatAyarlari a) async {
     ayarlar = a;
+    fiyatSurumu++;
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.setString(_ayarAnahtar, a.encode());
+    await p.setInt(_surumAnahtar, fiyatSurumu);
+  }
+
+  /// Aktif teklifi güncel fiyatlarla değişmez bir kayıt olarak arşive ekler.
+  /// Arşivden açılmış teklifse aynı numarayla yeni revizyon olur.
+  Future<TeklifKaydi> teklifKaydet({DateTime? simdi}) async {
+    final t = simdi ?? DateTime.now();
+    final no = aktifNo ?? _yeniNo(t);
+    final rev = arsiv.where((k) => k.no == no).fold<int>(0, (m, k) => k.revizyon > m ? k.revizyon : m) + 1;
+    final kayit = TeklifKaydi.olustur(
+      no: no,
+      revizyon: rev,
+      tarih: t,
+      musteriAdi: musteriAdi,
+      musteriTelefon: musteriTelefon,
+      projeId: proje.id,
+      projeAd: proje.ad,
+      fiyatSurumu: fiyatSurumu,
+      kalemler: kalemler,
+      ayarlar: ayarlar,
+      ekler: ekler,
+    );
+    arsiv = [kayit, ...arsiv];
+    aktifNo = no;
+    notifyListeners();
+    await _kaydet();
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_arsivAnahtar, jsonEncode([for (final k in arsiv) k.toJson()]));
+    return kayit;
+  }
+
+  /// Kaydı düzenlemek için aktif teklife yükler. Tutarlar güncel fiyatlarla
+  /// yeniden hesaplanır; kaydedilince yeni revizyon olur, eski kayıt değişmez.
+  void revizyonAc(TeklifKaydi k) {
+    kalemler = k.kalemler;
+    ekler = k.ekler;
+    musteriAdi = k.musteriAdi;
+    musteriTelefon = k.musteriTelefon;
+    proje = projeTurleri.firstWhere((x) => x.id == k.projeId, orElse: () => proje);
+    aktifNo = k.no;
+    notifyListeners();
+    _kaydet();
+  }
+
+  String _yeniNo(DateTime t) {
+    String iki(int n) => n.toString().padLeft(2, '0');
+    final taban = 'T-${t.year}${iki(t.month)}${iki(t.day)}-${iki(t.hour)}${iki(t.minute)}';
+    var no = taban;
+    for (var i = 2; arsiv.any((k) => k.no == no); i++) {
+      no = '$taban-$i';
+    }
+    return no;
   }
 }

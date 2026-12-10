@@ -96,7 +96,19 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
         final s = u.sonuc;
         final pb = u.ayarlar.paraBirimi;
         return Scaffold(
-          appBar: AppBar(title: const Text('Teklif'), actions: [
+          appBar: AppBar(title: Text(u.aktifNo == null ? 'Teklif' : 'Teklif ${u.aktifNo}'), actions: [
+            IconButton(
+              key: const Key('teklif_kaydet'),
+              tooltip: 'Arşive kaydet (fiyatlar sabitlenir)',
+              icon: const Icon(Icons.save_outlined),
+              onPressed: u.kalemler.isEmpty
+                  ? null
+                  : () async {
+                      final m = ScaffoldMessenger.of(context);
+                      final k = await u.teklifKaydet();
+                      m.showSnackBar(SnackBar(content: Text('${k.etiket} arşive kaydedildi')));
+                    },
+            ),
             IconButton(
               tooltip: 'Yeni teklif',
               icon: const Icon(Icons.note_add_outlined),
