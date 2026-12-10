@@ -55,6 +55,16 @@ void main() {
       expect(yuzdeKurus(3000, 16.65), 500);
     });
 
+    test('Decimal çarpım: kayan nokta gürültüsü yok, yarım yukarı', () {
+      // double: 5.4 metre bazen 5.3999999999999995 olur; Decimal 5.4 kabul eder.
+      expect(kurusCarp([0.1 + 0.2, 1000]), 300); // 0.30000000000000004 × 1000
+      expect(kurusCarp([1.8, 90000, 1.1]), 178200);
+      expect(kurusCarp([3000, 4.35, 0.01]), 131); // 130,5 → 131 (double: 130)
+      expect(kurusCarp([2.5]), 3);
+      expect(kurusCarp([-2.5]), -3);
+      expect(kurusCarp([1.5, 1200, 1500]), 2700000);
+    });
+
     test('tutar okuma', () {
       expect(tutarOku('1.500,50'), 150050);
       expect(tutarOku('1500.5'), 150050);

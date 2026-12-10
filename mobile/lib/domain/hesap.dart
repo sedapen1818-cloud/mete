@@ -369,8 +369,6 @@ String? olcuHatasi(OlcuTipi t, int? en, int? boy, int? adet) {
   return null;
 }
 
-int _r(double x) => x.round();
-
 String _grupAdi(Kalem k, String ad) => k.urun.gruplar.where((g) => g.ad == ad).map((g) => k.secim(g).ad).firstOrNull ?? 'Yok';
 
 /// Kalemin ölçü miktarı: m² (min 1 m²/adet) veya metretül.
@@ -429,7 +427,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     katsayi = 1.0;
     mk = kesim.toplamKg;
     final cm2 = kesim.cam.m2;
-    malzeme = _r(mk * a.aluKg) + _r(cm2 * a.camM2 * camK * (1 + a.camFirePct / 100));
+    malzeme = kurusCarp([mk, a.aluKg]) + kurusCarp([cm2, a.camM2, camK, 1 + a.camFirePct / 100]);
     mkStr = '${mk.toStringAsFixed(2)} kg profil + ${cm2.toStringAsFixed(2)} m² cam';
     neden = '${kesim.sistem} kesim listesi: ${mk.toStringAsFixed(2)} kg × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² cam (cam firesi %${_p(a.camFirePct)})';
   } else if (k.urun.olcuTipi == OlcuTipi.dograma) {
@@ -437,10 +435,9 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     mk = miktar(k, Birim.mtul);
     final cm2 = miktar(k, Birim.m2);
     final alu = k.aluminyumMu;
-    final profil = alu ? _r(mk * a.aluKgM * a.aluKg * katsayi) : _r(mk * a.pvcMtul * katsayi);
+    final profil = alu ? kurusCarp([mk, a.aluKgM, a.aluKg, katsayi]) : kurusCarp([mk, a.pvcMtul, katsayi]);
     // Cam: m² × temel fiyat × cam tipi katsayısı + cam firesi.
-    final camNet = cm2 * a.camM2 * camK;
-    malzeme = profil + _r(camNet * (1 + a.camFirePct / 100));
+    malzeme = profil + kurusCarp([cm2, a.camM2, camK, 1 + a.camFirePct / 100]);
     mkStr = '${mk.toStringAsFixed(2)} mtül profil + ${cm2.toStringAsFixed(2)} m² cam';
     final camAd = k.urun.gruplar.where((g) => g.ad == 'Cam').map((g) => k.secim(g).ad).firstOrNull ?? 'cam';
     neden = alu
@@ -453,7 +450,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     neden = 'Malzeme ustanın girdiği özel fiyattan (${paraYaz(k.ozelFiyatKurus ?? 0, pb)}/adet)';
   } else {
     mk = miktar(k, f.birim);
-    malzeme = _r(mk * f.kurus * katsayi);
+    malzeme = kurusCarp([mk, f.kurus, katsayi]);
     mkStr = '${mk.toStringAsFixed(2)} ${f.birim.etiket}';
     neden = '$mkStr × ${paraYaz(f.kurus, pb)}/${f.birim.etiket}';
   }
@@ -465,7 +462,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     final f = a.fiyat(u);
     final m2 = (enMm * boyMm / 1e6).clamp(1.0, double.infinity);
     final mt = 2 * (enMm + boyMm) / 1000;
-    return _r((f.birim == Birim.m2 ? m2 : mt) * f.kurus * kats * k.adet);
+    return kurusCarp([f.birim == Birim.m2 ? m2 : mt, f.kurus, kats, k.adet]);
   }
   if (k.sineklikTipi != 'Yok') {
     final (en, boy) = k.kanatOlcusu;
@@ -491,7 +488,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
       final f = a.fiyat(u);
       final kats = t == 'Kaldır-sür' ? 1.6 : t == 'Eğimli doğrama' ? 1.15 : t == 'Sabit doğrama' ? 0.85 : t == 'Zip perde' ? 1.35 : 1.0;
       final m = f.birim == Birim.m2 ? (uz * h / 1e6).clamp(1.0, double.infinity) : uz / 1000;
-      ekUrun += _r(m * f.kurus * kats * k.adet);
+      ekUrun += kurusCarp([m, f.kurus, kats, k.adet]);
       ekNot.add('${ad.toLowerCase()}: ${t.toLowerCase()} ${uz.round()}×${h.round()} mm');
     }
     // Yan cephede sistem varsa üstteki eğim üçgeni otomatik eğimli sabit doğrama.
@@ -502,13 +499,13 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
       if (t == 'Açık (boş)') continue;
       final f = a.fiyat(pencere);
       final m2 = (k.boyMm * egim / 2 / 1e6).clamp(0.5, double.infinity);
-      ekUrun += _r((f.birim == Birim.m2 ? m2 : k.boyMm / 1000) * f.kurus * 1.15 * k.adet);
+      ekUrun += kurusCarp([f.birim == Birim.m2 ? m2 : k.boyMm / 1000, f.kurus, 1.15, k.adet]);
       ekNot.add('${ad.toLowerCase()} üstü eğimli sabit doğrama ${k.boyMm}×${egim.round()} mm');
     }
     // Kutu profil: 4 köşe + ön cephe ara bölmeler (panelden metre fiyatı).
     final araKutu = k.dikeyOlculer.where((x) => x > 0 && x < k.enMm).length;
     final kutuM = (2 * k.onYuk + 2 * k.arkaYuk + araKutu * k.onYuk) / 1000;
-    ekUrun += _r(kutuM * a.sabit('kutu_profil_m') * k.adet);
+    ekUrun += kurusCarp([kutuM, a.sabit('kutu_profil_m'), k.adet]);
     ekNot.add('kutu profil ${4 + araKutu} adet, ${kutuM.toStringAsFixed(1)} m');
     final kapiYeri = _grupAdi(k, 'Kapı yeri');
     if (kapiYeri != 'Yok') {
@@ -530,7 +527,7 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
   }
   final aks = a.aksesuarAdet * k.adet + ek + (kumandali ? a.kumandaFiyat * k.adet : 0) + ekUrun;
   final fire = yuzdeKurus(malzeme, a.firePct);
-  final isc = _r(alan * a.iscilikM2);
+  final isc = kurusCarp([alan, a.iscilikM2]);
   final mon = a.montajAdet * k.adet;
   final maliyet = malzeme + aks + fire + isc + mon;
   final kar = yuzdeKurus(maliyet, a.karPct);

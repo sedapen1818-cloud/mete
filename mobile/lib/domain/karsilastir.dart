@@ -1,5 +1,6 @@
 import 'ayarlar.dart';
 import 'hesap.dart';
+import 'para.dart';
 
 /// İnşaat karşılaştırma senaryosu: kalemlerdeki seçim gruplarını topluca
 /// değiştirir (ör. tüm pencereler alüminyum + monoblok).
@@ -65,7 +66,7 @@ List<SenaryoSonucu> karsilastir(
         final ks = [for (final k in pozlar) senaryoUygula(k, s)];
         final daire = teklifHesapla(ks, nakliyesiz);
         final net = daire.araToplam * d + (pozlar.isEmpty ? 0 : a.nakliye);
-        final toplam = net + (net * a.kdvPct / 100).round();
+        final toplam = net + yuzdeKurus(net, a.kdvPct);
         return SenaryoSonucu(s, daire.toplam, toplam);
       }(),
   ];
