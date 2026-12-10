@@ -6,6 +6,8 @@
 /// kayan nokta hatası tutara karışmaz.
 library;
 
+import 'package:decimal/decimal.dart';
+
 /// Yüzdeyi baz puana çevirir: 8.25 → 825.
 int bazPuan(double yuzde) => (yuzde * 100).round();
 
@@ -43,4 +45,27 @@ double? yuzdeOku(String metin) {
   final v = double.tryParse(t);
   if (v == null || v < 0 || v > 100) return null;
   return v;
+}
+
+final _yarim = Decimal.parse('0.5');
+
+/// Bir `double` değeri Decimal'e çevirir. 12 anlamlı basamağa indirgeyerek
+/// ikili kayan nokta gürültüsünü atar (ör. 5.3999999999999995 → 5.4).
+/// Ölçüler mm'den, oranlar en fazla birkaç ondalıktan geldiği için bu güvenlidir.
+Decimal dec(num x) {
+  if (x is int) return Decimal.fromInt(x);
+  final d = x.toDouble();
+  if (!d.isFinite) throw ArgumentError.value(x, 'x', 'sonlu sayı olmalı');
+  return Decimal.parse(Decimal.parse(d.toStringAsPrecision(12)).toString());
+}
+
+/// Çarpanları Decimal ile tam çarpar ve sonucu kuruşa yarım yukarı
+/// (sıfırdan uzağa) yuvarlar. Miktar × birim fiyat × katsayı hesapları için.
+int kurusCarp(List<num> carpanlar) {
+  var d = Decimal.one;
+  for (final c in carpanlar) {
+    d = d * dec(c);
+  }
+  final m = (d.abs() + _yarim).floor().toBigInt().toInt();
+  return d < Decimal.zero ? -m : m;
 }

@@ -4,7 +4,7 @@ Durum: **Onaylandı (2026-12-10, kural sürümü 1).** S1–S6 iş sahibi taraf�
 
 ## Birimler
 - Ölçü: tam sayı mm. m = mm / 1000; m² = en_mm × boy_mm / 1.000.000.
-- Para: tam sayı **kuruş**. Yüzdeler (fire, kâr, iskonto, KDV) baz puana çevrilip tam sayıyla çarpılır ve kuruşa **yarım yukarı** (sıfırdan uzağa) yuvarlanır (`para.dart`). Kalan `double` kullanımı: malzeme miktarı × birim fiyat (m², mtül, kg); bu adım Decimal'e sonraki işte taşınacak (ADR-003).
+- Para: tam sayı **kuruş**. Yüzdeler (fire, kâr, iskonto, KDV) baz puana çevrilip tam sayıyla çarpılır ve kuruşa **yarım yukarı** (sıfırdan uzağa) yuvarlanır (`para.dart`). Miktar × birim fiyat × katsayı çarpımları `kurusCarp` ile Decimal (`decimal` paketi) üzerinden yapılır; her `double` girdi 12 anlamlı basamağa indirgenerek kayan nokta gürültüsü atılır, sonuç kuruşa yarım yukarı yuvarlanır. Geometri (mm → m, kg/m) hâlâ `double` hesaplanır; sunucu çekirdeğinde (ADR-002) tam Decimal olacak.
 - Tutarlar KDV hariç saklanır; para birimi ayarlardan.
 
 ## Kalem (poz) hesabı — mevcut sıra
