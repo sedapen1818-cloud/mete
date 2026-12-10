@@ -12,8 +12,9 @@ String whatsappMetni({
   required FiyatAyarlari ayarlar,
   required String musteriAdi,
   required String projeTuru,
+  TeklifEkleri ekler = const TeklifEkleri(),
 }) {
-  final s = teklifHesapla(kalemler, ayarlar);
+  final s = teklifHesapla(kalemler, ayarlar, ekler);
   final pb = ayarlar.paraBirimi;
   final b = StringBuffer()
     ..writeln('*${ayarlar.firmaAdi}* - Teklif')
@@ -25,8 +26,12 @@ String whatsappMetni({
     b.writeln('• ${k.etiket} ${k.urun.ad} ${k.enMm}×${k.boyMm} mm ×${k.adet}: '
         '${paraYaz(s.kalemler[i].netKurus, pb)}');
   }
+  b.writeln();
+  if (s.iskonto > 0) b.writeln('İskonto: -${paraYaz(s.iskonto, pb)}');
+  if (s.ekMaliyet != 0) {
+    b.writeln('${ekler.ekMaliyetAciklama.trim().isEmpty ? 'Ek maliyet' : ekler.ekMaliyetAciklama.trim()}: ${paraYaz(s.ekMaliyet, pb)}');
+  }
   b
-    ..writeln()
     ..writeln('Ara toplam: ${paraYaz(s.araToplam, pb)}')
     ..writeln('KDV: ${paraYaz(s.kdv, pb)}')
     ..writeln('*Toplam: ${paraYaz(s.toplam, pb)}*')

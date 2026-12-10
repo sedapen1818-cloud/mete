@@ -4,6 +4,7 @@ import '../data/paylas.dart';
 import '../data/teklif_pdf.dart';
 import '../domain/hesap.dart';
 import '../domain/karsilastir.dart';
+import '../domain/para.dart';
 import '../state/uygulama.dart';
 import 'kalem_ekrani.dart';
 import 'tema.dart';
@@ -20,7 +21,34 @@ class TeklifEkrani extends StatefulWidget {
 class _TeklifEkraniState extends State<TeklifEkrani> {
   late final _musteri = TextEditingController(text: widget.u.musteriAdi);
   late final _tel = TextEditingController(text: widget.u.musteriTelefon);
+  late final _iskPct = TextEditingController(text: _y(widget.u.ekler.iskontoPct));
+  late final _iskTutar = TextEditingController(text: _k(widget.u.ekler.iskontoKurus));
+  late final _ekTutar = TextEditingController(text: _k(widget.u.ekler.ekMaliyetKurus));
+  late final _ekAciklama = TextEditingController(text: widget.u.ekler.ekMaliyetAciklama);
   bool _mesgul = false;
+
+  static String _y(double x) => x == 0 ? '' : (x == x.roundToDouble() ? x.toInt().toString() : x.toString());
+  static String _k(int k) => k == 0 ? '' : (k % 100 == 0 ? '${k ~/ 100}' : '${k ~/ 100},${(k.abs() % 100).toString().padLeft(2, '0')}');
+
+  void _eklerGuncelle() {
+    setState(() {});
+    final pct = yuzdeOku(_iskPct.text), isk = tutarOku(_iskTutar.text), ek = tutarOku(_ekTutar.text);
+    if (pct == null || isk == null || isk < 0 || ek == null) return;
+    u.eklerAyarla(TeklifEkleri(
+      iskontoPct: pct,
+      iskontoKurus: isk,
+      ekMaliyetKurus: ek,
+      ekMaliyetAciklama: _ekAciklama.text.trim(),
+    ));
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_musteri, _tel, _iskPct, _iskTutar, _ekTutar, _ekAciklama]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   Uygulama get u => widget.u;
 
@@ -44,6 +72,7 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
           musteriAdi: u.musteriAdi.isEmpty ? 'Sayın Müşterimiz' : u.musteriAdi,
           projeTuru: u.proje.ad,
           cizimler: u.cizimler,
+          ekler: u.ekler,
         );
         await pdfPaylas(b, 'teklif-${teklifNo(DateTime.now())}.pdf');
       });
@@ -54,6 +83,7 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
           ayarlar: u.ayarlar,
           musteriAdi: u.musteriAdi.isEmpty ? 'Sayın Müşterimiz' : u.musteriAdi,
           projeTuru: u.proje.ad,
+          ekler: u.ekler,
         ),
         telefon: u.musteriTelefon,
       ));
@@ -167,8 +197,73 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('İskonto ve ek maliyet (KDV hariç)', style: TextStyle(color: mavi, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('iskonto_pct'),
+                            controller: _iskPct,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: 'İskonto %',
+                              errorText: yuzdeOku(_iskPct.text) == null ? '0–100 arası' : null,
+                            ),
+                            onChanged: (_) => _eklerGuncelle(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            key: const Key('iskonto_tutar'),
+                            controller: _iskTutar,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: 'İskonto tutarı',
+                              errorText: (tutarOku(_iskTutar.text) ?? -1) < 0 ? 'Geçersiz tutar' : null,
+                            ),
+                            onChanged: (_) => _eklerGuncelle(),
+                          ),
+                        ),
+                      ]),
+                      Row(children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('ek_tutar'),
+                            controller: _ekTutar,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                            decoration: InputDecoration(
+                              labelText: 'Ek maliyet',
+                              errorText: tutarOku(_ekTutar.text) == null ? 'Geçersiz tutar' : null,
+                            ),
+                            onChanged: (_) => _eklerGuncelle(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _ekAciklama,
+                            decoration: const InputDecoration(labelText: 'Açıklama'),
+                            onChanged: (_) => _eklerGuncelle(),
+                          ),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                ),
+              if (u.kalemler.isNotEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
                     child: Column(children: [
-                      _satir('Nakliye', paraYaz(u.ayarlar.nakliye, pb)),
+                      if (s.iskonto > 0) ...[
+                        _satir('Kalemler toplamı', paraYaz(s.kalemToplami, pb)),
+                        _satir('İskonto', '-${paraYaz(s.iskonto, pb)}', key: const Key('iskonto')),
+                      ],
+                      if (s.ekMaliyet != 0)
+                        _satir(u.ekler.ekMaliyetAciklama.isEmpty ? 'Ek maliyet' : u.ekler.ekMaliyetAciklama, paraYaz(s.ekMaliyet, pb)),
+                      _satir('Nakliye', paraYaz(s.nakliye, pb)),
                       _satir('Ara toplam', paraYaz(s.araToplam, pb)),
                       _satir('KDV (%${u.ayarlar.kdvPct.toStringAsFixed(0)})', paraYaz(s.kdv, pb)),
                       const Divider(),

@@ -4,6 +4,7 @@ import 'ayarlar.dart';
 export 'kesim.dart' show KesimSonucu;
 import 'katalog.dart';
 import 'kesim.dart';
+import 'para.dart';
 
 /// Teklifteki bir kalem (poz).
 class Kalem {
@@ -306,13 +307,53 @@ class KalemSonucu {
   final String aciklama;
 }
 
+/// Teklif düzeyinde iskonto ve ek maliyet (KDV hariç, kuruş).
+/// İskonto kalem toplamına (kâr dahil) uygulanır; nakliye ve ek maliyete uygulanmaz.
+class TeklifEkleri {
+  const TeklifEkleri({this.iskontoPct = 0, this.iskontoKurus = 0, this.ekMaliyetKurus = 0, this.ekMaliyetAciklama = ''});
+  final double iskontoPct;
+  final int iskontoKurus;
+  final int ekMaliyetKurus;
+  final String ekMaliyetAciklama;
+
+  bool get iskontoVar => iskontoPct > 0 || iskontoKurus > 0;
+
+  Map<String, Object> toJson() => {
+        'iskontoPct': iskontoPct,
+        'iskontoKurus': iskontoKurus,
+        'ekMaliyetKurus': ekMaliyetKurus,
+        'ekMaliyetAciklama': ekMaliyetAciklama,
+      };
+
+  static TeklifEkleri fromJson(Map<String, dynamic>? j) => j == null
+      ? const TeklifEkleri()
+      : TeklifEkleri(
+          iskontoPct: (j['iskontoPct'] as num?)?.toDouble() ?? 0,
+          iskontoKurus: (j['iskontoKurus'] as num?)?.toInt() ?? 0,
+          ekMaliyetKurus: (j['ekMaliyetKurus'] as num?)?.toInt() ?? 0,
+          ekMaliyetAciklama: j['ekMaliyetAciklama'] as String? ?? '',
+        );
+}
+
 class TeklifSonucu {
   const TeklifSonucu({
     required this.kalemler,
     required this.araToplam,
     required this.kdv,
+    this.kalemToplami = 0,
+    this.iskonto = 0,
+    this.nakliye = 0,
+    this.ekMaliyet = 0,
   });
   final List<KalemSonucu> kalemler;
+
+  /// Σ kalem net (kâr dahil, KDV hariç).
+  final int kalemToplami;
+  final int iskonto;
+  final int nakliye;
+  final int ekMaliyet;
+
+  /// kalemToplami − iskonto + nakliye + ekMaliyet (KDV matrahı).
   final int araToplam;
   final int kdv;
   int get toplam => araToplam + kdv;
@@ -488,11 +529,11 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     ekNot.add('${k.zipTipi.toLowerCase()} zip perde ${k.toplamEnMm}×${k.boyMm} mm');
   }
   final aks = a.aksesuarAdet * k.adet + ek + (kumandali ? a.kumandaFiyat * k.adet : 0) + ekUrun;
-  final fire = _r(malzeme * a.firePct / 100);
+  final fire = yuzdeKurus(malzeme, a.firePct);
   final isc = _r(alan * a.iscilikM2);
   final mon = a.montajAdet * k.adet;
   final maliyet = malzeme + aks + fire + isc + mon;
-  final kar = _r(maliyet * a.karPct / 100);
+  final kar = yuzdeKurus(maliyet, a.karPct);
   return KalemSonucu(
     satirlar: [
       Satir('Malzeme', malzeme, mkStr),
@@ -511,10 +552,24 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
 
 String _p(double x) => x == x.roundToDouble() ? x.toInt().toString() : x.toString();
 
-TeklifSonucu teklifHesapla(List<Kalem> kalemler, FiyatAyarlari a) {
+/// Teklif hesabı. Sıra (calculation-spec.md): kalem toplamı → iskonto →
+/// + nakliye → + ek maliyet = ara toplam → KDV → genel toplam.
+TeklifSonucu teklifHesapla(List<Kalem> kalemler, FiyatAyarlari a, [TeklifEkleri e = const TeklifEkleri()]) {
   final ks = [for (final k in kalemler) kalemHesapla(k, a)];
-  final ara = ks.fold<int>(0, (s, k) => s + k.netKurus) + (kalemler.isEmpty ? 0 : a.nakliye);
-  return TeklifSonucu(kalemler: ks, araToplam: ara, kdv: _r(ara * a.kdvPct / 100));
+  final kalemToplami = ks.fold<int>(0, (s, k) => s + k.netKurus);
+  final iskonto = min(max(0, yuzdeKurus(kalemToplami, e.iskontoPct) + e.iskontoKurus), kalemToplami);
+  final nakliye = kalemler.isEmpty ? 0 : a.nakliye;
+  final ek = kalemler.isEmpty ? 0 : e.ekMaliyetKurus;
+  final ara = kalemToplami - iskonto + nakliye + ek;
+  return TeklifSonucu(
+    kalemler: ks,
+    kalemToplami: kalemToplami,
+    iskonto: iskonto,
+    nakliye: nakliye,
+    ekMaliyet: ek,
+    araToplam: ara,
+    kdv: yuzdeKurus(ara, a.kdvPct),
+  );
 }
 
 /// Tutarı (1/100 birim) seçili para biriminde yazar. Varsayılan TL.
