@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/hesap.dart';
 import '../domain/katalog.dart';
 import '../state/uygulama.dart';
+import 'arsiv_ekrani.dart';
 import 'panel_ekrani.dart';
 import 'teklif_ekrani.dart';
 import 'tema.dart';
@@ -25,6 +26,12 @@ class AnaEkran extends StatelessWidget {
             TextSpan(text: ' Pro'),
           ])),
           actions: [
+            IconButton(
+              key: const Key('arsiv'),
+              tooltip: 'Teklif arşivi',
+              icon: const Icon(Icons.inventory_2_outlined),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ArsivEkrani(u: u))),
+            ),
             IconButton(
               tooltip: 'Fiyat paneli',
               icon: const Icon(Icons.tune),
