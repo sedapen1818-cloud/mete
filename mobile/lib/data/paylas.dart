@@ -26,8 +26,7 @@ String whatsappMetni({
     b.writeln('• ${k.etiket} ${k.urun.ad} ${k.enMm}×${k.boyMm} mm ×${k.adet}: '
         '${paraYaz(s.kalemler[i].netKurus, pb)}');
   }
-  b
-    ..writeln();
+  b.writeln();
   if (s.iskonto > 0) b.writeln('İskonto: -${paraYaz(s.iskonto, pb)}');
   if (s.ekMaliyet != 0) {
     b.writeln('${ekler.ekMaliyetAciklama.trim().isEmpty ? 'Ek maliyet' : ekler.ekMaliyetAciklama.trim()}: ${paraYaz(s.ekMaliyet, pb)}');
