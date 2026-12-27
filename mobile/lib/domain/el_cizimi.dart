@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'izgara.dart';
 
+part 'sistem_cizimi.dart';
+
 /// Elle çizilen pencereyi düzgün çerçeve, kayıt ve kanada çevirir.
 /// Çizimden yalnız şekil ve oran alınır; en ve boy ölçüsünü her zaman usta girer.
 typedef Nokta = Point<double>;

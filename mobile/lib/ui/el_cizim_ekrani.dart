@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/el_cizimi.dart';
 import '../domain/hesap.dart';
+import 'cizim_ortak.dart';
 import 'kalem_ekrani.dart' show kanatSembolu;
 import 'tema.dart';
 
@@ -277,10 +278,10 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
     final k = [0, ...t.eksen(dikey).konumlar(boyut), boyut];
     final mm = await showDialog<int>(
       context: context,
-      builder: (_) => _KayitPenceresi(dikey: dikey, mm: k[sira + 1], alt: k[sira] + 1, ust: k[sira + 2] - 1, parcali: t.izgara.parcalar(dikey, sira).length > 1),
+      builder: (_) => KayitPenceresi(baslik: dikey ? 'Dikey kayıt' : 'Yatay kayıt', dikey: dikey, mm: k[sira + 1], alt: k[sira] + 1, ust: k[sira + 2] - 1, parcali: t.izgara.parcalar(dikey, sira).length > 1),
     );
     if (mm == null || !mounted) return;
-    if (mm == _KayitPenceresi.parcaSil) {
+    if (mm == KayitPenceresi.parcaSil) {
       final yeni = t.parcaSil(dikey, sira, bolme);
       if (yeni == null) {
         setState(() => _uyari = 'Bu parçaya başka kayıt dayanıyor, önce onu sil.');
@@ -289,7 +290,7 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
       }
       return;
     }
-    _degistir(mm == _KayitPenceresi.sil ? t.kayitSil(dikey, sira) : t.kayitTasi(dikey, sira, mm, boyut));
+    _degistir(mm == KayitPenceresi.sil ? t.kayitSil(dikey, sira) : t.kayitTasi(dikey, sira, mm, boyut));
   }
 
   Future<void> _kanatSec(Point<double> yer) async {
@@ -449,48 +450,6 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
   }
 }
 
-class _KayitPenceresi extends StatefulWidget {
-  const _KayitPenceresi({required this.dikey, required this.mm, required this.alt, required this.ust, required this.parcali});
-  static const sil = -1, parcaSil = -2;
-  final bool dikey, parcali;
-  final int mm, alt, ust;
-
-  @override
-  State<_KayitPenceresi> createState() => _KayitPenceresiState();
-}
-
-class _KayitPenceresiState extends State<_KayitPenceresi> {
-  late final _c = TextEditingController(text: '${widget.mm}');
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final v = int.tryParse(_c.text);
-    final gecerli = v != null && v >= widget.alt && v <= widget.ust;
-    return AlertDialog(
-      title: Text(widget.dikey ? 'Dikey kayıt' : 'Yatay kayıt'),
-      content: TextField(
-        key: const Key('kayit_mm'),
-        controller: _c,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        decoration: InputDecoration(labelText: widget.dikey ? 'Soldan (mm)' : 'Üstten (mm)', errorText: gecerli ? null : '${widget.alt}–${widget.ust} mm olmalı'),
-        onChanged: (_) => setState(() {}),
-      ),
-      actions: [
-        TextButton(key: const Key('kayit_sil'), onPressed: () => Navigator.pop(context, _KayitPenceresi.sil), child: const Text('Kaydı sil')),
-        if (widget.parcali) TextButton(key: const Key('parca_sil'), onPressed: () => Navigator.pop(context, _KayitPenceresi.parcaSil), child: const Text('Bu parçayı sil')),
-        FilledButton(key: const Key('kayit_tamam'), onPressed: gecerli ? () => Navigator.pop(context, v) : null, child: const Text('Tamam')),
-      ],
-    );
-  }
-}
-
 class _TaslakCizimi extends CustomPainter {
   _TaslakCizimi({required this.taslak, required this.cerceve, required this.cizgiler, required this.en, required this.boy, required this.sag, required this.kirikEn, required this.kirikBoy, required this.kanat, required this.tutulan});
   final Taslak? taslak;
@@ -502,28 +461,13 @@ class _TaslakCizimi extends CustomPainter {
 
   @override
   void paint(Canvas c, Size s) {
-    c.drawRect(Offset.zero & s, Paint()..color = kart);
-    final kare = Paint()..color = cizgi..strokeWidth = 0.6;
-    for (var x = 0.0; x < s.width; x += 24) {
-      c.drawLine(Offset(x, 0), Offset(x, s.height), kare);
-    }
-    for (var y = 0.0; y < s.height; y += 24) {
-      c.drawLine(Offset(0, y), Offset(s.width, y), kare);
-    }
+    kagitCiz(c, s);
     if (taslak != null && cerceve != null) _pencere(c, taslak!, cerceve!);
-    final kalem = Paint()
-      ..color = mavi
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    for (final z in cizgiler) {
-      c.drawPath(Path()..addPolygon([for (final p in z) Offset(p.x, p.y)], false), kalem);
-    }
+    kalemCiz(c, cizgiler);
   }
 
   void _pencere(Canvas c, Taslak t, Rect r) {
-    const koyu = Color(0xFF334155);
+    const koyu = cizimKoyu;
     final yuksek = max(boy, sag);
     final solY = t.sagOran == null ? r.top : r.bottom - r.height * boy / yuksek;
     final sagY = t.sagOran == null ? r.top : r.bottom - r.height * sag / yuksek;
@@ -569,30 +513,17 @@ class _TaslakCizimi extends CustomPainter {
 
     // Bölme ölçüleri: toplamları her zaman en ve boya eşittir.
     for (var i = 0; i + 1 < xs.length; i++) {
-      _olcu(c, '${xs[i + 1] - xs[i]}', Offset(r.left + r.width * (xs[i] + xs[i + 1]) / 2 / en, r.bottom), false);
+      olcuYaz(c, '${xs[i + 1] - xs[i]}', Offset(r.left + r.width * (xs[i] + xs[i + 1]) / 2 / en, r.bottom));
     }
     // Eğimlide tek bir üst hizası olmadığından satır ölçüsü yalnız düz üstte yazılır.
     if (t.sagOran == null) {
       for (var i = 0; i + 1 < ys.length; i++) {
-        _olcu(c, '${ys[i + 1] - ys[i]}', Offset(r.left, r.top + r.height * (ys[i] + ys[i + 1]) / 2 / boy), true);
+        olcuYaz(c, '${ys[i + 1] - ys[i]}', Offset(r.left, r.top + r.height * (ys[i] + ys[i + 1]) / 2 / boy), aci: dikYazi);
       }
     } else {
-      _olcu(c, '$boy', Offset(r.left, (solY + r.bottom) / 2), true);
-      _olcu(c, '$sag', Offset(r.right, (sagY + r.bottom) / 2), true);
+      olcuYaz(c, '$boy', Offset(r.left, (solY + r.bottom) / 2), aci: dikYazi);
+      olcuYaz(c, '$sag', Offset(r.right, (sagY + r.bottom) / 2), aci: dikYazi);
     }
-  }
-
-  void _olcu(Canvas c, String yazi, Offset yer, bool dik) {
-    final tp = TextPainter(text: TextSpan(text: yazi, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))), textDirection: TextDirection.ltr)..layout();
-    c.save();
-    c.translate(yer.dx, yer.dy);
-    if (dik) c.rotate(-pi / 2);
-    final kutu = Rect.fromCenter(center: Offset.zero, width: tp.width + 10, height: tp.height + 2);
-    c.drawRRect(RRect.fromRectAndRadius(kutu, const Radius.circular(6)), Paint()..color = Colors.white);
-    c.drawRRect(RRect.fromRectAndRadius(kutu, const Radius.circular(6)), Paint()..color = cizgi..style = PaintingStyle.stroke);
-    tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
-    c.restore();
-    tp.dispose();
   }
 
   @override

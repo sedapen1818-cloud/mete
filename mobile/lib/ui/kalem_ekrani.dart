@@ -2,12 +2,14 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'el_cizim_ekrani.dart';
 import 'foto_ekrani.dart';
+import 'sistem_cizim_ekrani.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../domain/el_cizimi.dart' show camDagit, cizimGrubu;
 import '../domain/hesap.dart';
 import '../domain/izgara.dart';
 import '../domain/katalog.dart';
@@ -191,6 +193,22 @@ class _KalemEkraniState extends State<KalemEkrani> {
       if (s.sagBoyMm != null) _sagBoy.text = '${s.sagBoyMm}';
       if (s.kirikEnMm != null) _kirikEn.text = '${s.kirikEnMm}';
       if (s.kirikBoyMm != null) _kirikBoy.text = '${s.kirikBoyMm}';
+    });
+  }
+
+  /// Cam balkon, küpeşte, kepenk vb.: çizilen şekil ve ölçüler bu ekrana yazılır.
+  Future<void> _elleCizSistem() async {
+    final s = await Navigator.push<SistemCizimSonucu>(context, MaterialPageRoute(builder: (_) => SistemCizimEkrani(kalem: _kalem())));
+    if (s == null || !mounted) return;
+    setState(() {
+      for (final (i, c) in [_en, _en2, _en3].indexed) {
+        if (i < s.enler.length) c.text = '${s.enler[i]}';
+      }
+      if (s.boyMm != null) _boy.text = '${s.boyMm}';
+      if (s.onYukMm != null) _onYuk.text = '${s.onYukMm}';
+      if (urun.olcuTipi == OlcuTipi.camSistem && urun.id != 'giyotin') _camAdedi.text = s.camAdedi?.toString() ?? '';
+      if (s.kutuYerleri != null) _kx.text = s.kutuYerleri!.join(', ');
+      if (s.secim != null) _sec[cizimGrubu(urun.id)!] = s.secim!;
     });
   }
 
@@ -461,11 +479,10 @@ class _KalemEkraniState extends State<KalemEkrani> {
               )),
             ),
           )),
-          if (urun.olcuTipi == OlcuTipi.dograma)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: FilledButton.tonalIcon(key: const Key('elle_ciz'), onPressed: _elleCiz, icon: const Icon(Icons.draw), label: const Text('Elle çiz')),
-            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: FilledButton.tonalIcon(key: const Key('elle_ciz'), onPressed: urun.olcuTipi == OlcuTipi.dograma ? _elleCiz : _elleCizSistem, icon: const Icon(Icons.draw), label: const Text('Elle çiz')),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Wrap(spacing: 0, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -491,7 +508,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 ),
             ]),
           ),
-          const Text('Kanadın yerini seçmek için çizimde bölmeye dokun.', style: TextStyle(fontSize: 11, color: soluk)),
+          if (urun.olcuTipi == OlcuTipi.dograma) const Text('Kanadın yerini seçmek için çizimde bölmeye dokun.', style: TextStyle(fontSize: 11, color: soluk)),
           const SizedBox(height: 12),
           Row(children: [
             sayi(urun.id == 'kis_bahcesi' ? 'Genişlik (mm)' : k.cepheSayisi > 1 ? '1. cephe eni (mm)' : 'En (mm)', _en, 'en'),
@@ -605,6 +622,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
               ]),
             ],
           ],
+          const SizedBox(height: 10),
           TextField(controller: _etiket, decoration: const InputDecoration(labelText: 'Etiket (ör. Salon)')),
           const SizedBox(height: 12),
           if (urun.gruplar.any((g) => _sekmeli.contains(g.ad)))
@@ -729,33 +747,39 @@ class _KalemEkraniState extends State<KalemEkrani> {
           child: Row(children: [
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Tahmini (KDV hariç)', style: TextStyle(fontSize: 11, color: soluk)),
-                Text(r == null ? '—' : paraYaz(r.netKurus, a.paraBirimi),
-                    key: const Key('anlik_fiyat'),
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: mavi)),
+                const Text('Tahmini (KDV hariç)', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: soluk)),
+                // Dar telefonda uzun tutar iki satıra bölünmez, küçülür.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(r == null ? '—' : paraYaz(r.netKurus, a.paraBirimi),
+                      key: const Key('anlik_fiyat'),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: mavi)),
+                ),
               ]),
             ),
             if (widget.mevcut == null) ...[
-              OutlinedButton.icon(
-                key: const Key('poz_ekle'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                icon: const Icon(Icons.add),
-                label: Text(urun.olcuTipi == OlcuTipi.camSistem ? 'Balkon ekle' : 'Poz ekle'),
-                onPressed: hata != null
-                    ? null
-                    : () {
-                        final yeni = _kalem();
-                        _cizimSakla(yeni.id);
-                        widget.u.kalemKaydet(yeni);
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${_etiket.text} eklendi. Yeni poz ölçüsünü gir.')));
-                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => KalemEkrani(u: widget.u, urun: urun)));
-                      },
+              Flexible(
+                child: OutlinedButton.icon(
+                  key: const Key('poz_ekle'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52), padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  icon: const Icon(Icons.add),
+                  label: Text(urun.olcuTipi == OlcuTipi.camSistem ? 'Balkon ekle' : 'Poz ekle', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onPressed: hata != null
+                      ? null
+                      : () {
+                          final yeni = _kalem();
+                          _cizimSakla(yeni.id);
+                          widget.u.kalemKaydet(yeni);
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${_etiket.text} eklendi. Yeni poz ölçüsünü gir.')));
+                          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => KalemEkrani(u: widget.u, urun: urun)));
+                        },
+                ),
               ),
               const SizedBox(width: 8),
             ],
             FilledButton(
               key: const Key('kalem_ekle'),
-              style: FilledButton.styleFrom(minimumSize: const Size(140, 52)),
+              style: FilledButton.styleFrom(minimumSize: const Size(96, 52), padding: const EdgeInsets.symmetric(horizontal: 14)),
               onPressed: hata != null
                   ? null
                   : () {
@@ -1437,13 +1461,7 @@ class _Cizim extends CustomPainter {
       final top = cs.fold<int>(0, (a, b) => a + b).clamp(1, 1 << 30);
       const bosluk = 14.0;
       final kullan = pr.width - bosluk * (cs.length - 1);
-      final dagilim = <int>[];
-      var kalan = panel;
-      for (var i = 0; i < cs.length; i++) {
-        final n = i == cs.length - 1 ? kalan : (panel * cs[i] / top).round().clamp(1, max(1, kalan - (cs.length - 1 - i))).toInt();
-        dagilim.add(n);
-        kalan -= n;
-      }
+      final dagilim = camDagit(panel, cs);
       final camlar = <Rect>[];
       var x = pr.left;
       for (var i = 0; i < cs.length; i++) {
