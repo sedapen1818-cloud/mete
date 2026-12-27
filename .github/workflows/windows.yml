@@ -1,0 +1,32 @@
+# Denemek için Windows sürümü. İmzasızdır; satış sürümü değildir.
+name: Windows deneme
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-1p5bb7]
+    paths: [.github/workflows/windows.yml]
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build windows --release
+      # Visual C++ kurulu olmayan bilgisayarda da açılsın.
+      - shell: pwsh
+        run: |
+          foreach ($d in 'msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll') {
+            Copy-Item "$env:SystemRoot\System32\$d" build\windows\x64\runner\Release\
+          }
+          Get-ChildItem build\windows\x64\runner\Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aluvizyon-windows-deneme
+          path: mobile/build/windows/x64/runner/Release
+          if-no-files-found: error
+          retention-days: 14
