@@ -15,6 +15,11 @@ class Uygulama extends ChangeNotifier {
   static const _teklifAnahtar = 'teklif_v2';
   static const _arsivAnahtar = 'arsiv_v1';
   static const _surumAnahtar = 'fiyat_surumu';
+  static const _sahipAnahtar = 'veri_sahibi';
+
+  /// Aynı cihazı kullanan hesapların verisi ayrı durur. Cihazda ilk giriş yapan
+  /// hesap, girişten önceki verinin sahibi olur ve ek almaz.
+  String _ek = '';
 
   FiyatAyarlari ayarlar = FiyatAyarlari();
   ProjeTuru proje = projeTurleri.first;
@@ -38,11 +43,17 @@ class Uygulama extends ChangeNotifier {
 
   TeklifSonucu get sonuc => teklifHesapla(kalemler, ayarlar, ekler);
 
-  Future<void> yukle() async {
+  Future<void> yukle({String? hesap}) async {
     final p = await SharedPreferences.getInstance();
-    ayarlar = FiyatAyarlari.decode(p.getString(_ayarAnahtar));
-    fiyatSurumu = p.getInt(_surumAnahtar) ?? 1;
-    final ar = p.getString(_arsivAnahtar);
+    if (hesap != null) {
+      final sahip = p.getString(_sahipAnahtar);
+      if (sahip == null) await p.setString(_sahipAnahtar, hesap);
+      _ek = sahip == null || sahip == hesap ? '' : '_$hesap';
+    }
+    _sifirla();
+    ayarlar = FiyatAyarlari.decode(p.getString('$_ayarAnahtar$_ek'));
+    fiyatSurumu = p.getInt('$_surumAnahtar$_ek') ?? 1;
+    final ar = p.getString('$_arsivAnahtar$_ek');
     if (ar != null) {
       try {
         arsiv = [for (final e in (jsonDecode(ar) as List).cast<Map<String, dynamic>>()) TeklifKaydi.fromJson(e)];
@@ -50,7 +61,7 @@ class Uygulama extends ChangeNotifier {
         arsiv = [];
       }
     }
-    final ham = p.getString(_teklifAnahtar);
+    final ham = p.getString('$_teklifAnahtar$_ek');
     if (ham != null) {
       try {
         final j = jsonDecode(ham) as Map<String, dynamic>;
@@ -71,10 +82,23 @@ class Uygulama extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Önceki hesabın verisi ekranda kalmasın.
+  void _sifirla() {
+    proje = projeTurleri.first;
+    musteriAdi = '';
+    musteriTelefon = '';
+    daireSayisi = 1;
+    kalemler = [];
+    ekler = const TeklifEkleri();
+    arsiv = [];
+    aktifNo = null;
+    cizimler.clear();
+  }
+
   Future<void> _kaydet() async {
     final p = await SharedPreferences.getInstance();
     await p.setString(
-      _teklifAnahtar,
+      '$_teklifAnahtar$_ek',
       jsonEncode({
         'proje': proje.id,
         'musteriAdi': musteriAdi,
@@ -144,8 +168,8 @@ class Uygulama extends ChangeNotifier {
     fiyatSurumu++;
     notifyListeners();
     final p = await SharedPreferences.getInstance();
-    await p.setString(_ayarAnahtar, a.encode());
-    await p.setInt(_surumAnahtar, fiyatSurumu);
+    await p.setString('$_ayarAnahtar$_ek', a.encode());
+    await p.setInt('$_surumAnahtar$_ek', fiyatSurumu);
   }
 
   /// Aktif teklifi güncel fiyatlarla değişmez bir kayıt olarak arşive ekler.
@@ -172,7 +196,7 @@ class Uygulama extends ChangeNotifier {
     notifyListeners();
     await _kaydet();
     final p = await SharedPreferences.getInstance();
-    await p.setString(_arsivAnahtar, jsonEncode([for (final k in arsiv) k.toJson()]));
+    await p.setString('$_arsivAnahtar$_ek', jsonEncode([for (final k in arsiv) k.toJson()]));
     return kayit;
   }
 

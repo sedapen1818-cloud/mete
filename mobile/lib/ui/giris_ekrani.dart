@@ -1,0 +1,241 @@
+import 'package:flutter/material.dart';
+
+import '../data/hesap_servisi.dart';
+import '../domain/abonelik.dart';
+import '../state/oturum.dart';
+import 'tema.dart';
+
+/// Giriş ve üyelik formu.
+class GirisEkrani extends StatefulWidget {
+  const GirisEkrani({super.key, required this.o});
+  final Oturum o;
+
+  @override
+  State<GirisEkrani> createState() => _GirisEkraniState();
+}
+
+class _GirisEkraniState extends State<GirisEkrani> {
+  final _form = GlobalKey<FormState>();
+  final _ad = TextEditingController();
+  final _eposta = TextEditingController();
+  final _sifre = TextEditingController();
+  bool _uye = false;
+  bool _gizli = true;
+  bool _bekle = false;
+  String? _hata;
+  String? _bilgi;
+
+  @override
+  void dispose() {
+    _ad.dispose();
+    _eposta.dispose();
+    _sifre.dispose();
+    super.dispose();
+  }
+
+  Future<void> _gonder() async {
+    if (_bekle || !_form.currentState!.validate()) return;
+    setState(() {
+      _bekle = true;
+      _hata = _bilgi = null;
+    });
+    String? hata, bilgi;
+    try {
+      final eposta = _eposta.text.trim();
+      if (!_uye) {
+        await widget.o.giris(eposta, _sifre.text);
+      } else if (!await widget.o.uyeOl(_ad.text.trim(), eposta, _sifre.text)) {
+        bilgi = 'Hesabınız açıldı. E-postanıza gelen bağlantıyla onaylayıp giriş yapın.';
+      }
+    } on HesapHatasi catch (e) {
+      hata = e.mesaj;
+    } on BaglantiHatasi {
+      hata = 'Sunucuya ulaşılamadı. İnternetinizi kontrol edin.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _bekle = false;
+      _hata = hata;
+      _bilgi = bilgi;
+      if (bilgi != null) _uye = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sayfa(
+        baslik: _uye ? 'Üye ol' : 'Giriş yap',
+        cocuklar: [
+          Form(
+            key: _form,
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_uye) ...[
+                    TextFormField(
+                      key: const Key('uye_ad'),
+                      controller: _ad,
+                      maxLength: 120,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Ad soyad ya da firma', counterText: ''),
+                      validator: (v) => (v ?? '').trim().isEmpty ? 'Adınızı yazın' : null,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextFormField(
+                    key: const Key('giris_eposta'),
+                    controller: _eposta,
+                    keyboardType: TextInputType.emailAddress,
+                    autocorrect: false,
+                    autofillHints: const [AutofillHints.email],
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: 'E-posta'),
+                    validator: (v) => RegExp(r'^\S+@\S+\.\S+$').hasMatch((v ?? '').trim()) ? null : 'E-posta adresinizi yazın',
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('giris_sifre'),
+                    controller: _sifre,
+                    obscureText: _gizli,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: [_uye ? AutofillHints.newPassword : AutofillHints.password],
+                    onFieldSubmitted: (_) => _gonder(),
+                    decoration: InputDecoration(
+                      labelText: 'Şifre',
+                      helperText: _uye ? 'En az 8 karakter' : null,
+                      suffixIcon: IconButton(
+                        tooltip: _gizli ? 'Şifreyi göster' : 'Şifreyi gizle',
+                        icon: Icon(_gizli ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () => setState(() => _gizli = !_gizli),
+                      ),
+                    ),
+                    validator: (v) => (v ?? '').isEmpty
+                        ? 'Şifrenizi yazın'
+                        : _uye && v!.length < 8
+                            ? 'En az 8 karakter olmalı'
+                            : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_hata != null) _Not(_hata!, renk: Theme.of(context).colorScheme.error),
+          if (_bilgi != null) _Not(_bilgi!, renk: mavi),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('giris_gonder'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _bekle ? null : _gonder,
+            child: Text(_bekle ? 'Bekleyin…' : _uye ? 'Üye ol' : 'Giriş yap'),
+          ),
+          TextButton(
+            key: const Key('giris_degistir'),
+            onPressed: _bekle
+                ? null
+                : () => setState(() {
+                      _uye = !_uye;
+                      _hata = _bilgi = null;
+                    }),
+            child: Text(_uye ? 'Hesabım var, giriş yap' : 'Hesabım yok, üye ol'),
+          ),
+        ],
+      );
+}
+
+/// Giriş yapılmış ama abonelik kapalı.
+class KilitEkrani extends StatefulWidget {
+  const KilitEkrani({super.key, required this.o});
+  final Oturum o;
+
+  @override
+  State<KilitEkrani> createState() => _KilitEkraniState();
+}
+
+class _KilitEkraniState extends State<KilitEkrani> {
+  bool _bekle = false;
+
+  Future<void> _dene() async {
+    setState(() => _bekle = true);
+    await widget.o.kontrol();
+    if (mounted) setState(() => _bekle = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.o.bilgi;
+    // Son bilinen durum açıksa kilidin sebebi sunucuya ulaşılamamasıdır.
+    final (baslik, metin) = b == null || b.acik
+        ? ('İnternet gerekli', 'Aboneliğiniz kontrol edilemedi. İnternete bağlanıp tekrar deneyin.')
+        : switch (b.durum) {
+            AbonelikDurumu.iptal => ('Aboneliğiniz iptal edildi', 'Uygulamayı kullanmak için aboneliğinizi yeniden başlatın.'),
+            AbonelikDurumu.iade => ('Ücretiniz iade edildi', 'İade sonrası aboneliğiniz kapandı. Kullanmak için yeniden abone olun.'),
+            AbonelikDurumu.bitti => ('Aboneliğinizin süresi doldu', 'Devam etmek için aboneliğinizi yenileyin.'),
+            _ => ('Aboneliğiniz henüz açılmadı', 'Hesabınız hazır. Aboneliğiniz açılınca uygulamayı kullanabilirsiniz.'),
+          };
+    return _Sayfa(
+      baslik: baslik,
+      cocuklar: [
+        Text(metin),
+        const SizedBox(height: 8),
+        const Text('Bu cihazdaki teklifleriniz ve fiyatlarınız silinmez.', style: TextStyle(color: soluk)),
+        const SizedBox(height: 8),
+        Text(widget.o.eposta, style: const TextStyle(color: soluk)),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const Key('kilit_dene'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _bekle ? null : _dene,
+          child: Text(_bekle ? 'Kontrol ediliyor…' : 'Tekrar kontrol et'),
+        ),
+        TextButton(key: const Key('kilit_cikis'), onPressed: widget.o.cikis, child: const Text('Çıkış yap')),
+      ],
+    );
+  }
+}
+
+class _Not extends StatelessWidget {
+  const _Not(this.metin, {required this.renk});
+  final String metin;
+  final Color renk;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Semantics(liveRegion: true, child: Text(metin, style: TextStyle(color: renk))),
+      );
+}
+
+class _Sayfa extends StatelessWidget {
+  const _Sayfa({required this.baslik, required this.cocuklar});
+  final String baslik;
+  final List<Widget> cocuklar;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text.rich(TextSpan(children: [
+                      TextSpan(text: 'Alu', style: TextStyle(fontWeight: FontWeight.w700)),
+                      TextSpan(text: 'Vizyon', style: TextStyle(fontWeight: FontWeight.w700, color: mavi)),
+                      TextSpan(text: ' Pro'),
+                    ])),
+                    const SizedBox(height: 24),
+                    Text(baslik, style: Theme.of(context).textTheme.headlineSmall),
+                    const SizedBox(height: 16),
+                    ...cocuklar,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}

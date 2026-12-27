@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../domain/hesap.dart';
 import '../domain/katalog.dart';
+import '../state/oturum.dart';
 import '../state/uygulama.dart';
+import 'aboneler_ekrani.dart';
 import 'arsiv_ekrani.dart';
 import 'panel_ekrani.dart';
 import 'teklif_ekrani.dart';
@@ -11,8 +13,9 @@ import 'urun_ekrani.dart';
 
 /// 1. adım: proje türü.
 class AnaEkran extends StatelessWidget {
-  const AnaEkran({super.key, required this.u});
+  const AnaEkran({super.key, required this.u, this.o});
   final Uygulama u;
+  final Oturum? o;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +40,23 @@ class AnaEkran extends StatelessWidget {
               icon: const Icon(Icons.admin_panel_settings_outlined),
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PanelEkrani(u: u))),
             ),
+            if (o case final o?)
+              PopupMenuButton<VoidCallback>(
+                key: const Key('hesap'),
+                tooltip: 'Hesabım',
+                icon: const Icon(Icons.account_circle_outlined),
+                onSelected: (f) => f(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(enabled: false, child: Text(o.eposta)),
+                  if (o.yonetici)
+                    PopupMenuItem(
+                      key: const Key('aboneler'),
+                      value: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AbonelerEkrani(o: o))),
+                      child: const Text('Aboneler'),
+                    ),
+                  PopupMenuItem(key: const Key('cikis'), value: o.cikis, child: const Text('Çıkış yap')),
+                ],
+              ),
           ],
         ),
         body: ListView(

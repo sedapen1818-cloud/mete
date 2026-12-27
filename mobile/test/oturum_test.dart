@@ -1,0 +1,281 @@
+import 'dart:convert';
+
+import 'package:aluvizyon/data/hesap_servisi.dart';
+import 'package:aluvizyon/domain/abonelik.dart';
+import 'package:aluvizyon/main.dart';
+import 'package:aluvizyon/state/oturum.dart';
+import 'package:aluvizyon/state/uygulama.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Supabase'in kullanılan uçlarını taklit eder.
+class SahteSunucu {
+  DateTime saat = DateTime.utc(2027, 1, 1, 12);
+  bool kapali = false;
+  bool onayGerekir = false;
+  String durum = 'aktif';
+  bool yonetici = false;
+  bool oturumSilindi = false;
+  int yenilemeSayisi = 0;
+  String gecerliErisim = 'e0';
+  String gecerliYenileme = 'y0';
+  String kullanici = 'k1';
+  final List<Map<String, dynamic>> islemler = [];
+  final List<Map<String, dynamic>> aboneler = [];
+
+  DateTime get bitis => DateTime.utc(2027, 6, 1);
+
+  String _jeton() {
+    yenilemeSayisi++;
+    gecerliErisim = 'e$yenilemeSayisi';
+    gecerliYenileme = 'y$yenilemeSayisi';
+    return jsonEncode({
+      'access_token': gecerliErisim,
+      'refresh_token': gecerliYenileme,
+      'expires_in': 3600,
+      'user': {'id': kullanici, 'email': '$kullanici@ornek.test'},
+    });
+  }
+
+  Future<(int, String)> gonder(String metot, Uri u, Map<String, String> h, String? govde) async {
+    await Future<void>.delayed(Duration.zero);
+    if (kapali) throw const BaglantiHatasi();
+    final g = govde == null ? const <String, dynamic>{} : jsonDecode(govde) as Map<String, dynamic>;
+    final yetkili = h['Authorization'] == 'Bearer $gecerliErisim' && !oturumSilindi;
+    switch (u.path) {
+      case '/auth/v1/token' when u.queryParameters['grant_type'] == 'password':
+        if (g['password'] != 'dogru-sifre') return (400, '{"error_code":"invalid_credentials"}');
+        return (200, _jeton());
+      case '/auth/v1/token':
+        if (oturumSilindi || g['refresh_token'] != gecerliYenileme) return (400, '{"error_code":"refresh_token_not_found"}');
+        return (200, _jeton());
+      case '/auth/v1/signup':
+        return onayGerekir ? (200, '{"id":"k1","email":"k1@ornek.test"}') : (200, _jeton());
+      case '/auth/v1/logout':
+        return (204, '');
+      case '/rest/v1/rpc/abonelik_durumum':
+        if (!yetkili) return (401, '{"code":"PGRST301"}');
+        return (200, jsonEncode([{'durum': durum, 'bitis': bitis.toIso8601String(), 'yonetici': yonetici}]));
+      case '/rest/v1/abonelikler':
+        return yetkili ? (200, jsonEncode(aboneler)) : (401, '{}');
+      case '/rest/v1/rpc/abonelik_islem':
+        if (!yetkili) return (401, '{}');
+        islemler.add(g);
+        aboneler.first['durum'] = g['p_islem'];
+        return (204, '');
+    }
+    return (404, '{}');
+  }
+
+  Oturum oturum() => Oturum(HesapServisi(adres: 'https://ornek.test/', anahtar: 'acik', gonder: gonder, saat: () => saat));
+}
+
+void main() {
+  late SahteSunucu s;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    s = SahteSunucu();
+  });
+
+  Future<Oturum> girisli() async {
+    final o = s.oturum();
+    await o.baslat();
+    await o.giris('k1@ornek.test', 'dogru-sifre');
+    return o;
+  }
+
+  group('Oturum', () {
+    test('kayıt yoksa giriş ister, yanlış şifre açmaz', () async {
+      final o = s.oturum();
+      await o.baslat();
+      expect(o.ekran, OturumEkrani.giris);
+      await expectLater(o.giris('k1@ornek.test', 'yanlis'), throwsA(isA<HesapHatasi>()));
+      expect(o.ekran, OturumEkrani.giris);
+    });
+
+    test('yalnız aktif abonelik açar', () async {
+      final o = await girisli();
+      expect(o.ekran, OturumEkrani.acik);
+      for (final d in ['iptal', 'iade', 'bitti', 'bekliyor', 'bilinmeyen']) {
+        s.durum = d;
+        await o.kontrol();
+        expect(o.ekran, OturumEkrani.kilitli, reason: d);
+      }
+      s.durum = 'aktif';
+      await o.kontrol();
+      expect(o.ekran, OturumEkrani.acik);
+    });
+
+    test('yöneticinin aboneliği aranmaz', () async {
+      s
+        ..durum = 'bekliyor'
+        ..yonetici = true;
+      expect((await girisli()).ekran, OturumEkrani.acik);
+    });
+
+    test('şifre cihaza yazılmaz', () async {
+      await girisli();
+      final p = await SharedPreferences.getInstance();
+      expect(p.getString('oturum_v1'), isNot(contains('dogru-sifre')));
+    });
+
+    test('internetsiz 3 gün çalışır, sonra kilitlenir', () async {
+      await girisli();
+      s.kapali = true;
+      s.saat = s.saat.add(const Duration(days: 2, hours: 23));
+      final o = s.oturum();
+      await o.baslat();
+      expect(o.ekran, OturumEkrani.acik);
+      s.saat = s.saat.add(const Duration(hours: 2));
+      await o.kontrol();
+      expect(o.ekran, OturumEkrani.kilitli);
+      s.kapali = false;
+      await o.kontrol();
+      expect(o.ekran, OturumEkrani.acik);
+    });
+
+    test('internetsiz: saat geri alınırsa ya da süre dolarsa kilitlenir', () async {
+      final o = await girisli();
+      s.kapali = true;
+      s.saat = s.saat.subtract(const Duration(days: 1));
+      await o.kontrol();
+      expect(o.ekran, OturumEkrani.kilitli);
+      final b = AbonelikBilgisi(durum: AbonelikDurumu.aktif, yonetici: false, kontrol: DateTime.utc(2027), bitis: DateTime.utc(2027, 1, 2));
+      expect(b.cevrimdisiAcik(DateTime.utc(2027, 1, 1, 12)), isTrue);
+      expect(b.cevrimdisiAcik(DateTime.utc(2027, 1, 2, 1)), isFalse);
+    });
+
+    test('iptal edilen, internet kesilince yeniden açılmaz', () async {
+      final o = await girisli();
+      s.durum = 'iptal';
+      await o.kontrol();
+      s.kapali = true;
+      await o.kontrol();
+      expect(o.ekran, OturumEkrani.kilitli);
+      expect(o.bilgi!.durum, AbonelikDurumu.iptal);
+    });
+
+    test('süresi dolan jeton eşzamanlı isteklerde bir kez yenilenir', () async {
+      final o = await girisli();
+      s.saat = s.saat.add(const Duration(hours: 2));
+      final once = s.yenilemeSayisi;
+      await Future.wait([o.kontrol(), o.kontrol(), o.aboneler()]);
+      expect(s.yenilemeSayisi, once + 1);
+      expect(o.ekran, OturumEkrani.acik);
+    });
+
+    test('sunucuda silinen oturum giriş ekranına döner', () async {
+      final o = await girisli();
+      s.oturumSilindi = true;
+      await o.kontrol();
+      expect(o.ekran, OturumEkrani.giris);
+      expect((await SharedPreferences.getInstance()).getString('oturum_v1'), isNull);
+    });
+
+    test('çıkıştan sonra gelen cevap oturumu açmaz', () async {
+      final o = await girisli();
+      final k = o.kontrol();
+      await o.cikis();
+      await k;
+      expect(o.ekran, OturumEkrani.giris);
+      expect((await SharedPreferences.getInstance()).getString('oturum_v1'), isNull);
+    });
+  });
+
+  test('aynı cihazda hesapların verisi ayrıdır, eski veri ilk hesabındır', () async {
+    final u = Uygulama();
+    await u.yukle();
+    u.musteri(ad: 'Eski müşteri');
+    await pumpEventQueue();
+    await u.yukle(hesap: 'k1');
+    expect(u.musteriAdi, 'Eski müşteri');
+    await u.yukle(hesap: 'k2');
+    expect(u.musteriAdi, '');
+    u.musteri(ad: 'İkinci');
+    await pumpEventQueue();
+    await u.yukle(hesap: 'k1');
+    expect(u.musteriAdi, 'Eski müşteri');
+    await u.yukle(hesap: 'k2');
+    expect(u.musteriAdi, 'İkinci');
+  });
+
+  group('Ekran', () {
+    Future<Oturum> ac(WidgetTester t) async {
+      t.view.physicalSize = const Size(1080, 2400);
+      t.view.devicePixelRatio = 2.5;
+      addTearDown(t.view.reset);
+      final o = s.oturum();
+      await t.pumpWidget(AluVizyonApp(uygulama: Uygulama(), oturum: o));
+      await t.pumpAndSettle();
+      return o;
+    }
+
+    Future<void> gir(WidgetTester t, {String sifre = 'dogru-sifre'}) async {
+      await t.enterText(find.byKey(const Key('giris_eposta')), 'k1@ornek.test');
+      await t.enterText(find.byKey(const Key('giris_sifre')), sifre);
+      await t.tap(find.byKey(const Key('giris_gonder')));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('giriş → kullanım → iade gelince açık sayfa kapanır', (t) async {
+      final o = await ac(t);
+      expect(find.byKey(const Key('proje_ev')), findsNothing);
+      await gir(t, sifre: 'yanlis-sifre');
+      expect(find.text('E-posta ya da şifre yanlış.'), findsOneWidget);
+      await gir(t);
+      await t.tap(find.byKey(const Key('proje_ev')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('urun_pencere')), findsOneWidget);
+      s.durum = 'iade';
+      await t.pump(const Duration(minutes: 15));
+      await t.pumpAndSettle();
+      expect(find.text('Ücretiniz iade edildi'), findsOneWidget);
+      expect(find.byKey(const Key('urun_pencere')), findsNothing);
+      s.durum = 'aktif';
+      await t.tap(find.byKey(const Key('kilit_dene')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('proje_ev')), findsOneWidget);
+      await t.tap(find.byKey(const Key('hesap')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('aboneler')), findsNothing);
+      await t.tap(find.byKey(const Key('cikis')));
+      await t.pumpAndSettle();
+      expect(o.ekran, OturumEkrani.giris);
+      expect(find.byKey(const Key('giris_gonder')), findsOneWidget);
+    });
+
+    testWidgets('üye ol: kısa şifre geçmez, yeni üye onay bekler', (t) async {
+      s.durum = 'bekliyor';
+      await ac(t);
+      await t.tap(find.byKey(const Key('giris_degistir')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('uye_ad')), 'Usta');
+      await gir(t, sifre: 'kisa');
+      expect(find.text('En az 8 karakter olmalı'), findsOneWidget);
+      await gir(t);
+      expect(find.text('Aboneliğiniz henüz açılmadı'), findsOneWidget);
+    });
+
+    testWidgets('yönetici aboneliği onay alarak iptal eder', (t) async {
+      s.yonetici = true;
+      s.aboneler.add({'kullanici_id': 'k2', 'eposta': 'usta@ornek.test', 'ad': 'Usta', 'durum': 'aktif', 'bitis': '2027-05-01T00:00:00Z'});
+      await ac(t);
+      await gir(t);
+      await t.tap(find.byKey(const Key('hesap')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('aboneler')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Aktif · bitiş 01.05.2027'), findsOneWidget);
+      await t.tap(find.byKey(const Key('abone_k2')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('islem_iptal')));
+      await t.pumpAndSettle();
+      expect(s.islemler, isEmpty);
+      await t.tap(find.byKey(const Key('abone_onay')));
+      await t.pumpAndSettle();
+      expect(s.islemler, [{'p_kullanici': 'k2', 'p_islem': 'iptal'}]);
+      expect(find.textContaining('İptal edildi'), findsOneWidget);
+    });
+  });
+}

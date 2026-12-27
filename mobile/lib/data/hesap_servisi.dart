@@ -1,0 +1,166 @@
+import 'dart:convert';
+
+import '../domain/abonelik.dart';
+
+/// Tek HTTP isteği: durum kodu ve gövde metni döner. Bağlantı kurulamazsa
+/// [BaglantiHatasi] atar. Testte sahtesi verilir.
+typedef Gonder = Future<(int, String)> Function(String metot, Uri adres, Map<String, String> baslik, String? govde);
+
+/// Sunucuya ulaşılamadı; oturum hâlâ geçerli olabilir.
+class BaglantiHatasi implements Exception {
+  const BaglantiHatasi();
+}
+
+/// Oturum artık geçersiz; yeniden giriş gerekir.
+class OturumBitti implements Exception {
+  const OturumBitti();
+}
+
+/// Kullanıcıya gösterilecek hata.
+class HesapHatasi implements Exception {
+  const HesapHatasi(this.mesaj);
+  final String mesaj;
+}
+
+class Jeton {
+  const Jeton({required this.erisim, required this.yenileme, required this.bitis, required this.kullaniciId, required this.eposta});
+  final String erisim;
+  final String yenileme;
+  final DateTime bitis;
+  final String kullaniciId;
+  final String eposta;
+
+  Map<String, dynamic> toJson() => {
+        'erisim': erisim,
+        'yenileme': yenileme,
+        'bitis': bitis.toUtc().toIso8601String(),
+        'kullaniciId': kullaniciId,
+        'eposta': eposta,
+      };
+
+  factory Jeton.fromJson(Map<String, dynamic> j) => Jeton(
+        erisim: j['erisim'] as String,
+        yenileme: j['yenileme'] as String,
+        bitis: DateTime.parse(j['bitis'] as String),
+        kullaniciId: j['kullaniciId'] as String,
+        eposta: j['eposta'] as String,
+      );
+}
+
+/// Supabase Auth ve abonelik uçları. Şifre yalnız istekle gider; saklanmaz ve
+/// günlüğe yazılmaz.
+class HesapServisi {
+  HesapServisi({required String adres, required this.anahtar, required this.gonder, DateTime Function()? saat})
+      : _adres = adres.endsWith('/') ? adres.substring(0, adres.length - 1) : adres,
+        saat = saat ?? DateTime.now;
+
+  final String _adres;
+
+  /// Herkese açık (publishable) anahtar. Gizli anahtar buraya yazılmaz.
+  final String anahtar;
+  final Gonder gonder;
+  final DateTime Function() saat;
+
+  Future<(int, Object?)> _iste(String metot, String yol, {Object? govde, String? erisim}) async {
+    final (kod, metin) = await gonder(
+      metot,
+      Uri.parse('$_adres$yol'),
+      {'apikey': anahtar, 'Content-Type': 'application/json', if (erisim != null) 'Authorization': 'Bearer $erisim'},
+      govde == null ? null : jsonEncode(govde),
+    );
+    // Yoğunluk ve sunucu arızası kullanıcının oturumunu kapatmamalı.
+    if (kod >= 500 || kod == 408) throw const BaglantiHatasi();
+    try {
+      return (kod, metin.isEmpty ? null : jsonDecode(metin));
+    } on FormatException {
+      throw const BaglantiHatasi();
+    }
+  }
+
+  Jeton? _jeton(Object? j) {
+    if (j case {
+      'access_token': final String erisim,
+      'refresh_token': final String yenileme,
+      'expires_in': final num sure,
+      'user': {'id': final String id},
+    }) {
+      final eposta = (j['user'] as Map)['email'];
+      return Jeton(
+        erisim: erisim,
+        yenileme: yenileme,
+        bitis: saat().add(Duration(seconds: sure.toInt())),
+        kullaniciId: id,
+        eposta: eposta is String ? eposta : '',
+      );
+    }
+    return null;
+  }
+
+  static HesapHatasi _hata(int kod, Object? j) {
+    final ad = j is Map ? (j['error_code'] ?? j['code']) : null;
+    if (kod == 429) return const HesapHatasi('Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.');
+    return HesapHatasi(switch (ad) {
+      'invalid_credentials' => 'E-posta ya da şifre yanlış.',
+      'email_not_confirmed' => 'E-postanıza gelen bağlantıyla hesabınızı onaylayın.',
+      'user_already_exists' || 'email_exists' => 'Bu e-postayla bir hesap var. Giriş yapın.',
+      'weak_password' => 'Şifre çok kolay. Daha uzun bir şifre seçin.',
+      'email_address_invalid' || 'validation_failed' => 'E-posta adresini kontrol edin.',
+      'signup_disabled' => 'Yeni üyelik şu an kapalı.',
+      _ => 'İşlem yapılamadı. Tekrar deneyin.',
+    });
+  }
+
+  Future<Jeton> giris(String eposta, String sifre) async {
+    final (kod, j) = await _iste('POST', '/auth/v1/token?grant_type=password', govde: {'email': eposta, 'password': sifre});
+    return (kod == 200 ? _jeton(j) : null) ?? (throw _hata(kod, j));
+  }
+
+  /// Sunucu e-posta onayı istiyorsa `null` döner.
+  Future<Jeton?> uyeOl(String ad, String eposta, String sifre) async {
+    final (kod, j) = await _iste('POST', '/auth/v1/signup', govde: {
+      'email': eposta,
+      'password': sifre,
+      'data': {'ad': ad},
+    });
+    if (kod != 200) throw _hata(kod, j);
+    return _jeton(j);
+  }
+
+  Future<Jeton> yenile(String yenileme) async {
+    final (kod, j) = await _iste('POST', '/auth/v1/token?grant_type=refresh_token', govde: {'refresh_token': yenileme});
+    if (kod == 429) throw const BaglantiHatasi();
+    return (kod == 200 ? _jeton(j) : null) ?? (throw const OturumBitti());
+  }
+
+  Future<void> cikis(String erisim) => _iste('POST', '/auth/v1/logout?scope=local', erisim: erisim);
+
+  Future<AbonelikBilgisi> durum(String erisim) async {
+    final (kod, j) = await _iste('POST', '/rest/v1/rpc/abonelik_durumum', govde: const {}, erisim: erisim);
+    if (kod == 401) throw const OturumBitti();
+    if (kod != 200 || j is! List) throw const BaglantiHatasi();
+    if (j.isEmpty) throw const OturumBitti(); // hesap silinmiş
+    return AbonelikBilgisi.fromJson((j.first as Map).cast(), kontrol: saat());
+  }
+
+  Future<List<Abone>> aboneler(String erisim) async {
+    final (kod, j) = await _iste(
+      'GET',
+      '/rest/v1/abonelikler?select=kullanici_id,eposta,ad,durum,bitis&order=created_at.desc',
+      erisim: erisim,
+    );
+    if (kod == 401) throw const OturumBitti();
+    if (kod != 200 || j is! List) throw _hata(kod, j);
+    return [for (final e in j) Abone.fromJson((e as Map).cast(), saat())];
+  }
+
+  Future<void> islem(String erisim, String aboneId, AboneIslemi i) async {
+    final (kod, j) = await _iste(
+      'POST',
+      '/rest/v1/rpc/abonelik_islem',
+      govde: {'p_kullanici': aboneId, 'p_islem': i.name},
+      erisim: erisim,
+    );
+    if (kod == 401) throw const OturumBitti();
+    if (kod >= 300) throw _hata(kod, j);
+  }
+}
