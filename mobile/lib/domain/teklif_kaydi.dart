@@ -118,7 +118,8 @@ class TeklifKaydi {
       projeAd: projeAd,
       kuralSurumu: hesapKuralSurumu,
       fiyatSurumu: fiyatSurumu,
-      ayarlarJson: ayarlar.encode(),
+      // Yalnız kullanılan seriler saklanır; kayıt gereksiz büyümez.
+      ayarlarJson: ayarlar.kopya(seriler: [for (final x in ayarlar.seriler) if (kalemler.any((k) => k.seriId == x.id)) x]).encode(),
       kalemlerJson: kj,
       ekler: ekler,
       satirlar: [

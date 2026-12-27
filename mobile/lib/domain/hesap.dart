@@ -19,6 +19,8 @@ class Kalem {
     required this.secimler,
     this.ralKodu = '',
     this.ozelFiyatKurus,
+    this.seriId,
+    this.seriAd,
     this.arkaDuvarMm,
     this.arkaUcgenMm,
     this.dikeyKayit = 0,
@@ -58,6 +60,11 @@ class Kalem {
   /// Özel fiyatlı seçimlerde (ör. demir kepenk) ustanın girdiği
   /// adet başı malzeme fiyatı.
   final int? ozelFiyatKurus;
+
+  /// Yöneticinin eklediği profil serisi; fiyatı ve ağırlığı ayarlardan bulunur.
+  /// Ad, teklif metninde görünmesi için saklanır.
+  final String? seriId;
+  final String? seriAd;
 
   /// Kış bahçesi (KNN112): arka duvar yüksekliği ve arka üçgen (boşsa Excel varsayılanı).
   final int? arkaDuvarMm;
@@ -212,13 +219,11 @@ class Kalem {
 
   String get ozet => [
         for (final g in urun.gruplar)
-          if (g.ad == 'Kanat' && kanatTipleri.isNotEmpty) {for (final i in kanatlar) kanatAdi(i)}.join(' + ') else secim(g).ad,
+          if (seriAd != null && g.ad == 'Marka') 'Yok' else if (seriAd != null && g.ad == 'Seri') seriAd! else if (g.ad == 'Kanat' && kanatTipleri.isNotEmpty) {for (final i in kanatlar) kanatAdi(i)}.join(' + ') else secim(g).ad,
       ].where((s) => s != 'Yok').map((s) => s == 'RAL (özel kod)' ? ralEtiketi : s).join(' · ');
 
   /// Doğramada malzeme alüminyum mu (Sistem / Tip seçiminden)?
-  bool get aluminyumMu => urun.gruplar
-      .where((g) => g.ad == 'Sistem' || g.ad == 'Tip')
-      .any((g) => secim(g).ad.startsWith('Alüminyum'));
+  bool get aluminyumMu => aluminyumSecili(urun, secimler);
 
   String get ralEtiketi => ralKodu.trim().isEmpty ? 'RAL' : 'RAL ${ralKodu.trim()}';
 
@@ -232,6 +237,8 @@ class Kalem {
         'secimler': secimler,
         'ralKodu': ralKodu,
         'ozelFiyatKurus': ?ozelFiyatKurus,
+        'seriId': ?seriId,
+        'seriAd': ?seriAd,
         'arkaDuvarMm': ?arkaDuvarMm,
         'arkaUcgenMm': ?arkaUcgenMm,
         'dikeyKayit': dikeyKayit,
@@ -272,6 +279,8 @@ class Kalem {
       secimler: (j['secimler'] as Map).map((k, v) => MapEntry(k as String, v as int)),
       ralKodu: j['ralKodu'] is String ? j['ralKodu'] as String : '',
       ozelFiyatKurus: j['ozelFiyatKurus'] is int ? j['ozelFiyatKurus'] as int : null,
+      seriId: j['seriId'] is String ? j['seriId'] as String : null,
+      seriAd: j['seriAd'] is String ? j['seriAd'] as String : null,
       arkaDuvarMm: j['arkaDuvarMm'] is int ? j['arkaDuvarMm'] as int : null,
       arkaUcgenMm: j['arkaUcgenMm'] is int ? j['arkaUcgenMm'] as int : null,
       dikeyKayit: j['dikeyKayit'] is int ? j['dikeyKayit'] as int : 0,
@@ -300,6 +309,11 @@ class Kalem {
     );
   }
 }
+
+/// Seçimlere göre doğramanın malzemesi alüminyum mu?
+bool aluminyumSecili(Urun urun, Map<String, int> secimler) => urun.gruplar
+    .where((g) => g.ad == 'Sistem' || g.ad == 'Tip')
+    .any((g) => g.secenekler[(secimler[g.ad] ?? 0).clamp(0, g.secenekler.length - 1)].ad.startsWith('Alüminyum'));
 
 final Map<String, Urun> tumUrunler = {
   for (final p in projeTurleri)
@@ -462,9 +476,11 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
   var katsayi = 1.0;
   var camK = 1.0;
   var ek = 0;
+  // Yöneticinin serisi kendi fiyatını taşır: hazır 'Seri' katsayısı ayrıca uygulanmaz.
+  final seri = k.urun.olcuTipi == OlcuTipi.dograma ? a.seriBul(k.seriId, aluminyum: k.aluminyumMu) : null;
   for (final g in k.urun.gruplar) {
     final s = k.secim(g);
-    katsayi *= a.katsayilar['${k.urun.id}|${g.ad}|${s.ad}'] ?? s.katsayi;
+    if (seri == null || g.ad != 'Seri') katsayi *= a.katsayilar['${k.urun.id}|${g.ad}|${s.ad}'] ?? s.katsayi;
     camK *= s.camKatsayi;
     ek += s.ekKurus * k.adet;
   }
@@ -492,15 +508,18 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
     mk = miktar(k, Birim.mtul);
     final cm2 = miktar(k, Birim.m2);
     final alu = k.aluminyumMu;
-    final profil = alu ? _r(mk * a.aluKgM * a.aluKg * katsayi) : _r(mk * a.pvcMtul * katsayi);
+    final aluKg = seri?.kurus ?? a.aluKg, pvcMtul = seri?.kurus ?? a.pvcMtul;
+    final kgM = seri != null && seri.gramM > 0 ? seri.gramM / 1000 : a.aluKgM;
+    final seriNot = seri == null ? '' : ' (${seri.ad})';
+    final profil = alu ? _r(mk * kgM * aluKg * katsayi) : _r(mk * pvcMtul * katsayi);
     // Cam: m² × temel fiyat × cam tipi katsayısı + cam firesi.
     final camNet = cm2 * a.camM2 * camK;
     malzeme = profil + _r(camNet * (1 + a.camFirePct / 100));
     mkStr = '${mk.toStringAsFixed(2)} mtül profil + ${cm2.toStringAsFixed(2)} m² cam';
     final camAd = k.urun.gruplar.where((g) => g.ad == 'Cam').map((g) => k.secim(g).ad).firstOrNull ?? 'cam';
     neden = alu
-        ? '${mk.toStringAsFixed(2)} m × ${a.aluKgM} kg/m × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² $camAd (cam firesi %${_p(a.camFirePct)})'
-        : '${mk.toStringAsFixed(2)} mtül × ${paraYaz(a.pvcMtul, pb)} PVC, ${cm2.toStringAsFixed(2)} m² $camAd (cam firesi %${_p(a.camFirePct)})';
+        ? '${mk.toStringAsFixed(2)} m × $kgM kg/m × ${paraYaz(aluKg, pb)}/kg alüminyum$seriNot, ${cm2.toStringAsFixed(2)} m² $camAd (cam firesi %${_p(a.camFirePct)})'
+        : '${mk.toStringAsFixed(2)} mtül × ${paraYaz(pvcMtul, pb)} PVC$seriNot, ${cm2.toStringAsFixed(2)} m² $camAd (cam firesi %${_p(a.camFirePct)})';
   } else if (k.ozelFiyatli) {
     mk = k.adet.toDouble();
     malzeme = (k.ozelFiyatKurus ?? 0) * k.adet;

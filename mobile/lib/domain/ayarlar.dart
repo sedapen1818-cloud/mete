@@ -39,6 +39,56 @@ class UrunFiyati {
   Map<String, Object> toJson() => {'birim': birim.name, 'kurus': kurus};
 }
 
+/// Yöneticinin eklediği profil serisi. PVC ve alüminyum aynı yapıdadır; fark
+/// yalnız birimdir: PVC metretül, alüminyum kilo fiyatıyla hesaplanır.
+class ProfilSeri {
+  const ProfilSeri({required this.id, required this.ad, required this.aluminyum, required this.kurus, this.gramM = 0, this.aktif = true});
+  final String id;
+  final String ad;
+  final bool aluminyum;
+
+  /// PVC: metretül fiyatı, alüminyum: kilo fiyatı (kuruş, KDV hariç).
+  final int kurus;
+
+  /// Alüminyum profil ağırlığı (gram/metre). 0 ise paneldeki ortalama kullanılır.
+  final int gramM;
+
+  /// Silinen seri pasif olur: yeni pozda çıkmaz, açık teklifteki fiyatı bozulmaz.
+  final bool aktif;
+
+  String get birim => aluminyum ? 'kg' : 'mtül';
+  String get tur => aluminyum ? 'Alüminyum seri' : 'PVC seri';
+
+  ProfilSeri kopya({String? ad, int? kurus, int? gramM, bool? aktif}) => ProfilSeri(
+        id: id,
+        ad: ad ?? this.ad,
+        aluminyum: aluminyum,
+        kurus: kurus ?? this.kurus,
+        gramM: gramM ?? this.gramM,
+        aktif: aktif ?? this.aktif,
+      );
+
+  Map<String, Object> toJson() => {'id': id, 'ad': ad, 'alu': aluminyum, 'kurus': kurus, 'gramM': gramM, 'aktif': aktif};
+
+  static ProfilSeri? fromJson(Object? j) => switch (j) {
+        {'id': final String id, 'ad': final String ad, 'alu': final bool alu, 'kurus': final int kurus} when kurus > 0 => ProfilSeri(
+            id: id,
+            ad: ad,
+            aluminyum: alu,
+            kurus: kurus,
+            gramM: switch (j['gramM']) { final int g when g > 0 && g < 20000 => g, _ => 0 },
+            aktif: j['aktif'] != false,
+          ),
+        _ => null,
+      };
+}
+
+/// Seri adlarını karşılaştırmak için: büyük/küçük harf, Türkçe harf ve boşluk farkı sayılmaz.
+String adAnahtari(String s) {
+  const harf = {'ı': 'i', 'İ': 'i', 'I': 'i', 'ş': 's', 'Ş': 's', 'ğ': 'g', 'Ğ': 'g', 'ü': 'u', 'Ü': 'u', 'ö': 'o', 'Ö': 'o', 'ç': 'c', 'Ç': 'c', '²': '2'};
+  return s.split('').map((c) => harf[c] ?? c).join().toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
 /// Varsayılan birim fiyatlar: ÖRNEK DEĞERLER, usta panelden değiştirir.
 final Map<String, UrunFiyati> varsayilanUrunFiyatlari = {
   'pencere': const UrunFiyati(Birim.m2, 350000),
@@ -90,6 +140,7 @@ class FiyatAyarlari {
     this.kdvPct = 20,
     this.teklifGecerlilikGun = 15,
     this.katsayilar = const {},
+    this.seriler = const [],
     Map<String, int>? sabitler,
   })  : urunFiyatlari = {...varsayilanUrunFiyatlari, ...?urunFiyatlari},
         sabitler = {...varsayilanSabitler, ...?sabitler};
@@ -97,6 +148,36 @@ class FiyatAyarlari {
   /// Seçenek katsayısı değişiklikleri: 'ürünId|grup|seçenek' → katsayı.
   final Map<String, double> katsayilar;
   final Map<String, int> sabitler;
+
+  /// Yöneticinin eklediği PVC ve alüminyum serileri.
+  final List<ProfilSeri> seriler;
+
+  /// Yeni pozda seçilebilen seriler.
+  List<ProfilSeri> aktifSeriler({required bool aluminyum}) => [for (final s in seriler) if (s.aktif && s.aluminyum == aluminyum) s];
+
+  /// Seçili seri; malzeme uymuyorsa null (genel fiyat geçerli olur).
+  ProfilSeri? seriBul(String? id, {required bool aluminyum}) =>
+      id == null ? null : seriler.where((s) => s.id == id && s.aluminyum == aluminyum).firstOrNull;
+
+  /// Aynı malzemede aynı adlı seri (pasifler dahil).
+  ProfilSeri? seriAdla(String ad, {required bool aluminyum}) {
+    final k = adAnahtari(ad);
+    return seriler.where((s) => s.aluminyum == aluminyum && adAnahtari(s.ad) == k).firstOrNull;
+  }
+
+  /// Seriyi ekler. Aynı adlı seri varsa (silinmiş olsa bile) onu günceller.
+  FiyatAyarlari seriYaz({required String ad, required bool aluminyum, required int kurus, int? gramM}) {
+    final var_ = seriAdla(ad, aluminyum: aluminyum);
+    if (var_ != null) {
+      return kopya(seriler: [for (final s in seriler) s.id == var_.id ? s.kopya(ad: ad.trim(), kurus: kurus, gramM: gramM, aktif: true) : s]);
+    }
+    final taban = '${aluminyum ? 'alu' : 'pvc'}|${adAnahtari(ad)}';
+    var id = taban;
+    for (var i = 2; seriler.any((s) => s.id == id); i++) {
+      id = '$taban|$i';
+    }
+    return kopya(seriler: [...seriler, ProfilSeri(id: id, ad: ad.trim(), aluminyum: aluminyum, kurus: kurus, gramM: gramM ?? 0)]);
+  }
   int sabit(String k) => sabitler[k] ?? varsayilanSabitler[k] ?? 0;
 
   final String firmaAdi;
@@ -149,6 +230,7 @@ class FiyatAyarlari {
     int? teklifGecerlilikGun,
     Map<String, double>? katsayilar,
     Map<String, int>? sabitler,
+    List<ProfilSeri>? seriler,
   }) =>
       FiyatAyarlari(
         firmaAdi: firmaAdi ?? this.firmaAdi,
@@ -171,6 +253,7 @@ class FiyatAyarlari {
         teklifGecerlilikGun: teklifGecerlilikGun ?? this.teklifGecerlilikGun,
         katsayilar: katsayilar ?? this.katsayilar,
         sabitler: sabitler ?? this.sabitler,
+        seriler: seriler ?? this.seriler,
       );
 
   Map<String, Object> toJson() => {
@@ -194,6 +277,7 @@ class FiyatAyarlari {
         'teklifGecerlilikGun': teklifGecerlilikGun,
         'katsayilar': katsayilar,
         'sabitler': sabitler,
+        'seriler': [for (final s in seriler) s.toJson()],
       };
 
   /// Bozuk/eksik veride varsayılana döner; negatif değerleri kabul etmez.
@@ -245,6 +329,7 @@ class FiyatAyarlari {
           for (final e in (j['sabitler'] as Map).entries)
             if (e.key is String && varsayilanSabitler.containsKey(e.key)) e.key as String: i(e.value, varsayilanSabitler[e.key]!),
       },
+      seriler: [if (j['seriler'] case final List l) for (final e in l) ?ProfilSeri.fromJson(e)],
     );
   }
 

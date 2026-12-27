@@ -9,12 +9,14 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../domain/ayarlar.dart';
 import '../domain/el_cizimi.dart' show camDagit, cizimGrubu;
 import '../domain/hesap.dart';
 import '../domain/izgara.dart';
 import '../domain/katalog.dart';
 import '../domain/ral.dart';
 import '../state/uygulama.dart';
+import 'seri_secici.dart';
 import 'tema.dart';
 
 const _renkHex = {
@@ -112,6 +114,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late Map<int, String> _kanatTipleri = {...?widget.mevcut?.kanatTipleri};
   late List<Eksik> _eksikDikey = [...?widget.mevcut?.eksikDikey];
   late List<Eksik> _eksikYatay = [...?widget.mevcut?.eksikYatay];
+  late String? _seriId = widget.mevcut?.seriId;
   late final _kx = TextEditingController(text: widget.mevcut?.dikeyOlculer.join(', ') ?? '');
   late final _ky = TextEditingController(text: widget.mevcut?.yatayOlculer.join(', ') ?? '');
   late final _aci = TextEditingController(text: '${widget.mevcut?.aciDerece ?? 90}');
@@ -251,6 +254,26 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
   Urun get urun => widget.urun;
 
+  bool get _aluminyum => aluminyumSecili(urun, _sec);
+
+  /// Seçili yönetici serisi; malzeme değişince kendiliğinden devre dışı kalır.
+  ProfilSeri? get _seri => urun.olcuTipi == OlcuTipi.dograma ? widget.u.ayarlar.seriBul(_seriId, aluminyum: _aluminyum) : null;
+
+  Future<void> _seriSec(SecenekGrubu g) async {
+    final s = await seriSec(
+      context,
+      seriler: urun.olcuTipi == OlcuTipi.dograma ? widget.u.ayarlar.aktifSeriler(aluminyum: _aluminyum) : const [],
+      grup: g,
+      seciliSeri: _seri?.id,
+      seciliHazir: _sec[g.ad] ?? 0,
+    );
+    if (s == null || !mounted) return;
+    setState(() {
+      _seriId = s.seri?.id;
+      if (s.hazir != null) _sec[g.ad] = s.hazir!;
+    });
+  }
+
   Kalem _kalem() => Kalem(
         id: widget.mevcut?.id ?? _yeniId,
         urun: urun,
@@ -260,6 +283,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
         adet: int.tryParse(_adet.text) ?? 0,
         secimler: _sec,
         ralKodu: _ral.text,
+        seriId: _seri?.id,
+        seriAd: _seri?.ad,
         arkaDuvarMm: int.tryParse(_duvar.text),
         dikeyKayit: _dikey,
         yatayKayit: _yatay,
@@ -640,6 +665,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
               degisti: () => setState(() {}),
             ),
           for (final g in urun.gruplar.where((g) => g.ad != 'Marka' && !_simgeli.containsKey(g.ad) && !_sekmeli.contains(g.ad) && (!g.ad.endsWith(' cephe') || urun.id != 'kis_bahcesi' || k.kisAcikCepheler.contains(g.ad)))) ...[
+            if (g.ad == 'Seri')
+              SeriKutusu(ad: _seri?.ad ?? k.secim(g).ad, dokun: () => _seriSec(g))
+            else ...[
             Text(g.ad, style: const TextStyle(color: soluk, fontSize: 12)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
@@ -650,6 +678,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   onSelected: (_) => setState(() => _sec[g.ad] = i),
                 ),
             ]),
+            ],
             const SizedBox(height: 12),
           ],
           if (_kalem().knnMi) ...[

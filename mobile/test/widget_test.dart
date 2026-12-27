@@ -45,7 +45,9 @@ void main() {
     final u = Uygulama();
     await u.yukle();
     await tester.pumpWidget(AluVizyonApp(uygulama: u));
-    await tester.tap(find.byTooltip('Fiyat paneli'));
+    await tester.tap(find.byTooltip('Yönetici paneli'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fiyatlar'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('pvc_mtul')), '275');
     await tester.enterText(find.byKey(const Key('alu_kg')), '320');
