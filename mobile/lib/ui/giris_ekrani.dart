@@ -5,6 +5,11 @@ import '../domain/abonelik.dart';
 import '../state/oturum.dart';
 import 'tema.dart';
 
+String? _epostaHatasi(String? v) =>
+    RegExp(r'^\S+@\S+\.\S+$').hasMatch((v ?? '').trim()) ? null : 'E-posta adresinizi yazın';
+
+String? _yeniSifreHatasi(String? v) => (v ?? '').length < 8 ? 'En az 8 karakter olmalı' : null;
+
 /// Giriş ve üyelik formu.
 class GirisEkrani extends StatefulWidget {
   const GirisEkrani({super.key, required this.o});
@@ -90,7 +95,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
                     autofillHints: const [AutofillHints.email],
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(labelText: 'E-posta'),
-                    validator: (v) => RegExp(r'^\S+@\S+\.\S+$').hasMatch((v ?? '').trim()) ? null : 'E-posta adresinizi yazın',
+                    validator: _epostaHatasi,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -110,11 +115,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
                         onPressed: () => setState(() => _gizli = !_gizli),
                       ),
                     ),
-                    validator: (v) => (v ?? '').isEmpty
-                        ? 'Şifrenizi yazın'
-                        : _uye && v!.length < 8
-                            ? 'En az 8 karakter olmalı'
-                            : null,
+                    validator: (v) => _uye ? _yeniSifreHatasi(v) : ((v ?? '').isEmpty ? 'Şifrenizi yazın' : null),
                   ),
                 ],
               ),
@@ -139,6 +140,138 @@ class _GirisEkraniState extends State<GirisEkrani> {
                     }),
             child: Text(_uye ? 'Hesabım var, giriş yap' : 'Hesabım yok, üye ol'),
           ),
+          if (!_uye)
+            TextButton(
+              key: const Key('sifre_unuttum'),
+              onPressed: _bekle
+                  ? null
+                  : () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => SifreEkrani(o: widget.o, eposta: _eposta.text.trim()))),
+              child: const Text('Şifremi unuttum'),
+            ),
+        ],
+      );
+}
+
+/// Şifremi unuttum: e-postaya gelen kodla yeni şifre belirlenir.
+class SifreEkrani extends StatefulWidget {
+  const SifreEkrani({super.key, required this.o, this.eposta = ''});
+  final Oturum o;
+  final String eposta;
+
+  @override
+  State<SifreEkrani> createState() => _SifreEkraniState();
+}
+
+class _SifreEkraniState extends State<SifreEkrani> {
+  final _form = GlobalKey<FormState>();
+  late final _eposta = TextEditingController(text: widget.eposta);
+  final _kod = TextEditingController();
+  final _sifre = TextEditingController();
+  bool _kodIstendi = false;
+  bool _bekle = false;
+  String? _hata;
+
+  @override
+  void dispose() {
+    _eposta.dispose();
+    _kod.dispose();
+    _sifre.dispose();
+    super.dispose();
+  }
+
+  Future<void> _gonder() async {
+    if (_bekle || !_form.currentState!.validate()) return;
+    setState(() {
+      _bekle = true;
+      _hata = null;
+    });
+    final eposta = _eposta.text.trim();
+    String? hata;
+    try {
+      if (_kodIstendi) {
+        await widget.o.sifreYenile(eposta, _kod.text.trim(), _sifre.text);
+        if (mounted) Navigator.pop(context);
+        return;
+      }
+      await widget.o.kodGonder(eposta);
+    } on HesapHatasi catch (e) {
+      hata = e.mesaj;
+    } on BaglantiHatasi {
+      hata = 'Sunucuya ulaşılamadı. İnternetinizi kontrol edin.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _bekle = false;
+      _hata = hata;
+      if (hata == null) _kodIstendi = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sayfa(
+        baslik: 'Şifremi unuttum',
+        cocuklar: [
+          Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const Key('sifre_eposta'),
+                  controller: _eposta,
+                  enabled: !_kodIstendi,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: const InputDecoration(labelText: 'E-posta'),
+                  validator: _epostaHatasi,
+                ),
+                if (_kodIstendi) ...[
+                  const SizedBox(height: 12),
+                  const Text('Bu e-postayla bir hesap varsa kod gönderdik. Gelmediyse gereksiz klasörüne bakın.'),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('sifre_kod'),
+                    controller: _kod,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    decoration: const InputDecoration(labelText: 'E-postadaki kod'),
+                    validator: (v) => (v ?? '').trim().isEmpty ? 'Kodu yazın' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('sifre_yeni'),
+                    controller: _sifre,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: const InputDecoration(labelText: 'Yeni şifre', helperText: 'En az 8 karakter'),
+                    validator: _yeniSifreHatasi,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (_hata != null) _Not(_hata!, renk: Theme.of(context).colorScheme.error),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('sifre_gonder'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _bekle ? null : _gonder,
+            child: Text(_bekle ? 'Bekleyin…' : _kodIstendi ? 'Şifreyi değiştir' : 'Kod gönder'),
+          ),
+          if (_kodIstendi)
+            TextButton(
+              key: const Key('sifre_yeniden'),
+              onPressed: _bekle ? null : () => setState(() {
+                _kodIstendi = false;
+                _hata = null;
+                _kod.clear();
+              }),
+              child: const Text('Yeni kod iste'),
+            ),
+          TextButton(onPressed: _bekle ? null : () => Navigator.pop(context), child: const Text('Girişe dön')),
         ],
       );
 }

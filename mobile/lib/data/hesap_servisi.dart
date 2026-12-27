@@ -105,6 +105,8 @@ class HesapServisi {
       'user_already_exists' || 'email_exists' => 'Bu e-postayla bir hesap var. Giriş yapın.',
       'weak_password' => 'Şifre çok kolay. Daha uzun bir şifre seçin.',
       'email_address_invalid' || 'validation_failed' => 'E-posta adresini kontrol edin.',
+      'otp_expired' => 'Kod yanlış ya da süresi dolmuş. Yeni kod isteyin.',
+      'same_password' => 'Yeni şifre eskisinden farklı olmalı.',
       'signup_disabled' => 'Yeni üyelik şu an kapalı.',
       _ => 'İşlem yapılamadı. Tekrar deneyin.',
     });
@@ -124,6 +126,30 @@ class HesapServisi {
     });
     if (kod != 200) throw _hata(kod, j);
     return _jeton(j);
+  }
+
+  /// Şifre yenileme kodunu e-postayla ister. Hesap olmasa da sunucu aynı cevabı
+  /// verir; böylece kimin üye olduğu anlaşılmaz.
+  Future<void> kodGonder(String eposta) async {
+    final (kod, j) = await _iste('POST', '/auth/v1/recover', govde: {'email': eposta});
+    if (kod != 200) throw _hata(kod, j);
+  }
+
+  /// E-postadaki kodu tek kullanımlık olarak oturuma çevirir.
+  Future<Jeton> kodDogrula(String eposta, String kodMetni) async {
+    final (kod, j) = await _iste('POST', '/auth/v1/verify', govde: {'type': 'recovery', 'email': eposta, 'token': kodMetni});
+    return (kod == 200 ? _jeton(j) : null) ?? (throw _hata(kod, j));
+  }
+
+  /// Şifreyi değiştirir ve öteki cihazlardaki oturumları kapatır.
+  Future<void> sifreDegistir(String erisim, String yeni) async {
+    final (kod, j) = await _iste('PUT', '/auth/v1/user', govde: {'password': yeni}, erisim: erisim);
+    if (kod != 200) throw _hata(kod, j);
+    try {
+      await _iste('POST', '/auth/v1/logout?scope=others', erisim: erisim);
+    } on BaglantiHatasi {
+      // Şifre değişti; kullanıcıyı hata ile durdurma.
+    }
   }
 
   Future<Jeton> yenile(String yenileme) async {

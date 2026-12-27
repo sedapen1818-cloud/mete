@@ -83,6 +83,21 @@ class Oturum extends ChangeNotifier {
     return true;
   }
 
+  Future<void> kodGonder(String eposta) => servis.kodGonder(eposta);
+
+  /// Kod tek kullanımlık olduğundan, şifre reddedilirse aynı kodla yeniden
+  /// denenebilsin diye doğrulanan oturum bellekte tutulur.
+  (String, String, Jeton)? _dogrulanan;
+
+  Future<void> sifreYenile(String eposta, String kod, String yeni) async {
+    final d = _dogrulanan;
+    final j = d != null && d.$1 == eposta && d.$2 == kod ? d.$3 : await servis.kodDogrula(eposta, kod);
+    _dogrulanan = (eposta, kod, j);
+    await servis.sifreDegistir(j.erisim, yeni);
+    _dogrulanan = null;
+    await _ac(j);
+  }
+
   Future<void> cikis() async {
     final e = _jeton?.erisim;
     await _kapat();

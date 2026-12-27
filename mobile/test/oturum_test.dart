@@ -21,6 +21,8 @@ class SahteSunucu {
   String gecerliErisim = 'e0';
   String gecerliYenileme = 'y0';
   String kullanici = 'k1';
+  String sifre = 'dogru-sifre';
+  bool kodKullanildi = false;
   final List<Map<String, dynamic>> islemler = [];
   final List<Map<String, dynamic>> aboneler = [];
 
@@ -45,13 +47,24 @@ class SahteSunucu {
     final yetkili = h['Authorization'] == 'Bearer $gecerliErisim' && !oturumSilindi;
     switch (u.path) {
       case '/auth/v1/token' when u.queryParameters['grant_type'] == 'password':
-        if (g['password'] != 'dogru-sifre') return (400, '{"error_code":"invalid_credentials"}');
+        if (g['password'] != sifre) return (400, '{"error_code":"invalid_credentials"}');
         return (200, _jeton());
       case '/auth/v1/token':
         if (oturumSilindi || g['refresh_token'] != gecerliYenileme) return (400, '{"error_code":"refresh_token_not_found"}');
         return (200, _jeton());
       case '/auth/v1/signup':
         return onayGerekir ? (200, '{"id":"k1","email":"k1@ornek.test"}') : (200, _jeton());
+      case '/auth/v1/recover':
+        return (200, '{}');
+      case '/auth/v1/verify':
+        if (g['token'] != '123456' || kodKullanildi) return (403, '{"error_code":"otp_expired"}');
+        kodKullanildi = true;
+        return (200, _jeton());
+      case '/auth/v1/user':
+        if (!yetkili) return (401, '{}');
+        if (g['password'] == sifre) return (422, '{"error_code":"same_password"}');
+        sifre = g['password'] as String;
+        return (200, '{}');
       case '/auth/v1/logout':
         return (204, '');
       case '/rest/v1/rpc/abonelik_durumum':
@@ -255,6 +268,34 @@ void main() {
       expect(find.text('En az 8 karakter olmalı'), findsOneWidget);
       await gir(t);
       expect(find.text('Aboneliğiniz henüz açılmadı'), findsOneWidget);
+    });
+
+    testWidgets('şifremi unuttum: yanlış kod, aynı şifre, sonra yeni şifre', (t) async {
+      s.durum = 'iptal';
+      final o = await ac(t);
+      await t.enterText(find.byKey(const Key('giris_eposta')), 'k1@ornek.test');
+      await t.tap(find.byKey(const Key('sifre_unuttum')));
+      await t.pumpAndSettle();
+      Future<void> gonder() async {
+        await t.tap(find.byKey(const Key('sifre_gonder')));
+        await t.pumpAndSettle();
+      }
+
+      await gonder();
+      await t.enterText(find.byKey(const Key('sifre_kod')), '000000');
+      await t.enterText(find.byKey(const Key('sifre_yeni')), 'dogru-sifre');
+      await gonder();
+      expect(find.textContaining('Kod yanlış'), findsOneWidget);
+      await t.enterText(find.byKey(const Key('sifre_kod')), '123456');
+      await gonder();
+      expect(find.textContaining('eskisinden farklı'), findsOneWidget);
+      expect(o.ekran, OturumEkrani.giris);
+      await t.enterText(find.byKey(const Key('sifre_yeni')), 'yepyeni-sifre');
+      await gonder();
+      expect(s.sifre, 'yepyeni-sifre');
+      // Şifre yenilemek iptal kilidini açmaz.
+      expect(find.text('Aboneliğiniz iptal edildi'), findsOneWidget);
+      expect(find.byKey(const Key('sifre_gonder')), findsNothing);
     });
 
     testWidgets('yönetici aboneliği onay alarak iptal eder', (t) async {
