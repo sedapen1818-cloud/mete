@@ -314,7 +314,7 @@ class _TelefonEkraniState extends State<TelefonEkrani> {
     } on HesapHatasi catch (e) {
       hata = e.mesaj;
     } on BaglantiHatasi {
-      hata = 'Sunucuya ulaşılamadı. İnternetinizi kontrol edin.';
+      hata = 'İşlem tamamlanamadı. İnternetinizi kontrol edip biraz sonra tekrar deneyin.';
     } on OturumBitti {
       hata = 'Oturumunuz bitti. Çıkış yapıp yeniden girin.';
     }
