@@ -276,6 +276,110 @@ class _SifreEkraniState extends State<SifreEkrani> {
       );
 }
 
+/// Ücretsiz denemeden önce telefon SMS koduyla doğrulanır.
+class TelefonEkrani extends StatefulWidget {
+  const TelefonEkrani({super.key, required this.o});
+  final Oturum o;
+
+  @override
+  State<TelefonEkrani> createState() => _TelefonEkraniState();
+}
+
+class _TelefonEkraniState extends State<TelefonEkrani> {
+  final _form = GlobalKey<FormState>();
+  final _telefon = TextEditingController();
+  final _kod = TextEditingController();
+  bool _kodIstendi = false;
+  bool _bekle = false;
+  String? _hata;
+
+  @override
+  void dispose() {
+    _telefon.dispose();
+    _kod.dispose();
+    super.dispose();
+  }
+
+  Future<void> _gonder() async {
+    if (_bekle || !_form.currentState!.validate()) return;
+    setState(() {
+      _bekle = true;
+      _hata = null;
+    });
+    final telefon = telefonOku(_telefon.text)!;
+    final kodVar = _kodIstendi;
+    String? hata;
+    try {
+      kodVar ? await widget.o.telefonDogrula(telefon, _kod.text.trim()) : await widget.o.telefonKodu(telefon);
+    } on HesapHatasi catch (e) {
+      hata = e.mesaj;
+    } on BaglantiHatasi {
+      hata = 'Sunucuya ulaşılamadı. İnternetinizi kontrol edin.';
+    } on OturumBitti {
+      hata = 'Oturumunuz bitti. Çıkış yapıp yeniden girin.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _bekle = false;
+      _hata = hata;
+      if (hata == null) _kodIstendi = !kodVar;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sayfa(
+        baslik: 'Telefonunuzu doğrulayın',
+        cocuklar: [
+          Text(_kodIstendi
+              ? '${_telefon.text.trim()} numarasına gelen kodu yazın.'
+              : 'Ücretsiz deneme için cep telefonunuza SMS ile kod göndereceğiz. Kart istemiyoruz.'),
+          const SizedBox(height: 16),
+          Form(
+            key: _form,
+            child: _kodIstendi
+                ? TextFormField(
+                    key: const Key('telefon_kod'),
+                    controller: _kod,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    onFieldSubmitted: (_) => _gonder(),
+                    decoration: const InputDecoration(labelText: 'SMS kodu'),
+                    validator: (v) => (v ?? '').trim().isEmpty ? 'Kodu yazın' : null,
+                  )
+                : TextFormField(
+                    key: const Key('telefon_no'),
+                    controller: _telefon,
+                    keyboardType: TextInputType.phone,
+                    autofillHints: const [AutofillHints.telephoneNumber],
+                    onFieldSubmitted: (_) => _gonder(),
+                    decoration: const InputDecoration(labelText: 'Cep telefonu', hintText: '05xx xxx xx xx'),
+                    validator: (v) => telefonOku(v ?? '') == null ? 'Cep telefonu numaranızı yazın' : null,
+                  ),
+          ),
+          if (_hata != null) _Not(_hata!, renk: Theme.of(context).colorScheme.error),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('telefon_gonder'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _bekle ? null : _gonder,
+            child: Text(_bekle ? 'Bekleyin…' : _kodIstendi ? 'Denemeyi başlat' : 'Kod gönder'),
+          ),
+          if (_kodIstendi)
+            TextButton(
+              onPressed: _bekle
+                  ? null
+                  : () => setState(() {
+                        _kodIstendi = false;
+                        _hata = null;
+                        _kod.clear();
+                      }),
+              child: const Text('Numarayı değiştir ya da yeni kod iste'),
+            ),
+          TextButton(onPressed: _bekle ? null : widget.o.cikis, child: const Text('Çıkış yap')),
+        ],
+      );
+}
+
 /// Giriş yapılmış ama abonelik kapalı.
 class KilitEkrani extends StatefulWidget {
   const KilitEkrani({super.key, required this.o});
@@ -297,12 +401,17 @@ class _KilitEkraniState extends State<KilitEkrani> {
   @override
   Widget build(BuildContext context) {
     final b = widget.o.bilgi;
+    if (b != null && !b.acik && b.telefonGerekli) return TelefonEkrani(o: widget.o);
     // Son bilinen durum açıksa kilidin sebebi sunucuya ulaşılamamasıdır.
     final (baslik, metin) = b == null || b.acik
         ? ('İnternet gerekli', 'Aboneliğiniz kontrol edilemedi. İnternete bağlanıp tekrar deneyin.')
         : switch (b.durum) {
             AbonelikDurumu.iade => ('Ücretiniz iade edildi', 'İade sonrası aboneliğiniz kapandı. Kullanmak için yeniden abone olun.'),
             AbonelikDurumu.bitti => ('Kullanım süreniz doldu', 'Devam etmek için abone olun ya da aboneliğinizi yenileyin.'),
+            _ when b.denemeRed => (
+                'Ücretsiz deneme daha önce kullanılmış',
+                'Bu cihaz ya da e-posta ile deneme yapılmış. Uygulamayı kullanmak için abone olun.'
+              ),
             _ => ('Aboneliğiniz henüz açılmadı', 'Hesabınız hazır. Aboneliğiniz açılınca uygulamayı kullanabilirsiniz.'),
           };
     return _Sayfa(

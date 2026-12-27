@@ -107,6 +107,8 @@ class HesapServisi {
       'email_address_invalid' || 'validation_failed' => 'E-posta adresini kontrol edin.',
       'otp_expired' => 'Kod yanlış ya da süresi dolmuş. Yeni kod isteyin.',
       'same_password' => 'Yeni şifre eskisinden farklı olmalı.',
+      'phone_exists' => 'Bu telefon başka bir hesapta kayıtlı. O hesapla giriş yapın.',
+      'sms_send_failed' => 'SMS gönderilemedi. Numarayı kontrol edip tekrar deneyin.',
       'signup_disabled' => 'Yeni üyelik şu an kapalı.',
       _ => 'İşlem yapılamadı. Tekrar deneyin.',
     });
@@ -141,6 +143,24 @@ class HesapServisi {
     return (kod == 200 ? _jeton(j) : null) ?? (throw _hata(kod, j));
   }
 
+  /// Numaraya SMS ile kod gönderir.
+  Future<void> telefonKodu(String erisim, String telefon) async {
+    final (kod, j) = await _iste('PUT', '/auth/v1/user', govde: {'phone': telefon}, erisim: erisim);
+    if (kod == 401) throw const OturumBitti();
+    if (kod != 200) throw _hata(kod, j);
+  }
+
+  /// SMS kodunu doğrular; sunucu yeni oturum verir.
+  Future<Jeton> telefonDogrula(String erisim, String telefon, String kodMetni) async {
+    final (kod, j) = await _iste(
+      'POST',
+      '/auth/v1/verify',
+      govde: {'type': 'phone_change', 'phone': telefon, 'token': kodMetni},
+      erisim: erisim,
+    );
+    return (kod == 200 ? _jeton(j) : null) ?? (throw _hata(kod, j));
+  }
+
   /// Şifreyi değiştirir ve öteki cihazlardaki oturumları kapatır.
   Future<void> sifreDegistir(String erisim, String yeni) async {
     final (kod, j) = await _iste('PUT', '/auth/v1/user', govde: {'password': yeni}, erisim: erisim);
@@ -168,10 +188,13 @@ class HesapServisi {
     return AbonelikBilgisi.fromJson((j.first as Map).cast(), kontrol: saat());
   }
 
+  /// Cihazı bildirir; ilk kez görülüyorsa sunucu ücretsiz denemeyi başlatır.
+  Future<void> denemeBaslat(String erisim, String cihaz) => _rpc(erisim, 'deneme_baslat', {'p_cihaz': cihaz});
+
   Future<List<Abone>> aboneler(String erisim) async {
     final (kod, j) = await _iste(
       'GET',
-      '/rest/v1/abonelikler?select=kullanici_id,eposta,ad,durum,bitis&order=created_at.desc',
+      '/rest/v1/abonelikler?select=kullanici_id,eposta,ad,durum,bitis,ayni_ip&order=created_at.desc',
       erisim: erisim,
     );
     if (kod == 401) throw const OturumBitti();

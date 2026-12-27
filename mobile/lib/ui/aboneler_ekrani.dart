@@ -141,6 +141,7 @@ class _AbonelerEkraniState extends State<AbonelerEkrani> {
               a.durum.ad,
               if (a.bitis != null && a.durum != AbonelikDurumu.iade) 'bitiş ${tarihYaz(a.bitis!)}',
             ].join(' · '),
+            if (a.ayniIp > 0) 'Aynı internetten ${a.ayniIp} deneme daha var',
           ].join('\n')),
           trailing: PopupMenuButton<AboneIslemi>(
             key: Key('abone_${a.id}'),

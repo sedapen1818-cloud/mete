@@ -17,12 +17,18 @@ enum AbonelikDurumu {
 
 /// Sunucunun verdiği son cevap ve alındığı an (cihaz saati).
 class AbonelikBilgisi {
-  const AbonelikBilgisi({required this.durum, required this.acik, required this.yonetici, required this.kontrol, this.bitis});
+  const AbonelikBilgisi({required this.durum, required this.acik, required this.yonetici, required this.kontrol, this.bitis, this.denemeRed = false, this.telefonGerekli = false});
 
   final AbonelikDurumu durum;
   /// Sunucunun kararı. İptal edilen abonelik dönem sonuna kadar açıktır.
   final bool acik;
   final bool yonetici;
+
+  /// Bu cihaz ya da e-posta ücretsiz denemeyi daha önce kullanmış.
+  final bool denemeRed;
+
+  /// Ücretsiz deneme için önce SMS koduyla telefon doğrulanmalı.
+  final bool telefonGerekli;
   final DateTime? bitis;
   final DateTime kontrol;
 
@@ -43,6 +49,8 @@ class AbonelikBilgisi {
         'durum': durum.name,
         'acik': acik,
         'yonetici': yonetici,
+        'deneme_red': denemeRed,
+        'telefon_gerekli': telefonGerekli,
         'bitis': bitis?.toUtc().toIso8601String(),
         'kontrol': kontrol.toUtc().toIso8601String(),
       };
@@ -51,6 +59,8 @@ class AbonelikBilgisi {
         durum: AbonelikDurumu.oku(j['durum']),
         acik: j['acik'] == true,
         yonetici: j['yonetici'] == true,
+        denemeRed: j['deneme_red'] == true,
+        telefonGerekli: j['telefon_gerekli'] == true,
         bitis: DateTime.tryParse('${j['bitis']}'),
         kontrol: kontrol ?? DateTime.parse(j['kontrol'] as String),
       );
@@ -58,12 +68,15 @@ class AbonelikBilgisi {
 
 /// Yöneticinin gördüğü abone satırı.
 class Abone {
-  const Abone({required this.id, required this.eposta, required this.ad, required this.durum, this.bitis});
+  const Abone({required this.id, required this.eposta, required this.ad, required this.durum, this.bitis, this.ayniIp = 0});
   final String id;
   final String eposta;
   final String ad;
   final AbonelikDurumu durum;
   final DateTime? bitis;
+
+  /// Son 30 günde aynı internetten başlatılan başka deneme sayısı.
+  final int ayniIp;
 
   /// Bitiş gününe kadar açık olan durumlar.
   static const surer = {AbonelikDurumu.deneme, AbonelikDurumu.aktif, AbonelikDurumu.iptal};
@@ -78,8 +91,18 @@ class Abone {
       ad: j['ad'] as String? ?? '',
       durum: durum,
       bitis: bitis,
+      ayniIp: j['ayni_ip'] as int? ?? 0,
     );
   }
+}
+
+/// Cep numarasını uluslararası biçime çevirir: "0555 000 00 00" → "+905550000000".
+/// Ülke kodsuz numara Türkiye sayılır. Geçersizse null.
+String? telefonOku(String metin) {
+  var t = metin.replaceAll(RegExp(r'[\s()\-.]'), '');
+  if (t.startsWith('00')) t = '+${t.substring(2)}';
+  if (!t.startsWith('+')) t = '+90${t.replaceFirst(RegExp(r'^(90(?=5\d{9}$)|0)'), '')}';
+  return RegExp(t.startsWith('+90') ? r'^\+905\d{9}$' : r'^\+[1-9]\d{7,14}$').hasMatch(t) ? t : null;
 }
 
 String tarihYaz(DateTime t) {

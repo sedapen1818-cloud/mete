@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:aluvizyon/data/cihaz_kimligi.dart';
 import 'package:aluvizyon/data/hesap_servisi.dart';
 import 'package:aluvizyon/domain/abonelik.dart';
 import 'package:aluvizyon/main.dart';
@@ -17,6 +18,10 @@ class SahteSunucu {
   String durum = 'aktif';
   bool get acik => yonetici || const {'aktif', 'deneme', 'iptal'}.contains(durum);
   bool yonetici = false;
+  bool denemeRed = false;
+  bool telefonSart = false;
+  String? telefon;
+  final cihazlar = <String>{};
   bool oturumSilindi = false;
   int yenilemeSayisi = 0;
   String gecerliErisim = 'e0';
@@ -57,6 +62,14 @@ class SahteSunucu {
         return onayGerekir ? (200, '{"id":"k1","email":"k1@ornek.test"}') : (200, _jeton());
       case '/auth/v1/recover':
         return (200, '{}');
+      case '/auth/v1/verify' when g['type'] == 'phone_change':
+        if (!yetkili || g['phone'] != telefon || g['token'] != '654321') return (403, '{"error_code":"otp_expired"}');
+        telefonSart = false;
+        return (200, _jeton());
+      case '/auth/v1/user' when g['phone'] != null:
+        if (!yetkili) return (401, '{}');
+        telefon = g['phone'] as String;
+        return (200, '{}');
       case '/auth/v1/verify':
         if (g['token'] != '123456' || kodKullanildi) return (403, '{"error_code":"otp_expired"}');
         kodKullanildi = true;
@@ -70,7 +83,13 @@ class SahteSunucu {
         return (204, '');
       case '/rest/v1/rpc/abonelik_durumum':
         if (!yetkili) return (401, '{"code":"PGRST301"}');
-        return (200, jsonEncode([{'durum': durum, 'bitis': bitis.toIso8601String(), 'acik': acik, 'yonetici': yonetici}]));
+        return (200, jsonEncode([{'durum': durum, 'bitis': bitis.toIso8601String(), 'acik': acik, 'yonetici': yonetici, 'deneme_red': denemeRed, 'telefon_gerekli': telefonSart && durum == 'bekliyor' && !denemeRed}]));
+      case '/rest/v1/rpc/deneme_baslat':
+        if (!yetkili) return (401, '{}');
+        if (telefonSart && durum == 'bekliyor') return (204, '');
+        final yeni = cihazlar.add(g['p_cihaz'] as String);
+        if (durum == 'bekliyor') yeni ? durum = 'deneme' : denemeRed = true;
+        return (204, '');
       case '/rest/v1/abonelikler':
         return yetkili ? (200, jsonEncode(aboneler)) : (401, '{}');
       case '/rest/v1/rpc/abonelik_islem':
@@ -84,7 +103,7 @@ class SahteSunucu {
     return (404, '{}');
   }
 
-  Oturum oturum() => Oturum(HesapServisi(adres: 'https://ornek.test/', anahtar: 'acik', gonder: gonder, saat: () => saat));
+  Oturum oturum() => Oturum(HesapServisi(adres: 'https://ornek.test/', anahtar: 'acik', gonder: gonder, saat: () => saat), cihaz: () async => 'cihaz-1');
 }
 
 void main() {
@@ -126,6 +145,26 @@ void main() {
       s.durum = 'aktif';
       await o.kontrol();
       expect(o.ekran, OturumEkrani.acik);
+    });
+
+    test('deneme aynı cihazda bir kez verilir', () async {
+      s.durum = 'bekliyor';
+      final o = await girisli();
+      expect(o.bilgi!.durum, AbonelikDurumu.deneme);
+      await o.cikis();
+      s
+        ..kullanici = 'k2'
+        ..durum = 'bekliyor';
+      await o.giris('k2@ornek.test', 'dogru-sifre');
+      expect(o.ekran, OturumEkrani.kilitli);
+      expect(o.bilgi!.denemeRed, isTrue);
+    });
+
+    test('cihaz kimliği kalıcıdır', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final k = await cihazKimligi();
+      expect(k.length, 32);
+      expect(await cihazKimligi(), k);
     });
 
     test('yöneticinin aboneliği aranmaz', () async {
@@ -204,6 +243,16 @@ void main() {
     });
   });
 
+  test('telefon numarası okunur', () {
+    for (final t in ['0555 000 00 00', '5550000000', '905550000000', '+90 (555) 000-00-00', '00905550000000']) {
+      expect(telefonOku(t), '+905550000000', reason: t);
+    }
+    expect(telefonOku('+49 1512 3456789'), '+4915123456789');
+    for (final t in ['', '02120000000', '555', '+90212', 'abc']) {
+      expect(telefonOku(t), isNull, reason: t);
+    }
+  });
+
   test('aynı cihazda hesapların verisi ayrıdır, eski veri ilk hesabındır', () async {
     final u = Uygulama();
     await u.yukle();
@@ -266,8 +315,9 @@ void main() {
       expect(find.byKey(const Key('giris_gonder')), findsOneWidget);
     });
 
-    testWidgets('üye ol: kısa şifre geçmez, yeni üye onay bekler', (t) async {
+    testWidgets('üye ol: kısa şifre geçmez, denemesi kullanılmış cihaz açılmaz', (t) async {
       s.durum = 'bekliyor';
+      s.cihazlar.add('cihaz-1');
       await ac(t);
       await t.tap(find.byKey(const Key('giris_degistir')));
       await t.pumpAndSettle();
@@ -275,7 +325,31 @@ void main() {
       await gir(t, sifre: 'kisa');
       expect(find.text('En az 8 karakter olmalı'), findsOneWidget);
       await gir(t);
-      expect(find.text('Aboneliğiniz henüz açılmadı'), findsOneWidget);
+      expect(find.text('Ücretsiz deneme daha önce kullanılmış'), findsOneWidget);
+    });
+
+    testWidgets('deneme telefon doğrulanınca başlar', (t) async {
+      s
+        ..durum = 'bekliyor'
+        ..telefonSart = true;
+      final o = await ac(t);
+      await gir(t);
+      Future<void> gonder(String alan, String deger) async {
+        await t.enterText(find.byKey(Key(alan)), deger);
+        await t.tap(find.byKey(const Key('telefon_gonder')));
+        await t.pumpAndSettle();
+      }
+
+      await gonder('telefon_no', '0212 000 00 00');
+      expect(s.telefon, isNull);
+      await gonder('telefon_no', '0555 000 00 00');
+      expect(s.telefon, '+905550000000');
+      await gonder('telefon_kod', '000000');
+      expect(find.textContaining('Kod yanlış'), findsOneWidget);
+      expect(o.ekran, OturumEkrani.kilitli);
+      await gonder('telefon_kod', '654321');
+      expect(find.byKey(const Key('proje_ev')), findsOneWidget);
+      expect(o.bilgi!.durum, AbonelikDurumu.deneme);
     });
 
     testWidgets('şifremi unuttum: yanlış kod, aynı şifre, sonra yeni şifre', (t) async {

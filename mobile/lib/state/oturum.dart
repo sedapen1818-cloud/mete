@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/cihaz_kimligi.dart';
 import '../data/hesap_servisi.dart';
 import '../domain/abonelik.dart';
 
@@ -11,8 +12,12 @@ enum OturumEkrani { yukleniyor, giris, kilitli, acik }
 /// Giriş yapan kullanıcı ve aboneliği. Uygulama yalnız [OturumEkrani.acik]
 /// iken kullanılabilir.
 class Oturum extends ChangeNotifier {
-  Oturum(this.servis);
+  Oturum(this.servis, {this.cihaz = cihazKimligi});
   final HesapServisi servis;
+  final Future<String> Function() cihaz;
+
+  /// Girişten sonra cihaz bir kez sunucuya bildirilir.
+  bool _cihazBildir = false;
 
   static const _anahtar = 'oturum_v1';
 
@@ -57,7 +62,12 @@ class Oturum extends ChangeNotifier {
     if (_jeton == null) return;
     final n = _nesil;
     try {
-      final b = await _yetkili(servis.durum);
+      if (_cihazBildir) await _cihaziBildir();
+      var b = await _yetkili(servis.durum);
+      if (b.durum == AbonelikDurumu.bekliyor && !b.denemeRed && !b.yonetici) {
+        await _cihaziBildir();
+        b = await _yetkili(servis.durum);
+      }
       if (n != _nesil) return;
       bilgi = b;
       cevrimdisi = false;
@@ -73,6 +83,17 @@ class Oturum extends ChangeNotifier {
     }
   }
 
+  Future<void> _cihaziBildir() async {
+    final n = _nesil;
+    final c = await cihaz();
+    try {
+      await _yetkili((e) => servis.denemeBaslat(e, c));
+      if (n == _nesil) _cihazBildir = false;
+    } on HesapHatasi {
+      // Deneme başlatılamadı; durum sorgusu ne yapılacağını söyler.
+    }
+  }
+
   Future<void> giris(String eposta, String sifre) async => _ac(await servis.giris(eposta, sifre));
 
   /// `false`: hesap açıldı ama önce e-posta onayı gerekiyor.
@@ -81,6 +102,14 @@ class Oturum extends ChangeNotifier {
     if (j == null) return false;
     await _ac(j);
     return true;
+  }
+
+  Future<void> telefonKodu(String telefon) => _yetkili((e) => servis.telefonKodu(e, telefon));
+
+  Future<void> telefonDogrula(String telefon, String kod) async {
+    final n = _nesil;
+    final j = await _yetkili((e) => servis.telefonDogrula(e, telefon, kod));
+    if (n == _nesil) await _ac(j);
   }
 
   Future<void> kodGonder(String eposta) => servis.kodGonder(eposta);
@@ -117,6 +146,7 @@ class Oturum extends ChangeNotifier {
   Future<void> _ac(Jeton j) async {
     _nesil++;
     _jeton = j;
+    _cihazBildir = true;
     bilgi = null;
     await _sakla();
     await _suren;
