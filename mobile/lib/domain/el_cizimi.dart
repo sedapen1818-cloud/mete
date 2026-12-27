@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'izgara.dart';
+
 /// Elle çizilen pencereyi düzgün çerçeve, kayıt ve kanada çevirir.
 /// Çizimden yalnız şekil ve oran alınır; en ve boy ölçüsünü her zaman usta girer.
 typedef Nokta = Point<double>;
@@ -47,6 +49,12 @@ class Eksen {
         mm[n - 1 - i] = boyut - mm[i];
       }
       if (n.isOdd) mm[n ~/ 2] = (boyut / 2).round();
+      return mm;
+    }
+    // İki komşusunun ortasına yakın kayıt tam ortaya oturur.
+    for (var i = 0; i < n; i++) {
+      final orta = ((i == 0 ? 0 : mm[i - 1]) + (i == n - 1 ? boyut : mm[i + 1])) / 2;
+      if ((o[i] * boyut - orta).abs() <= boyut * _tolerans * 0.7) mm[i] = orta.round();
     }
     return mm;
   }
@@ -63,10 +71,14 @@ class Eksen {
     return once < boyut;
   }
 
-  /// Aynı yerin üstünden ikinci kez geçilirse yeni kayıt eklenmez.
+  /// Bu yerdeki kayıt; yoksa -1.
+  int bul(double oran, int boyut) => konumlar(boyut).indexWhere((v) => (v / boyut - oran).abs() < _tolerans);
+
   Eksen ekle(double oran, int boyut) {
-    if (konumlar(boyut).any((v) => (v / boyut - oran).abs() < _tolerans)) return this;
-    return _mm == null ? Eksen.oran([..._oranlar, oran]) : Eksen.mm([..._mm, (oran * boyut / 10).round() * 10]);
+    if (_mm != null) return Eksen.mm([..._mm, (oran * boyut / 10).round() * 10]);
+    final ham = Eksen.oran([..._oranlar, oran]);
+    // Yeni kayıt eşitliği bozuyorsa önceden eşit oturmuş kayıtlar yerinden oynamaz.
+    return ham.esitMi || !esitMi ? ham : Eksen.oran([...Eksen.esit(adet)._oranlar, oran]);
   }
 
   Eksen tasi(int i, int mm, int boyut) => Eksen.mm([...konumlar(boyut)]..[i] = mm);
@@ -74,20 +86,25 @@ class Eksen {
   Eksen sil(int i) => _mm == null ? Eksen.oran([..._oranlar]..removeAt(i)) : Eksen.mm([..._mm]..removeAt(i));
 }
 
+/// Kanadın çerçeve içindeki yeri (0–1) ve katalogdaki adı.
+/// Ad null ise tip çizilmemiştir, kalemde seçili kanat geçerlidir.
+typedef KanatYeri = ({Nokta yer, String? ad});
+
 /// Çizimin düzeltilmiş hali.
 class Taslak {
-  const Taslak({
+  Taslak({
     this.dikey = Eksen.bos,
     this.yatay = Eksen.bos,
+    Izgara? izgara,
     this.kirikKose = 0,
     this.kirikEnOran = 0,
     this.kirikBoyOran = 0,
     this.sagOran,
-    this.kanat,
     this.kanatYerleri = const [],
-  });
+  }) : izgara = izgara ?? Izgara(dikey.adet, yatay.adet);
 
   final Eksen dikey, yatay;
+  final Izgara izgara;
 
   /// 0 yok, 1 sol üst, 2 sağ üst, 3 iki üst köşe (Kalem.kirikKose ile aynı).
   final int kirikKose;
@@ -96,38 +113,77 @@ class Taslak {
   /// Eğimli (trapez) ise sağ yükseklik / sol yükseklik.
   final double? sagOran;
 
-  /// Katalogdaki kanat adı; çizilmediyse null.
-  final String? kanat;
+  final List<KanatYeri> kanatYerleri;
 
-  /// Kanatların çerçeve içindeki yeri (0–1).
-  final List<Nokta> kanatYerleri;
-
-  Taslak kopya({Eksen? dikey, Eksen? yatay, String? kanat, List<Nokta>? kanatYerleri}) => Taslak(
+  Taslak kopya({Eksen? dikey, Eksen? yatay, Izgara? izgara, List<KanatYeri>? kanatYerleri}) => Taslak(
         dikey: dikey ?? this.dikey,
         yatay: yatay ?? this.yatay,
+        izgara: izgara ?? this.izgara,
         kirikKose: kirikKose,
         kirikEnOran: kirikEnOran,
         kirikBoyOran: kirikBoyOran,
         sagOran: sagOran,
-        kanat: kanat ?? this.kanat,
         kanatYerleri: kanatYerleri ?? this.kanatYerleri,
       );
 
-  /// Noktanın düştüğü bölme (soldan sağa, üstten alta).
+  Eksen eksen(bool d) => d ? dikey : yatay;
+
+  Taslak _eksenle(bool d, Eksen e, Izgara g) => d ? kopya(dikey: e, izgara: g) : kopya(yatay: e, izgara: g);
+
+  /// Kaydı taşır; sırası değişmez, komşu kayıtların arasında kalmalıdır.
+  Taslak kayitTasi(bool d, int i, int mm, int boyut) => _eksenle(d, eksen(d).tasi(i, mm, boyut), izgara);
+
+  Taslak kayitSil(bool d, int i) => _eksenle(d, eksen(d).sil(i), izgara.sil(d, i));
+
+  /// Kaydın yalnız bir bölmedeki parçasını siler. Parça başka bir kaydı
+  /// taşıyorsa silinemez, null döner.
+  Taslak? parcaSil(bool d, int i, int bolme) {
+    final g = izgara.parcaSil(d, i, bolme);
+    return g.varMi(d, i, bolme) ? null : kopya(izgara: g);
+  }
+
+  /// [oran] yerinde, [bas]–[son] arasında (0–1) çizilen kaydı ekler.
+  /// Uçlar en yakın kayda ya da kasaya oturur.
+  Taslak kayitEkle(bool d, double oran, double bas, double son, int en, int boy) {
+    final boyut = d ? en : boy, karsiBoyut = d ? boy : en;
+    final s = [0.0, for (final v in eksen(!d).konumlar(karsiBoyut)) v / karsiBoyut, 1.0];
+    final ortusme = [for (var b = 0; b + 1 < s.length; b++) max(0.0, min(son, s[b + 1]) - max(bas, s[b])) / (s[b + 1] - s[b])];
+    final enCok = ortusme.reduce(max);
+    final gectigi = {for (var b = 0; b < ortusme.length; b++) if (ortusme[b] >= 0.4 || ortusme[b] == enCok) b};
+    final i = eksen(d).bul(oran, boyut);
+    if (i >= 0) return kopya(izgara: izgara.uzat(d, i, gectigi));
+    final sira = eksen(d).konumlar(boyut).where((v) => v < oran * boyut).length;
+    return _eksenle(d, eksen(d).ekle(oran, boyut), izgara.ekle(d, sira, gectigi));
+  }
+
+  /// Noktanın düştüğü bölge (soldan sağa, üstten alta; sol üst bölmesinin sırası).
   int bolmeBul(Nokta o, int en, int boy) {
     final sut = dikey.konumlar(en).where((v) => v < o.x * en).length;
     final sat = yatay.konumlar(boy).where((v) => v < o.y * boy).length;
-    return sat * (dikey.adet + 1) + sut;
+    return izgara.temsilci(sat * izgara.sutun + sut);
   }
 
-  /// Bölmenin çerçeve içindeki sınırları (0–1).
+  /// Bölgenin çerçeve içindeki sınırları (0–1).
   Cerceve bolme(int i, int en, int boy) {
     final xs = [0, ...dikey.konumlar(en), en], ys = [0, ...yatay.konumlar(boy), boy];
-    final sut = i % (dikey.adet + 1), sat = i ~/ (dikey.adet + 1);
-    return Rectangle.fromPoints(Point(xs[sut] / en, ys[sat] / boy), Point(xs[sut + 1] / en, ys[sat + 1] / boy));
+    final (c0, r0, c1, r1) = izgara.bolge(i);
+    return Rectangle.fromPoints(Point(xs[c0] / en, ys[r0] / boy), Point(xs[c1 + 1] / en, ys[r1 + 1] / boy));
   }
 
-  List<int> kanatBolmeleri(int en, int boy) => {for (final y in kanatYerleri) bolmeBul(y, en, boy)}.toList()..sort();
+  /// Bölge → kanat adı (null: kalemde seçili kanat).
+  Map<int, String?> kanatlar(int en, int boy) {
+    final m = {for (final k in kanatYerleri) bolmeBul(k.yer, en, boy): k.ad};
+    return {for (final i in m.keys.toList()..sort()) i: m[i]};
+  }
+
+  Taslak kanatKaldir(int i, int en, int boy) => kopya(kanatYerleri: [for (final k in kanatYerleri) if (bolmeBul(k.yer, en, boy) != i) k]);
+
+  /// Bölgeye kanat koyar; bölgede kanat varsa tipini değiştirir.
+  Taslak kanatKoy(int i, String? ad, int en, int boy) {
+    final b = bolme(i, en, boy);
+    final yer = Point(b.left + b.width / 2, b.top + b.height / 2);
+    return kopya(kanatYerleri: [...kanatKaldir(i, en, boy).kanatYerleri, (yer: yer, ad: ad)]);
+  }
 }
 
 class CizimYorumu {
@@ -272,6 +328,8 @@ List<_Parca> _parcalar(Cizgi c, double tolerans) {
       }
     }
   }
+  // Uzun çizgiler önce: yarım kayıtlar onlara dayanır.
+  kalan.sort((a, b) => _kosegen(_sinir(b)).compareTo(_kosegen(_sinir(a))));
   // Önce kayıtlar, sonra kanatlar: kanadın bölmesi kayıtlara göre bulunur.
   final bekleyen = <Cizgi>[];
   for (final kanatMi in [false, true]) {
@@ -291,20 +349,28 @@ List<_Parca> _parcalar(Cizgi c, double tolerans) {
   return (cerceve, CizimYorumu(t, uyari: uyari));
 }
 
-const _kismiUyari = 'Kayıt boydan boya uzatıldı; yarım kayıt henüz desteklenmiyor.';
-
 CizimYorumu? _kayitEkle(Taslak t, Cerceve r, _Parca p, int en, int boy) {
-  if (p.dikeyMi && p.dy >= r.height * 0.3) {
-    final o = (p.orta.x - r.left) / r.width;
-    if (o < 0.06 || o > 0.94) return CizimYorumu(t);
-    return CizimYorumu(t.kopya(dikey: t.dikey.ekle(o, en)), uyari: p.dy < r.height * 0.65 ? _kismiUyari : null);
+  final d = p.dikeyMi;
+  if (!d && !p.yatayMi) return null;
+  double ox(double x) => (x - r.left) / r.width;
+  double oy(double y) => (y - r.top) / r.height;
+  final oran = d ? ox(p.orta.x) : oy(p.orta.y);
+  final bas = d ? oy(p.ust.y) : ox(p.sol.x), son = d ? oy(p.alt.y) : ox(p.sag.x);
+  final b = t.bolme(t.bolmeBul(Point(ox(p.orta.x).clamp(0.001, 0.999), oy(p.orta.y).clamp(0.001, 0.999)), en, boy), en, boy);
+  if (son - bas < min(0.3, (d ? b.height : b.width) * 0.5)) return null;
+  if (oran < 0.06 || oran > 0.94) return CizimYorumu(t);
+  final y = t.kayitEkle(d, oran, bas, son, en, boy);
+  // Eklenen boy çizilenden çok uzunsa usta bilsin.
+  double boyu(Taslak t) {
+    final boyut = d ? en : boy, karsi = d ? boy : en;
+    final i = t.eksen(d).bul(oran, boyut);
+    if (i < 0) return 0;
+    final s = [0, ...t.eksen(!d).konumlar(karsi), karsi];
+    return t.izgara.parcalar(d, i).fold(0.0, (a, b) => a + (s[b + 1] - s[b]) / karsi);
   }
-  if (p.yatayMi && p.dx >= r.width * 0.3) {
-    final o = (p.orta.y - r.top) / r.height;
-    if (o < 0.06 || o > 0.94) return CizimYorumu(t);
-    return CizimYorumu(t.kopya(yatay: t.yatay.ekle(o, boy)), uyari: p.dx < r.width * 0.65 ? _kismiUyari : null);
-  }
-  return null;
+
+  final uzadi = boyu(y) - boyu(t) > (son - bas) / 0.65;
+  return CizimYorumu(y, uyari: uzadi ? 'Kayıt en yakın kayda ya da kasaya kadar uzatıldı.' : null);
 }
 
 enum _Isaret { sol, sag, vasistas }
@@ -356,7 +422,8 @@ CizimYorumu cizgiEkle(Taslak t, Cerceve r, Cizgi c, {required int en, required i
     // Bölmenin içine çizilen dikdörtgen: kanat çerçevesi. Tüm çerçevenin üstünden geçmek bir şey eklemez.
     final m = orta([s.topLeft, s.bottomRight]), h = bolme(m);
     if (s.width >= h.width * 0.55 && s.height >= h.height * 0.55 && s.width <= h.width * 1.15 && s.height <= h.height * 1.15) {
-      return CizimYorumu(_yerEkle(t, oran(m), en, boy));
+      final i = t.bolmeBul(oran(m), en, boy);
+      return CizimYorumu(t.kanatlar(en, boy).containsKey(i) ? t : t.kanatKoy(i, null, en, boy));
     }
     if (s.width >= r.width * 0.85 && s.height >= r.height * 0.85) return CizimYorumu(t);
   }
@@ -393,29 +460,14 @@ CizimYorumu cizgiEkle(Taslak t, Cerceve r, Cizgi c, {required int en, required i
 
 String? _ad(List<String> adlar, String bas, [String icinde = '']) => adlar.where((a) => a.startsWith(bas) && a.contains(icinde)).firstOrNull;
 
-Taslak _yerEkle(Taslak t, Nokta yer, int en, int boy) {
-  final i = t.bolmeBul(yer, en, boy);
-  if (t.kanatBolmeleri(en, boy).contains(i)) return t;
-  final b = t.bolme(i, en, boy);
-  return t.kopya(kanatYerleri: [...t.kanatYerleri, Point(b.left + b.width / 2, b.top + b.height / 2)]);
-}
-
 CizimYorumu _kanatEkle(Taslak t, _Isaret i, Nokta yer, int en, int boy, List<String> adlar) {
-  final ayniBolme = t.kanatBolmeleri(en, boy).contains(t.bolmeBul(yer, en, boy));
-  final once = t.kanat ?? '';
+  final once = t.kanatlar(en, boy)[t.bolmeBul(yer, en, boy)] ?? '';
   final yan = switch (i) { _Isaret.sol => 'sol', _Isaret.sag => 'sağ', _Isaret.vasistas => once.contains('sağ') ? 'sağ' : 'sol' };
   // Aynı bölmede hem yan açılım hem vasistas: çift açılım.
-  final cift = ayniBolme && (i == _Isaret.vasistas ? once.startsWith('Açılır') : once.startsWith('Vasistas'));
+  final cift = i == _Isaret.vasistas ? once.startsWith('Açılır') : once.startsWith('Vasistas');
   final ad = (cift ? _ad(adlar, 'Çift', yan) : null) ?? (i == _Isaret.vasistas ? _ad(adlar, 'Vasistas') : _ad(adlar, 'Açılır', yan));
   return _tipEkle(t, ad, yer, en, boy);
 }
 
-CizimYorumu _tipEkle(Taslak t, String? ad, Nokta yer, int en, int boy) {
-  if (ad == null) return CizimYorumu(t, uyari: 'Bu kanat tipi seçili üründe yok.');
-  final i = t.bolmeBul(yer, en, boy);
-  final baska = t.kanat != null && t.kanat != ad && t.kanatBolmeleri(en, boy).any((b) => b != i);
-  return CizimYorumu(
-    _yerEkle(t, yer, en, boy).kopya(kanat: ad),
-    uyari: baska ? 'Bir pozda tek kanat tipi olur; hepsi "$ad" yapıldı.' : null,
-  );
-}
+CizimYorumu _tipEkle(Taslak t, String? ad, Nokta yer, int en, int boy) =>
+    ad == null ? CizimYorumu(t, uyari: 'Bu kanat tipi seçili üründe yok.') : CizimYorumu(t.kanatKoy(t.bolmeBul(yer, en, boy), ad, en, boy));

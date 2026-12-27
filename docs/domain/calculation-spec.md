@@ -11,6 +11,8 @@ Durum: **Onaylandı (2026-12-10, kural sürümü 1).** S1–S6 iş sahibi taraf�
 1. **Malzeme** = profil + cam (+ ek ürünler: sineklik, kepenk, zip...).
    - Alüminyum: profil metre × kg/m × alüminyum kg fiyatı; Excel kesim programı varsa kesim listesindeki toplam kg × kg fiyatı.
    - PVC: mtül × mtül fiyatı.
+   - Doğrama mtül = çevre + orta kayıtların gerçek boyu; yarım kayıt yalnız geçtiği uzunluk kadar sayılır (2026-12-27).
+   - Bir pozda farklı kanat tipleri varsa katsayı, elle çizimde en yüksek katsayılı kanattan alınır; sol/sağ menteşe katsayısı aynıdır.
    - Cam: m² × cam m² fiyatı × cam tipi katsayısı × (1 + cam firesi %).
    - Her bileşen kuruşa yuvarlanır.
 2. **Aksesuar** (ürüne göre).

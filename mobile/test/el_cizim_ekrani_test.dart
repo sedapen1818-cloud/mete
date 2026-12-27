@@ -116,4 +116,25 @@ void main() {
     expect(k.dikeyOlculer.single, closeTo(1050, 30));
     expect(k.dikeyOlculer.single % 10, 0);
   });
+
+  testWidgets('Sol ve sağ kanat ile yarım kayıt teklife geçer, yeniden açılınca durur', (t) async {
+    await ac(t);
+    await cizimeGir(t);
+    await ciz(t, cerceve);
+    await ciz(t, const [Offset(200, 80), Offset(200, 318)]);
+    await ciz(t, const [Offset(204, 150), Offset(345, 150)]);
+    await ciz(t, const [Offset(190, 95), Offset(65, 200), Offset(190, 305)]);
+    await ciz(t, const [Offset(212, 165), Offset(340, 235), Offset(212, 308)]);
+    for (var i = 0; i < 2; i++) {
+      await t.tap(find.byKey(const Key('ciz_kullan')));
+      await t.pumpAndSettle();
+      if (i == 0) await cizimeGir(t);
+    }
+    await t.tap(find.byKey(const Key('kalem_ekle')));
+    await t.pumpAndSettle();
+    final k = u.kalemler.single;
+    expect((k.dikeyKayit, k.yatayKayit), (1, 1));
+    expect(k.izgara.parcalar(false, 0), [1]);
+    expect([for (final i in k.kanatlar) k.kanatAdi(i)], ['Açılır (sol menteşe)', 'Açılır (sağ menteşe)']);
+  });
 }

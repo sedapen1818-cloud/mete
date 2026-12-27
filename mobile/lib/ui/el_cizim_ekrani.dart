@@ -84,12 +84,13 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
     _taslak = Taslak(
       dikey: eksen(k.dikeyOlculer, k.dikeyKonumlar),
       yatay: eksen(k.yatayOlculer, k.yatayKonumlar),
+      izgara: k.izgara,
       kirikKose: k.kirikKose,
       sagOran: k.egimliMi && k.boyMm > 0 ? k.sagBoy / k.boyMm : null,
-      kanat: k.kanatBolmeleri.isEmpty ? null : _kalemKanadi,
       kanatYerleri: [
         if (k.kanatBolmeleri.isNotEmpty && k.enMm > 0 && k.boyMm > 0)
-          for (final (l, t, r, b) in k.kanatlar.map(k.bolme)) Point((l + r) / 2 / k.enMm, (t + b) / 2 / k.boyMm),
+          for (final i in k.kanatlar)
+            if (k.bolme(i) case (final l, final t, final r, final b)) (yer: Point((l + r) / 2 / k.enMm, (t + b) / 2 / k.boyMm), ad: k.kanatAdi(i)),
       ],
     );
   }
@@ -182,14 +183,13 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
   void _tasi(bool dikey, int sira, Offset yer) {
     final t = _taslak!, c = _cerceve!;
     final boyut = dikey ? _enMm : _boyMm;
-    final eksen = dikey ? t.dikey : t.yatay;
+    final eksen = t.eksen(dikey);
     final k = [0, ...eksen.konumlar(boyut), boyut];
     // Komşu kaydın üstüne binmez (en az 50 mm).
     final alt = k[sira] + 50, ust = k[sira + 2] - 50;
     if (ust < alt) return;
     final oran = dikey ? (yer.dx - c.left) / c.width : (yer.dy - c.top) / c.height;
-    final yeni = eksen.tasi(sira, ((oran * boyut / 10).round() * 10).clamp(alt, ust), boyut);
-    _taslak = dikey ? t.kopya(dikey: yeni) : t.kopya(yatay: yeni);
+    _taslak = t.kayitTasi(dikey, sira, ((oran * boyut / 10).round() * 10).clamp(alt, ust), boyut);
   }
 
   void _birak() {
@@ -237,14 +237,22 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
     });
   }
 
+  /// Noktanın sütunu ([dikey]) ya da satırı.
+  int _bolmeSirasi(bool dikey, Offset p) {
+    final c = _cerceve!, t = _taslak!;
+    final o = dikey ? (p.dx - c.left) / c.width * _enMm : (p.dy - c.top) / c.height * _boyMm;
+    return t.eksen(dikey).konumlar(dikey ? _enMm : _boyMm).where((v) => v < o).length;
+  }
+
   (bool, int)? _kayitBul(Offset p) {
     final t = _taslak, c = _cerceve;
     if (t == null || c == null || _olcuHata != null || !c.inflate(16).contains(p)) return null;
     (bool, int)? bulunan;
     var enYakin = 18.0;
     void bak(bool dikey, List<int> k, double Function(int) uzaklik) {
+      final bolme = _bolmeSirasi(!dikey, p);
       for (var i = 0; i < k.length; i++) {
-        if (uzaklik(k[i]) < enYakin) (enYakin, bulunan) = (uzaklik(k[i]), (dikey, i));
+        if (t.izgara.varMi(dikey, i, bolme) && uzaklik(k[i]) < enYakin) (enYakin, bulunan) = (uzaklik(k[i]), (dikey, i));
       }
     }
 
@@ -257,26 +265,38 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
     final t = _taslak, c = _cerceve;
     if (t == null || c == null || _olcuHata != null) return;
     if (_kayitBul(p) case (final dikey, final sira)) {
-      _kayitDuzenle(dikey, sira);
+      _kayitDuzenle(dikey, sira, _bolmeSirasi(!dikey, p));
     } else if (c.contains(p) && _kanatAdlari.isNotEmpty) {
       _kanatSec(Point((p.dx - c.left) / c.width, (p.dy - c.top) / c.height));
     }
   }
 
-  Future<void> _kayitDuzenle(bool dikey, int sira) async {
+  Future<void> _kayitDuzenle(bool dikey, int sira, int bolme) async {
     final t = _taslak!;
-    final eksen = dikey ? t.dikey : t.yatay, boyut = dikey ? _enMm : _boyMm;
-    // -1: kaydı sil.
-    final mm = await showDialog<int>(context: context, builder: (_) => _KayitPenceresi(dikey: dikey, mm: eksen.konumlar(boyut)[sira], boyut: boyut));
+    final boyut = dikey ? _enMm : _boyMm;
+    final k = [0, ...t.eksen(dikey).konumlar(boyut), boyut];
+    final mm = await showDialog<int>(
+      context: context,
+      builder: (_) => _KayitPenceresi(dikey: dikey, mm: k[sira + 1], alt: k[sira] + 1, ust: k[sira + 2] - 1, parcali: t.izgara.parcalar(dikey, sira).length > 1),
+    );
     if (mm == null || !mounted) return;
-    final yeni = mm < 0 ? eksen.sil(sira) : eksen.tasi(sira, mm, boyut);
-    _degistir(dikey ? t.kopya(dikey: yeni) : t.kopya(yatay: yeni));
+    if (mm == _KayitPenceresi.parcaSil) {
+      final yeni = t.parcaSil(dikey, sira, bolme);
+      if (yeni == null) {
+        setState(() => _uyari = 'Bu parçaya başka kayıt dayanıyor, önce onu sil.');
+      } else {
+        _degistir(yeni);
+      }
+      return;
+    }
+    _degistir(mm == _KayitPenceresi.sil ? t.kayitSil(dikey, sira) : t.kayitTasi(dikey, sira, mm, boyut));
   }
 
   Future<void> _kanatSec(Point<double> yer) async {
     final t = _taslak!;
     final i = t.bolmeBul(yer, _enMm, _boyMm);
-    final dolu = t.kanatBolmeleri(_enMm, _boyMm).contains(i);
+    final kanatlar = t.kanatlar(_enMm, _boyMm);
+    final dolu = kanatlar.containsKey(i);
     final secim = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -285,21 +305,17 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
           padding: const EdgeInsets.all(16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Bu bölmenin kanadı', style: TextStyle(fontWeight: FontWeight.w600)),
-            const Text('Bir pozda tek kanat tipi olur; tip bütün kanatlara uygulanır.', style: TextStyle(fontSize: 12, color: soluk)),
             const SizedBox(height: 10),
             Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final ad in _kanatAdlari) ChoiceChip(label: Text(ad), selected: dolu && ad == (t.kanat ?? _kalemKanadi), onSelected: (_) => Navigator.pop(c, ad)),
-              if (dolu && t.kanatYerleri.length > 1) ActionChip(key: const Key('kanat_kaldir'), avatar: const Icon(Icons.close, size: 16), label: const Text('Bu bölmeden kaldır'), onPressed: () => Navigator.pop(c, '')),
+              for (final ad in _kanatAdlari) ChoiceChip(label: Text(ad), selected: dolu && ad == (kanatlar[i] ?? _kalemKanadi), onSelected: (_) => Navigator.pop(c, ad)),
+              if (dolu && kanatlar.length > 1) ActionChip(key: const Key('kanat_kaldir'), avatar: const Icon(Icons.close, size: 16), label: const Text('Bu bölmeden kaldır'), onPressed: () => Navigator.pop(c, '')),
             ]),
           ]),
         ),
       ),
     );
     if (secim == null || !mounted) return;
-    final b = t.bolme(i, _enMm, _boyMm);
-    _degistir(secim.isEmpty
-        ? t.kopya(kanatYerleri: [for (final y in t.kanatYerleri) if (t.bolmeBul(y, _enMm, _boyMm) != i) y])
-        : t.kopya(kanat: secim, kanatYerleri: [...t.kanatYerleri, if (!dolu) Point(b.left + b.width / 2, b.top + b.height / 2)]));
+    _degistir(secim.isEmpty ? t.kanatKaldir(i, _enMm, _boyMm) : t.kanatKoy(i, secim, _enMm, _boyMm));
   }
 
   void _kullan() {
@@ -401,7 +417,7 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
                         sag: _sagMm,
                         kirikEn: _kirikEnMm,
                         kirikBoy: _kirikBoyMm,
-                        kanat: t?.kanat ?? _kalemKanadi,
+                        kanat: _kalemKanadi,
                         tutulan: _tutulan,
                       ),
                     ),
@@ -434,9 +450,10 @@ class _ElCizimEkraniState extends State<ElCizimEkrani> {
 }
 
 class _KayitPenceresi extends StatefulWidget {
-  const _KayitPenceresi({required this.dikey, required this.mm, required this.boyut});
-  final bool dikey;
-  final int mm, boyut;
+  const _KayitPenceresi({required this.dikey, required this.mm, required this.alt, required this.ust, required this.parcali});
+  static const sil = -1, parcaSil = -2;
+  final bool dikey, parcali;
+  final int mm, alt, ust;
 
   @override
   State<_KayitPenceresi> createState() => _KayitPenceresiState();
@@ -454,7 +471,7 @@ class _KayitPenceresiState extends State<_KayitPenceresi> {
   @override
   Widget build(BuildContext context) {
     final v = int.tryParse(_c.text);
-    final gecerli = v != null && v > 0 && v < widget.boyut;
+    final gecerli = v != null && v >= widget.alt && v <= widget.ust;
     return AlertDialog(
       title: Text(widget.dikey ? 'Dikey kayıt' : 'Yatay kayıt'),
       content: TextField(
@@ -462,11 +479,12 @@ class _KayitPenceresiState extends State<_KayitPenceresi> {
         controller: _c,
         autofocus: true,
         keyboardType: TextInputType.number,
-        decoration: InputDecoration(labelText: widget.dikey ? 'Soldan (mm)' : 'Üstten (mm)', errorText: gecerli ? null : '1–${widget.boyut - 1} mm olmalı'),
+        decoration: InputDecoration(labelText: widget.dikey ? 'Soldan (mm)' : 'Üstten (mm)', errorText: gecerli ? null : '${widget.alt}–${widget.ust} mm olmalı'),
         onChanged: (_) => setState(() {}),
       ),
       actions: [
-        TextButton(key: const Key('kayit_sil'), onPressed: () => Navigator.pop(context, -1), child: const Text('Kaydı sil')),
+        TextButton(key: const Key('kayit_sil'), onPressed: () => Navigator.pop(context, _KayitPenceresi.sil), child: const Text('Kaydı sil')),
+        if (widget.parcali) TextButton(key: const Key('parca_sil'), onPressed: () => Navigator.pop(context, _KayitPenceresi.parcaSil), child: const Text('Bu parçayı sil')),
         FilledButton(key: const Key('kayit_tamam'), onPressed: gecerli ? () => Navigator.pop(context, v) : null, child: const Text('Tamam')),
       ],
     );
@@ -521,9 +539,10 @@ class _TaslakCizimi extends CustomPainter {
 
     c.save();
     c.clipPath(dis);
-    final sutun = t.dikey.adet + 1;
-    final secili = t.kanatBolmeleri(en, boy);
-    for (final i in secili.isEmpty ? [t.yatay.adet * sutun] : secili) {
+    final secili = t.kanatlar(en, boy);
+    if (secili.isEmpty) secili[t.izgara.temsilci(t.yatay.adet * t.izgara.sutun)] = null;
+    for (final MapEntry(key: i, value: ad) in secili.entries) {
+      final kanat = ad ?? this.kanat;
       final b = t.bolme(i, en, boy);
       final kr = Rect.fromLTWH(r.left + b.left * r.width, r.top + b.top * r.height, b.width * r.width, b.height * r.height).deflate(6);
       if (kr.width < 12 || kr.height < 12) continue;
@@ -532,19 +551,23 @@ class _TaslakCizimi extends CustomPainter {
     }
     final dikey = t.dikey.konumlar(en), yatay = t.yatay.konumlar(boy);
     Paint kayit(bool d, int i) => Paint()..color = tutulan == (d, i) ? mavi : koyu..strokeWidth = 6;
+    final xs = [0, ...dikey, en], ys = [0, ...yatay, boy];
+    double x(int mm) => r.left + r.width * mm / en;
+    double y(int mm) => r.top + r.height * mm / boy;
     for (var i = 0; i < dikey.length; i++) {
-      final x = r.left + r.width * dikey[i] / en;
-      c.drawLine(Offset(x, r.top), Offset(x, r.bottom), kayit(true, i));
+      for (final b in t.izgara.parcalar(true, i)) {
+        c.drawLine(Offset(x(dikey[i]), y(ys[b])), Offset(x(dikey[i]), y(ys[b + 1])), kayit(true, i));
+      }
     }
     for (var i = 0; i < yatay.length; i++) {
-      final y = r.top + r.height * yatay[i] / boy;
-      c.drawLine(Offset(r.left, y), Offset(r.right, y), kayit(false, i));
+      for (final b in t.izgara.parcalar(false, i)) {
+        c.drawLine(Offset(x(xs[b]), y(yatay[i])), Offset(x(xs[b + 1]), y(yatay[i])), kayit(false, i));
+      }
     }
     c.restore();
     c.drawPath(dis, Paint()..color = koyu..style = PaintingStyle.stroke..strokeWidth = 8..strokeJoin = StrokeJoin.miter);
 
     // Bölme ölçüleri: toplamları her zaman en ve boya eşittir.
-    final xs = [0, ...dikey, en], ys = [0, ...yatay, boy];
     for (var i = 0; i + 1 < xs.length; i++) {
       _olcu(c, '${xs[i + 1] - xs[i]}', Offset(r.left + r.width * (xs[i] + xs[i + 1]) / 2 / en, r.bottom), false);
     }

@@ -11,4 +11,5 @@
 - Çizimden yalnız şekil ve oran alınır; en/boy her zaman ustanın girdiği ölçüdür. Sonuç, usta "Kullan" demeden kaleme yazılmaz.
 - Kayıtlar eşit aralığa ±%5 yakınsa eşit, simetrikse simetrik kabul edilir; değilse 10 mm'ye yuvarlanır. Ustanın yazdığı ya da sürüklediği mm değeri bir daha değiştirilmez.
 - İşaretler: düz çizgi = kayıt, ◁ / ▷ = açılır (menteşe üçgenin ucunda), △ = vasistas, ok = sürme, yan açılım + △ = çift açılım.
-- Sınırlar (kalem modelinden): kayıtlar boydan boyadır, bir pozda tek kanat tipi olur. Bu durumlarda ekranda uyarı gösterilir.
+- Her bölmenin kendi kanat tipi olabilir. Yarım kayıt en yakın kayda ya da kasaya dayanır; bölgeler hep dikdörtgendir (`izgara.dart`). Çizilenden belirgin uzadıysa ekranda uyarı çıkar.
+- Sınırlar: kemerli, yuvarlak ve üçgen çerçeve tanınmaz; çizime yazılan rakam okunmaz.

@@ -70,12 +70,11 @@ void main() {
       el([(50, 50), (350, 50), (350, 290), (50, 290), (50, 55)]),
     ])!;
     expect(y.taslak.dikey.adet, 1);
-    expect(y.taslak.kanat, 'Açılır (sol menteşe)');
-    expect(y.taslak.kanatBolmeleri(1500, 1200), [0]);
+    expect(y.taslak.kanatlar(1500, 1200), {0: 'Açılır (sol menteşe)'});
   });
 
   test('Yaklaşık ortadaki kayıtlar eşit aralığa oturur, ölçü alanı boş kalır', () {
-    var t = ekle(const Taslak(), el([(148, 52), (152, 288)])).taslak;
+    var t = ekle(Taslak(), el([(148, 52), (152, 288)])).taslak;
     t = ekle(t, el([(252, 52), (249, 288)])).taslak;
     expect(t.dikey.konumlar(1500), [500, 1000]);
     expect(t.dikey.olculer(1500), isEmpty);
@@ -84,7 +83,7 @@ void main() {
   });
 
   test('Ortalı olmayan kayıtlar 10 mm’ye yuvarlanır ve simetrik düzelir', () {
-    var t = ekle(const Taslak(), el([(95, 52), (95, 288)])).taslak;
+    var t = ekle(Taslak(), el([(95, 52), (95, 288)])).taslak;
     t = ekle(t, el([(309, 52), (309, 288)])).taslak;
     final k = t.dikey.konumlar(1500);
     expect(k.every((v) => v % 10 == 0), isTrue);
@@ -92,14 +91,14 @@ void main() {
     expect(t.dikey.olculer(1500), k);
   });
 
-  test('Yarım çizilen kayıt boydan boya uzatılır ve usta uyarılır', () {
-    final y = ekle(const Taslak(), el([(52, 170), (190, 170)]));
+  test('Dayanacağı kayıt olmayan yarım çizgi kasaya uzatılır ve usta uyarılır', () {
+    final y = ekle(Taslak(), el([(52, 170), (190, 170)]));
     expect(y.taslak.yatay.adet, 1);
-    expect(y.uyari, contains('yarım kayıt'));
+    expect(y.uyari, contains('uzatıldı'));
   });
 
   test('Kanat işaretleri: sol, sağ, vasistas, sürme, çift açılım', () {
-    String? tip(Cizgi c) => ekle(const Taslak(), c).taslak.kanat;
+    String? tip(Cizgi c) => ekle(Taslak(), c).taslak.kanatYerleri.singleOrNull?.ad;
     for (var i = 0; i < 50; i++) {
       expect(tip(el([(340, 60), (60, 170), (340, 280)], tohum: i)), 'Açılır (sol menteşe)');
       expect(tip(el([(60, 60), (340, 170), (60, 280)], tohum: i)), 'Açılır (sağ menteşe)');
@@ -108,32 +107,31 @@ void main() {
       expect(tip(el([(120, 170), (280, 170)], tohum: i)), 'Sürme');
       expect(tip(el([(120, 170), (280, 170), (255, 150)], tohum: i, titreme: 2)), 'Sürme');
     }
-    final t = ekle(const Taslak(), el([(60, 60), (340, 170), (60, 280)])).taslak;
-    expect(ekle(t, el([(60, 280), (200, 60), (340, 280)])).taslak.kanat, 'Çift açılım (sağ)');
+    final t = ekle(Taslak(), el([(60, 60), (340, 170), (60, 280)])).taslak;
+    expect(ekle(t, el([(60, 280), (200, 60), (340, 280)])).taslak.kanatYerleri.single.ad, 'Çift açılım (sağ)');
   });
 
   test('İki ayrı çizgiyle çizilen üçgen birleşir', () {
     final a = el([(340, 60), (62, 170)]), b = el([(60, 172), (340, 280)]);
-    final ilk = ekle(const Taslak(), a);
+    final ilk = ekle(Taslak(), a);
     // Yatığa yakın tek çizgi kayıt sanılmaz, diğer yarısı beklenir.
     expect(ilk.anlasildi, isFalse);
     final son = ekle(ilk.taslak, b, bekleyen: [a]);
-    expect(son.taslak.kanat, 'Açılır (sol menteşe)');
+    expect(son.taslak.kanatYerleri.single.ad, 'Açılır (sol menteşe)');
     expect(son.taslak.dikey.adet + son.taslak.yatay.adet, 0);
   });
 
-  test('Farklı tipte ikinci kanat: tek tip uyarısı verilir', () {
+  test('Sol ve sağ menteşe aynı pozda birlikte olur', () {
     var t = Taslak(dikey: Eksen.esit(1));
     t = ekle(t, el([(190, 60), (60, 170), (190, 280)])).taslak;
     final y = ekle(t, el([(210, 60), (340, 170), (210, 280)]));
-    expect(y.taslak.kanatBolmeleri(1500, 1200), [0, 1]);
-    expect(y.taslak.kanat, 'Açılır (sağ menteşe)');
-    expect(y.uyari, contains('tek kanat tipi'));
+    expect(y.taslak.kanatlar(1500, 1200), {0: 'Açılır (sol menteşe)', 1: 'Açılır (sağ menteşe)'});
+    expect(y.uyari, isNull);
   });
 
   test('Bölmeye çizilen dikdörtgen kanat yeri olur, kayıt olmaz', () {
     final y = ekle(Taslak(dikey: Eksen.esit(1)), el([(215, 65), (335, 65), (335, 275), (215, 275), (215, 68)], titreme: 2));
-    expect(y.taslak.kanatBolmeleri(1500, 1200), [1]);
+    expect(y.taslak.kanatlar(1500, 1200), {1: null});
     expect(y.taslak.dikey.adet, 1);
     expect(y.taslak.yatay.adet, 0);
   });
@@ -145,5 +143,34 @@ void main() {
     expect(e.olculer(1800), [437]);
     expect(e.gecerli(400), isFalse);
     expect(e.gecerli(1800), isTrue);
+  });
+
+  test('Yarım kayıt dayandığı kayıtta biter; bölge ve kanat ona göre bulunur', () {
+    var t = ekle(Taslak(), el([(200, 52), (200, 288)])).taslak;
+    final y = ekle(t, el([(204, 130), (346, 130)]));
+    expect(y.uyari, isNull);
+    t = y.taslak;
+    expect(t.izgara.parcalar(false, 0), [1]);
+    // Sol taraf tek bölge: üçgen boydan boya kanat olur.
+    t = ekle(t, el([(190, 60), (60, 170), (190, 280)])).taslak;
+    expect(t.kanatlar(1500, 1200), {0: 'Açılır (sol menteşe)'});
+    expect(t.bolme(0, 1500, 1200), const Rectangle(0.0, 0.0, 0.5, 1.0));
+    // Sağ alta ikinci yarım dikey: 750–1500 arasının tam ortası.
+    t = ekle(t, el([(277, 135), (277, 286)])).taslak;
+    expect(t.dikey.konumlar(1500), [750, 1125]);
+    expect(t.izgara.parcalar(true, 1), [1]);
+    // Yatay kaydın üstündeki bölge ikiye bölünmedi.
+    expect(t.bolme(1, 1500, 1200).width, 0.5);
+    // Dayanak dikey silinince yatay kayıt kasaya kadar uzar.
+    expect(t.kayitSil(true, 0).izgara.parcalar(false, 0), [0, 1]);
+  });
+
+  test('Hepsi birlikte çizilirse yarım kayıt sıradan bağımsız okunur', () {
+    final (_, y) = bul([
+      el([(204, 130), (346, 130)]),
+      el([(200, 52), (200, 288)]),
+      el([(50, 50), (350, 50), (350, 290), (50, 290), (50, 55)]),
+    ])!;
+    expect(y.taslak.izgara.parcalar(false, 0), [1]);
   });
 }

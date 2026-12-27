@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'ayarlar.dart';
 export 'kesim.dart' show KesimSonucu;
+import 'izgara.dart';
 import 'katalog.dart';
 import 'kesim.dart';
 import 'para.dart';
@@ -33,6 +34,9 @@ class Kalem {
     this.ustSabitMm,
     this.ortaKayitMm,
     this.kanatBolmeleri = const [],
+    this.kanatTipleri = const {},
+    this.eksikDikey = const [],
+    this.eksikYatay = const [],
     this.sagBoyMm,
     this.kirikEnMm,
     this.kirikBoyMm,
@@ -70,28 +74,56 @@ class Kalem {
   /// Açılır kanadın konduğu bölmeler (soldan sağa, üstten alta sıra no). Boşsa sol alt.
   final List<int> kanatBolmeleri;
 
+  /// Bölme no → kanat adı; yalnız 'Kanat' seçiminden farklı olan bölmeler.
+  /// Fiyat 'Kanat' seçiminden hesaplanır.
+  final Map<int, String> kanatTipleri;
+
+  /// Yarım kayıtların geçmediği bölmeler (bkz. [Izgara]).
+  final List<Eksik> eksikDikey;
+  final List<Eksik> eksikYatay;
+
+  late final Izgara izgara = Izgara(dikeyKayit, yatayKayit, eksikDikey, eksikYatay);
+
+  /// Bölmedeki kanadın adı.
+  String kanatAdi(int i) =>
+      kanatTipleri.entries.where((e) => e.key >= 0 && e.key < bolmeSayisi && izgara.temsilci(e.key) == izgara.temsilci(i)).firstOrNull?.value ?? secimAdi('Kanat', '');
+
   int get sutunSayisi => dikeyKayit + 1;
   int get satirSayisi => yatayKayit + 1;
   int get bolmeSayisi => sutunSayisi * satirSayisi;
 
   List<int> get kanatlar {
-    final v = [for (final i in kanatBolmeleri) if (i >= 0 && i < bolmeSayisi) i];
-    return v.isEmpty ? [(satirSayisi - 1) * sutunSayisi] : v;
+    final v = {for (final i in kanatBolmeleri) if (i >= 0 && i < bolmeSayisi) izgara.temsilci(i)};
+    return v.isEmpty ? [izgara.temsilci((satirSayisi - 1) * sutunSayisi)] : v.toList();
   }
 
   /// Bölmenin mm cinsinden sınırları (sol, üst, sağ, alt).
   (double, double, double, double) bolme(int i) {
     final xs = [0.0, ...dikeyKonumlar, enMm.toDouble()];
     final ys = [0.0, ...yatayKonumlar, boyMm.toDouble()];
-    final sut = i % sutunSayisi, sat = i ~/ sutunSayisi;
-    return (xs[sut], ys[sat], xs[sut + 1], ys[sat + 1]);
+    final (c0, r0, c1, r1) = izgara.bolge(i);
+    return (xs[c0], ys[r0], xs[c1 + 1], ys[r1 + 1]);
+  }
+
+  /// Çizilecek kayıt parçaları (mm): (konum, başlangıç, bitiş).
+  List<(double, double, double)> kayitParcalari(bool dikey) {
+    final k = dikey ? dikeyKonumlar : yatayKonumlar;
+    final s = dikey ? [0.0, ...yatayKonumlar, boyMm.toDouble()] : [0.0, ...dikeyKonumlar, enMm.toDouble()];
+    return [for (var i = 0; i < k.length; i++) for (final b in izgara.parcalar(dikey, i)) (k[i], s[b], s[b + 1])];
+  }
+
+  /// Kayıtların toplam boyu, tam boy kayıt cinsinden (yarım kayıt 0–1 arası sayılır).
+  double _kayitAdedi(bool dikey) {
+    final n = dikey ? dikeyKayit : yatayKayit;
+    if ((dikey ? izgara.eksikDikey : izgara.eksikYatay).isEmpty) return n.toDouble();
+    return kayitParcalari(dikey).fold(0.0, (a, p) => a + p.$3 - p.$2) / (dikey ? boyMm : enMm);
   }
 
   /// mm konumundaki bölmenin sıra numarası.
   int bolmeBul(double x, double y) {
     final sut = dikeyKonumlar.where((v) => v < x).length;
     final sat = yatayKonumlar.where((v) => v < y).length;
-    return sat * sutunSayisi + sut;
+    return izgara.temsilci(sat * sutunSayisi + sut);
   }
 
   /// Açılı (köşe) doğrama: köşe açısı ve ikinci kolun eni.
@@ -179,7 +211,8 @@ class Kalem {
   }
 
   String get ozet => [
-        for (final g in urun.gruplar) secim(g).ad,
+        for (final g in urun.gruplar)
+          if (g.ad == 'Kanat' && kanatTipleri.isNotEmpty) {for (final i in kanatlar) kanatAdi(i)}.join(' + ') else secim(g).ad,
       ].where((s) => s != 'Yok').map((s) => s == 'RAL (özel kod)' ? ralEtiketi : s).join(' · ');
 
   /// Doğramada malzeme alüminyum mu (Sistem / Tip seçiminden)?
@@ -214,6 +247,9 @@ class Kalem {
         'ustSabitMm': ?ustSabitMm,
         'ortaKayitMm': ?ortaKayitMm,
         'kanatBolmeleri': kanatBolmeleri,
+        if (kanatTipleri.isNotEmpty) 'kanatTipleri': {for (final e in kanatTipleri.entries) '${e.key}': e.value},
+        if (eksikDikey.isNotEmpty) 'eksikDikey': [for (final e in eksikDikey) [e.$1, e.$2]],
+        if (eksikYatay.isNotEmpty) 'eksikYatay': [for (final e in eksikYatay) [e.$1, e.$2]],
         'sagBoyMm': ?sagBoyMm,
         'kirikEnMm': ?kirikEnMm,
         'kirikBoyMm': ?kirikBoyMm,
@@ -222,6 +258,10 @@ class Kalem {
   static Kalem? fromJson(Map<String, dynamic> j) {
     final u = tumUrunler[j['urun']];
     if (u == null) return null;
+    List<Eksik> eksik(String ad) => [
+          if (j[ad] case final List l)
+            for (final e in l) if (e case [final int a, final int b]) (a, b),
+        ];
     return Kalem(
       id: j['id'] as String,
       urun: u,
@@ -250,6 +290,13 @@ class Kalem {
       kirikEnMm: j['kirikEnMm'] is int ? j['kirikEnMm'] as int : null,
       kirikBoyMm: j['kirikBoyMm'] is int ? j['kirikBoyMm'] as int : null,
       kanatBolmeleri: j['kanatBolmeleri'] is List ? [for (final v in j['kanatBolmeleri'] as List) if (v is int) v] : const [],
+      kanatTipleri: {
+        if (j['kanatTipleri'] case final Map m)
+          for (final e in m.entries)
+            if ((int.tryParse('${e.key}'), e.value) case (final int b, final String ad)) b: ad,
+      },
+      eksikDikey: eksik('eksikDikey'),
+      eksikYatay: eksik('eksikYatay'),
     );
   }
 }
@@ -387,12 +434,13 @@ double miktar(Kalem k, Birim b) {
     return (alan < 1 ? 1.0 : alan) * k.adet;
   }
   if (k.urun.olcuTipi != OlcuTipi.dograma) return enM * k.adet;
-  var m = 2 * (enM + boyM) + k.dikeyKayit * boyM + k.yatayKayit * (k.enMm / 1000);
+  final dikey = k._kayitAdedi(true), yatay = k._kayitAdedi(false);
+  var m = 2 * (enM + boyM) + dikey * boyM + yatay * (k.enMm / 1000);
   if (k.egimliMi) {
     // Trapez çevre: alt + sol + sağ + eğimli üst kenar; dikey kayıtlar ortalama yükseklikte.
     final sag = k.sagBoy / 1000;
     final ust = sqrt(enM * enM + (boyM - sag) * (boyM - sag));
-    m = enM + boyM + sag + ust + k.dikeyKayit * (boyM + sag) / 2 + k.yatayKayit * (k.enMm / 1000);
+    m = enM + boyM + sag + ust + dikey * (boyM + sag) / 2 + yatay * (k.enMm / 1000);
   }
   if (k.kirikKose != 0) {
     // Kırık köşe: kesilen iki kenar yerine eğik kenar.
