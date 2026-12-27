@@ -315,10 +315,16 @@ final Map<String, Urun> tumUrunler = {
 const knnArkaDuvarMm = 2800.0;
 
 /// Seçili Excel kesim programına göre kesim listesi (yoksa null).
-KesimSonucu? kalemKesim(Kalem k) {
+/// L/U balkonda ilk cephenin listesidir; hepsi için [kalemKesimler].
+KesimSonucu? kalemKesim(Kalem k) => _cepheKesim(k, k.enMm);
+
+/// Her cephenin kendi kesim listesi. Kesim programı yoksa boştur.
+List<KesimSonucu> kalemKesimler(Kalem k) => [for (final en in k.cepheler) ?_cepheKesim(k, en)];
+
+KesimSonucu? _cepheKesim(Kalem k, int enMm) {
   final g = k.urun.gruplar.where((g) => g.ad == 'Kesim programı').firstOrNull;
   if (g == null) return null;
-  final w = k.enMm.toDouble(), h = k.boyMm.toDouble(), n = k.adet;
+  final w = enMm.toDouble(), h = k.boyMm.toDouble(), n = k.adet;
   return switch (k.secim(g).ad) {
     'Lotus giyotin 22 mm' || 'Normal · Lotus 22 mm' => lotusGiyotin22(w, h, n),
     'Giyotin 24 mm zincirli' || 'Normal · 24 mm zincirli' => giyotin24(w, h, zincirli: true, n: n),
@@ -470,16 +476,17 @@ KalemSonucu kalemHesapla(Kalem k, FiyatAyarlari a) {
   final String mkStr;
   final String neden;
   final pb = a.paraBirimi;
-  final kesim = kalemKesim(k);
-  if (kesim != null) {
+  final kesim = kalemKesimler(k);
+  if (kesim.isNotEmpty) {
     // Excel kesim programı: profil kg × alüminyum kg fiyatı + cam m² (fire dahil).
     // Sistem seçeneği katsayısı uygulanmaz, cam tipi katsayısı uygulanır.
     katsayi = 1.0;
-    mk = kesim.toplamKg;
-    final cm2 = kesim.cam.m2;
+    // L/U balkonda cephelerin toplamı (kural sürümü 2).
+    mk = kesim.fold(0.0, (s, c) => s + c.toplamKg);
+    final cm2 = kesim.fold(0.0, (s, c) => s + c.cam.m2);
     malzeme = _r(mk * a.aluKg) + _r(cm2 * a.camM2 * camK * (1 + a.camFirePct / 100));
     mkStr = '${mk.toStringAsFixed(2)} kg profil + ${cm2.toStringAsFixed(2)} m² cam';
-    neden = '${kesim.sistem} kesim listesi: ${mk.toStringAsFixed(2)} kg × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² cam (cam firesi %${_p(a.camFirePct)})';
+    neden = '${kesim.first.sistem} kesim listesi${kesim.length > 1 ? ' (${kesim.length} cephe)' : ''}: ${mk.toStringAsFixed(2)} kg × ${paraYaz(a.aluKg, pb)}/kg alüminyum, ${cm2.toStringAsFixed(2)} m² cam (cam firesi %${_p(a.camFirePct)})';
   } else if (k.urun.olcuTipi == OlcuTipi.dograma) {
     // Doğrama: PVC ortak mtül fiyatı, alüminyum ortak kg fiyatı + cam m².
     mk = miktar(k, Birim.mtul);

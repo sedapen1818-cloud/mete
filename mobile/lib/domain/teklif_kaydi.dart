@@ -4,7 +4,7 @@ import 'ayarlar.dart';
 import 'hesap.dart';
 
 /// Hesap kuralı sürümü (docs/domain/calculation-spec.md). Kural değişirse artırılır.
-const hesapKuralSurumu = 1;
+const hesapKuralSurumu = 2;
 
 /// Kaydedilmiş teklifin bir kalem satırı: o anki tutarlar (kuruş, KDV hariç).
 class KayitSatiri {

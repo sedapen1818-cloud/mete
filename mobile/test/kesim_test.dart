@@ -97,4 +97,19 @@ void main() {
     expect(kalemKesim(d)!.profiller.firstWhere((p) => p.ad == '110x145 ayak').olcu, closeTo(2800 - 682.54 - 4 - 51, 1e-6));
     expect(Kalem.fromJson(Map<String, dynamic>.from(k.toJson()))!.arkaDuvarMm, 3550);
   });
+
+  test('L/U sürme ve giyotin: malzeme, cephelerin ayrı ayrı toplamıdır; düz balkon aynı kalır', () {
+    for (final urun in [surmeBalkon, giyotin]) {
+      Kalem b(int tasarim, int en) => Kalem(id: '1', urun: urun, etiket: '', enMm: en, boyMm: 1500, adet: 2, secimler: {'Tasarım': tasarim}, en2Mm: 1200, en3Mm: 2100);
+      double kg(Kalem k) => kalemKesimler(k).fold(0.0, (s, c) => s + c.toplamKg);
+      double cam(Kalem k) => kalemKesimler(k).fold(0.0, (s, c) => s + c.cam.m2);
+      final tek = [for (final en in [3000, 1200, 2100]) b(0, en)];
+      expect(kalemKesimler(tek[0]), hasLength(1));
+      expect(kg(b(1, 3000)), closeTo(kg(tek[0]) + kg(tek[1]), 1e-9));
+      expect(cam(b(2, 3000)), closeTo(tek.map(cam).reduce((x, y) => x + y), 1e-9));
+      int malzeme(Kalem k) => kalemHesapla(k, FiyatAyarlari()).satirlar.first.kurus;
+      // Her parça kuruşa ayrı yuvarlandığından birkaç kuruş fark olabilir.
+      expect(malzeme(b(2, 3000)), closeTo(tek.map(malzeme).reduce((x, y) => x + y), 6));
+    }
+  });
 }

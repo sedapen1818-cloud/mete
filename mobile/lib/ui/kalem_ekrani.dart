@@ -337,7 +337,15 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
   bool _panjurVar(Kalem k) => (urun.gruplar.where((g) => g.ad == 'Panjur' || g.ad == 'Kepenk').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok') != 'Yok';
 
-  String? get _hata => olcuHatasi(urun.olcuTipi, int.tryParse(_en.text), int.tryParse(_boy.text), int.tryParse(_adet.text));
+  String? get _hata {
+    final h = olcuHatasi(urun.olcuTipi, int.tryParse(_en.text), int.tryParse(_boy.text), int.tryParse(_adet.text));
+    if (h != null) return h;
+    // L/U balkonda her cephe ayrı kesildiği için hepsinin eni geçerli olmalı.
+    for (final (i, en) in _kalem().cepheler.indexed.skip(1)) {
+      if (en < 200 || en > 20000) return '${i + 1}. cephe eni 200–20000 mm olmalı';
+    }
+    return null;
+  }
 
   bool get _ralSecili {
     final g = urun.gruplar.where((g) => g.ad == 'Renk').firstOrNull;
@@ -717,11 +725,11 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 ]),
               ),
             ),
-            if (kalemKesim(k) case final ks?)
+            for (final (i, ks) in kalemKesimler(k).indexed)
               Card(
                 child: ExpansionTile(
-                  key: const Key('kesim_listesi'),
-                  title: Text('Kesim listesi · ${ks.sistem}'),
+                  key: Key(i == 0 ? 'kesim_listesi' : 'kesim_listesi_${i + 1}'),
+                  title: Text('Kesim listesi · ${k.cepheSayisi > 1 ? '${i + 1}. cephe (${k.cepheler[i]} mm) · ' : ''}${ks.sistem}'),
                   subtitle: Text('${ks.toplamKg.toStringAsFixed(2)} kg profil · ${ks.cam.m2.toStringAsFixed(2)} m² cam', style: const TextStyle(fontSize: 12, color: soluk)),
                   children: [
                     for (final p in ks.profiller)
