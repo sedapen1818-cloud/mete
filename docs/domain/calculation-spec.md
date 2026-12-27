@@ -1,6 +1,6 @@
 # Hesap spesifikasyonu
 
-Durum: **Onaylandı (2026-12-10, kural sürümü 1).** S1–S6 iş sahibi tarafından onaylandı. Kod: `mobile/lib/domain/hesap.dart`, `para.dart`.
+Durum: **Onaylandı (2026-12-10, kural sürümü 1; L/U cephe toplamı 2026-12-27, kural sürümü 2).** S1–S6 iş sahibi tarafından onaylandı. Kod: `mobile/lib/domain/hesap.dart`, `para.dart`.
 
 ## Birimler
 - Ölçü: tam sayı mm. m = mm / 1000; m² = en_mm × boy_mm / 1.000.000.
@@ -9,8 +9,10 @@ Durum: **Onaylandı (2026-12-10, kural sürümü 1).** S1–S6 iş sahibi taraf�
 
 ## Kalem (poz) hesabı — mevcut sıra
 1. **Malzeme** = profil + cam (+ ek ürünler: sineklik, kepenk, zip...).
-   - Alüminyum: profil metre × kg/m × alüminyum kg fiyatı; Excel kesim programı varsa kesim listesindeki toplam kg × kg fiyatı.
+   - Alüminyum: profil metre × kg/m × alüminyum kg fiyatı; Excel kesim programı varsa kesim listesindeki toplam kg × kg fiyatı. L/U sürme ve giyotinde her cephe için ayrı kesim listesi çıkar, kg ve cam m² toplanır (iş sahibi onayı 2026-12-27).
    - PVC: mtül × mtül fiyatı.
+   - Doğrama mtül = çevre + orta kayıtların gerçek boyu; yarım kayıt yalnız geçtiği uzunluk kadar sayılır (2026-12-27).
+   - Bir pozda farklı kanat tipleri varsa katsayı, elle çizimde en yüksek katsayılı kanattan alınır; sol/sağ menteşe katsayısı aynıdır.
    - Cam: m² × cam m² fiyatı × cam tipi katsayısı × (1 + cam firesi %).
    - Her bileşen kuruşa yuvarlanır.
 2. **Aksesuar** (ürüne göre).

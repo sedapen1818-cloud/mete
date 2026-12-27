@@ -1,13 +1,17 @@
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
+import 'el_cizim_ekrani.dart';
 import 'foto_ekrani.dart';
+import 'sistem_cizim_ekrani.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../domain/el_cizimi.dart' show camDagit, cizimGrubu;
 import '../domain/hesap.dart';
+import '../domain/izgara.dart';
 import '../domain/katalog.dart';
 import '../domain/ral.dart';
 import '../state/uygulama.dart';
@@ -105,6 +109,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
   late int _dikey = widget.mevcut?.dikeyKayit ?? 0;
   late int _yatay = widget.mevcut?.yatayKayit ?? 0;
   late final List<int> _kanatlar = [...?widget.mevcut?.kanatBolmeleri];
+  late Map<int, String> _kanatTipleri = {...?widget.mevcut?.kanatTipleri};
+  late List<Eksik> _eksikDikey = [...?widget.mevcut?.eksikDikey];
+  late List<Eksik> _eksikYatay = [...?widget.mevcut?.eksikYatay];
   late final _kx = TextEditingController(text: widget.mevcut?.dikeyOlculer.join(', ') ?? '');
   late final _ky = TextEditingController(text: widget.mevcut?.yatayOlculer.join(', ') ?? '');
   late final _aci = TextEditingController(text: '${widget.mevcut?.aciDerece ?? 90}');
@@ -152,6 +159,78 @@ class _KalemEkraniState extends State<KalemEkrani> {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fotoğraflı görünüm teklife eklenecek.')));
   }
 
+  /// Usta pencereyi elle çizer; düzeltilmiş şekil ve ölçüler bu ekrana yazılır.
+  Future<void> _elleCiz() async {
+    final s = await Navigator.push<ElCizimSonucu>(context, MaterialPageRoute(builder: (_) => ElCizimEkrani(kalem: _kalem())));
+    if (s == null || !mounted) return;
+    final t = s.taslak;
+    void sec(String grup, bool Function(String) uygun) {
+      final i = urun.gruplar.where((g) => g.ad == grup).firstOrNull?.secenekler.indexWhere((o) => uygun(o.ad)) ?? -1;
+      if (i >= 0) _sec[grup] = i;
+    }
+
+    setState(() {
+      _en.text = '${s.enMm}';
+      _boy.text = '${s.boyMm}';
+      _dikey = t.dikey.adet;
+      _yatay = t.yatay.adet;
+      _kx.text = t.dikey.olculer(s.enMm).join(', ');
+      _ky.text = t.yatay.olculer(s.boyMm).join(', ');
+      _eksikDikey = t.izgara.eksikDikey.toList();
+      _eksikYatay = t.izgara.eksikYatay.toList();
+      final kanatlar = t.kanatlar(s.enMm, s.boyMm);
+      _kanatlar
+        ..clear()
+        ..addAll(kanatlar.keys);
+      final form = t.sagOran != null ? 'Eğimli' : const ['Düz', 'Kırık köşe (sol', 'Kırık köşe (sağ', 'Kırık köşe (iki'][t.kirikKose];
+      sec('Form', (ad) => ad.startsWith(form));
+      // Tipler karışıksa fiyat en yüksek katsayılı kanattan hesaplanır.
+      final once = _kalem().secimAdi('Kanat', '');
+      final tipler = {for (final e in kanatlar.entries) e.key: e.value ?? once};
+      final ana = _enPahaliKanat(tipler.values);
+      if (ana != null) sec('Kanat', (ad) => ad == ana);
+      _kanatTipleri = {for (final e in tipler.entries) if (e.value != ana) e.key: e.value};
+      if (s.sagBoyMm != null) _sagBoy.text = '${s.sagBoyMm}';
+      if (s.kirikEnMm != null) _kirikEn.text = '${s.kirikEnMm}';
+      if (s.kirikBoyMm != null) _kirikBoy.text = '${s.kirikBoyMm}';
+    });
+  }
+
+  /// Cam balkon, küpeşte, kepenk vb.: çizilen şekil ve ölçüler bu ekrana yazılır.
+  Future<void> _elleCizSistem() async {
+    final s = await Navigator.push<SistemCizimSonucu>(context, MaterialPageRoute(builder: (_) => SistemCizimEkrani(kalem: _kalem())));
+    if (s == null || !mounted) return;
+    setState(() {
+      for (final (i, c) in [_en, _en2, _en3].indexed) {
+        if (i < s.enler.length) c.text = '${s.enler[i]}';
+      }
+      if (s.boyMm != null) _boy.text = '${s.boyMm}';
+      if (s.onYukMm != null) _onYuk.text = '${s.onYukMm}';
+      if (urun.olcuTipi == OlcuTipi.camSistem && urun.id != 'giyotin') _camAdedi.text = s.camAdedi?.toString() ?? '';
+      if (s.kutuYerleri != null) _kx.text = s.kutuYerleri!.join(', ');
+      if (s.secim != null) _sec[cizimGrubu(urun.id)!] = s.secim!;
+    });
+  }
+
+  /// Sayaçla kayıt eklenip çıkarılınca bölmeler yeniden dizilir: kayıtlar tam boy olur.
+  void _kayitSayisi(VoidCallback degistir) => setState(() {
+        degistir();
+        _eksikDikey = [];
+        _eksikYatay = [];
+        _kanatTipleri = {};
+      });
+
+  String? _enPahaliKanat(Iterable<String> adlar) {
+    final g = urun.gruplar.where((g) => g.ad == 'Kanat').firstOrNull;
+    double katsayi(Secenek s) => widget.u.ayarlar.katsayilar['${urun.id}|Kanat|${s.ad}'] ?? s.katsayi;
+    Secenek? en;
+    for (final ad in adlar) {
+      final s = g?.secenekler.where((s) => s.ad == ad).firstOrNull;
+      if (s != null && (en == null || katsayi(s) > katsayi(en) || katsayi(s) == katsayi(en) && s.ekKurus > en.ekKurus)) en = s;
+    }
+    return en?.ad;
+  }
+
   /// Çizimi PNG olarak saklar (teklif PDF'inde müşteriye gösterilir).
   Future<void> _cizimSakla(String id) async {
     try {
@@ -195,6 +274,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
         ustSabitMm: int.tryParse(_ustSabit.text),
         ortaKayitMm: int.tryParse(_orta.text),
         kanatBolmeleri: List.of(_kanatlar),
+        kanatTipleri: Map.of(_kanatTipleri),
+        eksikDikey: List.of(_eksikDikey),
+        eksikYatay: List.of(_eksikYatay),
         sagBoyMm: int.tryParse(_sagBoy.text),
         kirikEnMm: int.tryParse(_kirikEn.text),
         kirikBoyMm: int.tryParse(_kirikBoy.text),
@@ -255,7 +337,15 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
   bool _panjurVar(Kalem k) => (urun.gruplar.where((g) => g.ad == 'Panjur' || g.ad == 'Kepenk').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok') != 'Yok';
 
-  String? get _hata => olcuHatasi(urun.olcuTipi, int.tryParse(_en.text), int.tryParse(_boy.text), int.tryParse(_adet.text));
+  String? get _hata {
+    final h = olcuHatasi(urun.olcuTipi, int.tryParse(_en.text), int.tryParse(_boy.text), int.tryParse(_adet.text));
+    if (h != null) return h;
+    // L/U balkonda her cephe ayrı kesildiği için hepsinin eni geçerli olmalı.
+    for (final (i, en) in _kalem().cepheler.indexed.skip(1)) {
+      if (en < 200 || en > 20000) return '${i + 1}. cephe eni 200–20000 mm olmalı';
+    }
+    return null;
+  }
 
   bool get _ralSecili {
     final g = urun.gruplar.where((g) => g.ad == 'Renk').firstOrNull;
@@ -347,7 +437,10 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   setState(() {
                     if (_kanatlar.isEmpty) _kanatlar.addAll(k.kanatlar);
                     if (_kanatlar.contains(i)) {
-                      if (_kanatlar.length > 1) _kanatlar.remove(i);
+                      if (_kanatlar.length > 1) {
+                        _kanatlar.remove(i);
+                        _kanatTipleri.remove(i);
+                      }
                     } else {
                       _kanatlar.add(i);
                     }
@@ -365,8 +458,8 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   boy: dogrusal ? 1000 : k.boyMm.toDouble(),
                   renk: _malzemeRenk ?? (_ralSecili && ralBul(_ral.text) != null ? Color(ralBul(_ral.text)!.hex) : (_renkHex[renkAdi] ?? soluk)),
                   kanat: urun.gruplar.where((g) => g.ad == 'Kanat').map((g) => k.secim(g).ad).firstOrNull ?? '',
-                  xler: k.dikeyKonumlar,
-                  yler: k.yatayKonumlar,
+                  xler: k.kayitParcalari(true),
+                  yler: k.kayitParcalari(false),
                   en2: k.aciliMi ? (k.en2Mm ?? 0).toDouble() : 0,
                   aci: k.aciDerece ?? 90,
                   panjur: urun.gruplar.where((g) => g.ad == 'Panjur' || g.ad == 'Kepenk').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
@@ -385,6 +478,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                   solOran: k.egimliMi ? k.boyMm / max(k.boyMm, k.sagBoy) : 1,
                   sagOran: k.egimliMi ? k.sagBoy / max(k.boyMm, k.sagBoy) : 1,
                   kanatRect: [for (final i in k.kanatlar) k.bolme(i)],
+                  kanatAdlari: [for (final i in k.kanatlar) k.kanatAdi(i)],
                   zip: k.zipTipi != 'Yok',
                   kupeste: urun.gruplar.where((g) => g.ad == 'Önüne küpeşte').map((g) => k.secim(g).ad).firstOrNull ?? 'Yok',
                 ),
@@ -393,6 +487,10 @@ class _KalemEkraniState extends State<KalemEkrani> {
               )),
             ),
           )),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: FilledButton.tonalIcon(key: const Key('elle_ciz'), onPressed: urun.olcuTipi == OlcuTipi.dograma ? _elleCiz : _elleCizSistem, icon: const Icon(Icons.draw), label: const Text('Elle çiz')),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Wrap(spacing: 0, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -418,7 +516,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 ),
             ]),
           ),
-          const Text('Kanadın yerini seçmek için çizimde bölmeye dokun.', style: TextStyle(fontSize: 11, color: soluk)),
+          if (urun.olcuTipi == OlcuTipi.dograma) const Text('Kanadın yerini seçmek için çizimde bölmeye dokun.', style: TextStyle(fontSize: 11, color: soluk)),
           const SizedBox(height: 12),
           Row(children: [
             sayi(urun.id == 'kis_bahcesi' ? 'Genişlik (mm)' : k.cepheSayisi > 1 ? '1. cephe eni (mm)' : 'En (mm)', _en, 'en'),
@@ -444,7 +542,11 @@ class _KalemEkraniState extends State<KalemEkrani> {
                         : Text(_simgeli[g.ad]![i % _simgeli[g.ad]!.length], style: const TextStyle(fontSize: 18)),
                     label: Text(g.secenekler[i].ad, style: const TextStyle(fontSize: 12)),
                     selected: (_sec[g.ad] ?? 0) == i,
-                    onSelected: (_) => setState(() => _sec[g.ad] = i),
+                    onSelected: (_) => setState(() {
+                      _sec[g.ad] = i;
+                      // Buradan seçilen tip bütün kanatlara uygulanır.
+                      if (g.ad == 'Kanat') _kanatTipleri = {};
+                    }),
                   ),
                 ),
             ]),
@@ -452,9 +554,9 @@ class _KalemEkraniState extends State<KalemEkrani> {
           ],
           if (urun.olcuTipi == OlcuTipi.dograma) ...[
             Row(children: [
-              Expanded(child: _Sayac(ad: 'Dikey kayıt', anahtar: 'dikey', deger: _dikey, degisti: (v) => setState(() => _dikey = v))),
+              Expanded(child: _Sayac(ad: 'Dikey kayıt', anahtar: 'dikey', deger: _dikey, degisti: (v) => _kayitSayisi(() => _dikey = v))),
               const SizedBox(width: 8),
-              Expanded(child: _Sayac(ad: 'Yatay kayıt', anahtar: 'yatay', deger: _yatay, degisti: (v) => setState(() => _yatay = v))),
+              Expanded(child: _Sayac(ad: 'Yatay kayıt', anahtar: 'yatay', deger: _yatay, degisti: (v) => _kayitSayisi(() => _yatay = v))),
             ]),
             if (_dikey > 0 || _yatay > 0) ...[
               const SizedBox(height: 8),
@@ -528,6 +630,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
               ]),
             ],
           ],
+          const SizedBox(height: 10),
           TextField(controller: _etiket, decoration: const InputDecoration(labelText: 'Etiket (ör. Salon)')),
           const SizedBox(height: 12),
           if (urun.gruplar.any((g) => _sekmeli.contains(g.ad)))
@@ -622,11 +725,11 @@ class _KalemEkraniState extends State<KalemEkrani> {
                 ]),
               ),
             ),
-            if (kalemKesim(k) case final ks?)
+            for (final (i, ks) in kalemKesimler(k).indexed)
               Card(
                 child: ExpansionTile(
-                  key: const Key('kesim_listesi'),
-                  title: Text('Kesim listesi · ${ks.sistem}'),
+                  key: Key(i == 0 ? 'kesim_listesi' : 'kesim_listesi_${i + 1}'),
+                  title: Text('Kesim listesi · ${k.cepheSayisi > 1 ? '${i + 1}. cephe (${k.cepheler[i]} mm) · ' : ''}${ks.sistem}'),
                   subtitle: Text('${ks.toplamKg.toStringAsFixed(2)} kg profil · ${ks.cam.m2.toStringAsFixed(2)} m² cam', style: const TextStyle(fontSize: 12, color: soluk)),
                   children: [
                     for (final p in ks.profiller)
@@ -652,33 +755,39 @@ class _KalemEkraniState extends State<KalemEkrani> {
           child: Row(children: [
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Tahmini (KDV hariç)', style: TextStyle(fontSize: 11, color: soluk)),
-                Text(r == null ? '—' : paraYaz(r.netKurus, a.paraBirimi),
-                    key: const Key('anlik_fiyat'),
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: mavi)),
+                const Text('Tahmini (KDV hariç)', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: soluk)),
+                // Dar telefonda uzun tutar iki satıra bölünmez, küçülür.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(r == null ? '—' : paraYaz(r.netKurus, a.paraBirimi),
+                      key: const Key('anlik_fiyat'),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: mavi)),
+                ),
               ]),
             ),
             if (widget.mevcut == null) ...[
-              OutlinedButton.icon(
-                key: const Key('poz_ekle'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                icon: const Icon(Icons.add),
-                label: Text(urun.olcuTipi == OlcuTipi.camSistem ? 'Balkon ekle' : 'Poz ekle'),
-                onPressed: hata != null
-                    ? null
-                    : () {
-                        final yeni = _kalem();
-                        _cizimSakla(yeni.id);
-                        widget.u.kalemKaydet(yeni);
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${_etiket.text} eklendi. Yeni poz ölçüsünü gir.')));
-                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => KalemEkrani(u: widget.u, urun: urun)));
-                      },
+              Flexible(
+                child: OutlinedButton.icon(
+                  key: const Key('poz_ekle'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52), padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  icon: const Icon(Icons.add),
+                  label: Text(urun.olcuTipi == OlcuTipi.camSistem ? 'Balkon ekle' : 'Poz ekle', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onPressed: hata != null
+                      ? null
+                      : () {
+                          final yeni = _kalem();
+                          _cizimSakla(yeni.id);
+                          widget.u.kalemKaydet(yeni);
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${_etiket.text} eklendi. Yeni poz ölçüsünü gir.')));
+                          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => KalemEkrani(u: widget.u, urun: urun)));
+                        },
+                ),
               ),
               const SizedBox(width: 8),
             ],
             FilledButton(
               key: const Key('kalem_ekle'),
-              style: FilledButton.styleFrom(minimumSize: const Size(140, 52)),
+              style: FilledButton.styleFrom(minimumSize: const Size(96, 52), padding: const EdgeInsets.symmetric(horizontal: 14)),
               onPressed: hata != null
                   ? null
                   : () {
@@ -698,7 +807,7 @@ class _KalemEkraniState extends State<KalemEkrani> {
 
 /// Basit teknik çizim: kasa, orta kayıtlar ve ölçü çizgileri.
 class _Cizim extends CustomPainter {
-  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok', this.sistem = '', this.panel = 0, this.tasarim = 'Düz', this.acilim = 'Sağa toplanır', this.sabitDog = 'Yok', this.cepheler = const [], this.altSabit = 0.2, this.ustSabit = 0.2, this.ortaKayit = 0, this.jaluzi = 0, this.korkuluk = const [], this.sinekTip = '', this.dukkanKapi = 'Yok'});
+  _Cizim({required this.en, required this.boy, required this.renk, this.kanat = '', this.xler = const [], this.yler = const [], this.en2 = 0, this.aci = 90, this.panjur = 'Yok', this.kupeste = 'Yok', this.sineklik = false, this.zip = false, this.kanatRect = const [], this.kanatAdlari = const [], this.solOran = 1, this.sagOran = 1, this.kirik = 0, this.kirikEnOran = 0, this.kirikBoyOran = 0, this.pervaz = 'Yok', this.sistem = '', this.panel = 0, this.tasarim = 'Düz', this.acilim = 'Sağa toplanır', this.sabitDog = 'Yok', this.cepheler = const [], this.altSabit = 0.2, this.ustSabit = 0.2, this.ortaKayit = 0, this.jaluzi = 0, this.korkuluk = const [], this.sinekTip = '', this.dukkanKapi = 'Yok'});
   final String dukkanKapi;
   final String sinekTip;
   final List<String> korkuluk;
@@ -713,6 +822,7 @@ class _Cizim extends CustomPainter {
   final double kirikEnOran, kirikBoyOran;
   final double solOran, sagOran;
   final List<(double, double, double, double)> kanatRect;
+  final List<String> kanatAdlari;
 
   static (Rect, double) yerlesim(Size s, double en, double boy, double en2, bool panjur) {
     final olcek = ((s.width - 60) / (en + en2)).clamp(0.0, (s.height - 40) / boy);
@@ -725,7 +835,8 @@ class _Cizim extends CustomPainter {
   final double en, boy, en2;
   final Color renk;
   final String kanat;
-  final List<double> xler, yler;
+  /// Kayıt parçaları (mm): (konum, başlangıç, bitiş).
+  final List<(double, double, double)> xler, yler;
   final int aci;
 
   @override
@@ -833,13 +944,14 @@ class _Cizim extends CustomPainter {
       final at = TextPainter(text: TextSpan(text: '$aci°', style: const TextStyle(color: soluk, fontSize: 11)), textDirection: TextDirection.ltr)..layout();
       at.paint(c, Offset(r.right - at.width / 2, r.top - 14));
     }
-    final xs = [for (final v in xler) r.left + v.clamp(0, en) * olcek];
-    final ys = [for (final v in yler) r.top + v.clamp(0, boy) * (r.height / boy)];
-    for (final x in xs) {
-      c.drawLine(Offset(x, r.top), Offset(x, r.bottom), p..strokeWidth = 4);
+    final dy = r.height / boy;
+    for (final (x, a, b) in xler) {
+      final xx = r.left + x.clamp(0, en) * olcek;
+      c.drawLine(Offset(xx, r.top + a * dy), Offset(xx, r.top + b * dy), p..strokeWidth = 4);
     }
-    for (final y in ys) {
-      c.drawLine(Offset(r.left, y), Offset(r.right, y), p..strokeWidth = 4);
+    for (final (y, a, b) in yler) {
+      final yy = r.top + y.clamp(0, boy) * dy;
+      c.drawLine(Offset(r.left + a * olcek, yy), Offset(r.left + b * olcek, yy), p..strokeWidth = 4);
     }
     if (kutu > 0) {
       // Panjur / monoblok kutusu ve lamel çizgileri.
@@ -1357,13 +1469,7 @@ class _Cizim extends CustomPainter {
       final top = cs.fold<int>(0, (a, b) => a + b).clamp(1, 1 << 30);
       const bosluk = 14.0;
       final kullan = pr.width - bosluk * (cs.length - 1);
-      final dagilim = <int>[];
-      var kalan = panel;
-      for (var i = 0; i < cs.length; i++) {
-        final n = i == cs.length - 1 ? kalan : (panel * cs[i] / top).round().clamp(1, max(1, kalan - (cs.length - 1 - i))).toInt();
-        dagilim.add(n);
-        kalan -= n;
-      }
+      final dagilim = camDagit(panel, cs);
       final camlar = <Rect>[];
       var x = pr.left;
       for (var i = 0; i < cs.length; i++) {
@@ -1411,7 +1517,8 @@ class _Cizim extends CustomPainter {
         c.drawLine(Offset(uc - 6 * d, y + 5), Offset(uc, y), ince);
       }
     }
-    for (final b in sistem == 'giyotin' || korkulukMu || sistem.contains('balkon') ? <Rect>[] : kanatlar) {
+    for (final (i, b) in (sistem == 'giyotin' || korkulukMu || sistem.contains('balkon') ? <Rect>[] : kanatlar).indexed) {
+      final kanat = i < kanatAdlari.length ? kanatAdlari[i] : this.kanat;
       final sabit = kanat.startsWith('Sabit') || kanat.startsWith('Lambiri');
       final kb = b.deflate(7);
       if (!sabit && kb.width > 8 && kb.height > 8) {
@@ -1692,7 +1799,7 @@ class _Cizim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cizim o) => o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.sistem != sistem || o.tasarim != tasarim || o.acilim != acilim || o.sabitDog != sabitDog || o.cepheler.join() != cepheler.join() || o.altSabit != altSabit || o.ustSabit != ustSabit || o.ortaKayit != ortaKayit || o.jaluzi != jaluzi || o.korkuluk.join() != korkuluk.join() || o.panel != panel || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.sinekTip != sinekTip || o.dukkanKapi != dukkanKapi || o.zip != zip;
+  bool shouldRepaint(_Cizim o) => o.kanatAdlari.join() != kanatAdlari.join() || o.kanatRect.join() != kanatRect.join() || o.solOran != solOran || o.sagOran != sagOran || o.kirik != kirik || o.pervaz != pervaz || o.sistem != sistem || o.tasarim != tasarim || o.acilim != acilim || o.sabitDog != sabitDog || o.cepheler.join() != cepheler.join() || o.altSabit != altSabit || o.ustSabit != ustSabit || o.ortaKayit != ortaKayit || o.jaluzi != jaluzi || o.korkuluk.join() != korkuluk.join() || o.panel != panel || o.kirikEnOran != kirikEnOran || o.kirikBoyOran != kirikBoyOran || o.en != en || o.boy != boy || o.renk != renk || o.kanat != kanat || o.xler.join() != xler.join() || o.yler.join() != yler.join() || o.en2 != en2 || o.aci != aci || o.panjur != panjur || o.kupeste != kupeste || o.sineklik != sineklik || o.sinekTip != sinekTip || o.dukkanKapi != dukkanKapi || o.zip != zip;
 }
 
 class _Sayac extends StatelessWidget {
