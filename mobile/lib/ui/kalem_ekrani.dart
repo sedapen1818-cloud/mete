@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
+import 'el_cizim_ekrani.dart';
 import 'foto_ekrani.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
@@ -150,6 +151,35 @@ class _KalemEkraniState extends State<KalemEkrani> {
     if (sonuc == null || !mounted) return;
     widget.u.cizimler['${_kalem().id}_foto'] = sonuc;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fotoğraflı görünüm teklife eklenecek.')));
+  }
+
+  /// Usta pencereyi elle çizer; düzeltilmiş şekil ve ölçüler bu ekrana yazılır.
+  Future<void> _elleCiz() async {
+    final s = await Navigator.push<ElCizimSonucu>(context, MaterialPageRoute(builder: (_) => ElCizimEkrani(kalem: _kalem())));
+    if (s == null || !mounted) return;
+    final t = s.taslak;
+    void sec(String grup, bool Function(String) uygun) {
+      final i = urun.gruplar.where((g) => g.ad == grup).firstOrNull?.secenekler.indexWhere((o) => uygun(o.ad)) ?? -1;
+      if (i >= 0) _sec[grup] = i;
+    }
+
+    setState(() {
+      _en.text = '${s.enMm}';
+      _boy.text = '${s.boyMm}';
+      _dikey = t.dikey.adet;
+      _yatay = t.yatay.adet;
+      _kx.text = t.dikey.olculer(s.enMm).join(', ');
+      _ky.text = t.yatay.olculer(s.boyMm).join(', ');
+      _kanatlar
+        ..clear()
+        ..addAll(t.kanatBolmeleri(s.enMm, s.boyMm));
+      final form = t.sagOran != null ? 'Eğimli' : const ['Düz', 'Kırık köşe (sol', 'Kırık köşe (sağ', 'Kırık köşe (iki'][t.kirikKose];
+      sec('Form', (ad) => ad.startsWith(form));
+      if (t.kanat != null) sec('Kanat', (ad) => ad == t.kanat);
+      if (s.sagBoyMm != null) _sagBoy.text = '${s.sagBoyMm}';
+      if (s.kirikEnMm != null) _kirikEn.text = '${s.kirikEnMm}';
+      if (s.kirikBoyMm != null) _kirikBoy.text = '${s.kirikBoyMm}';
+    });
   }
 
   /// Çizimi PNG olarak saklar (teklif PDF'inde müşteriye gösterilir).
@@ -393,6 +423,11 @@ class _KalemEkraniState extends State<KalemEkrani> {
               )),
             ),
           )),
+          if (urun.olcuTipi == OlcuTipi.dograma)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: FilledButton.tonalIcon(key: const Key('elle_ciz'), onPressed: _elleCiz, icon: const Icon(Icons.draw), label: const Text('Elle çiz')),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Wrap(spacing: 0, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [

@@ -6,3 +6,9 @@
 - Katalogda olmayan profil kesiti çizilmez; "kesit verisi yok" gösterilir.
 - Doğrulama: her ölçü çizgisindeki değer modelden gelen mm ile birebir; toplam ölçüler alt ölçülerin toplamına eşit (test).
 - Açılım sembolleri: sol/sağ açılır, çift açılım, vasistas (tepe yukarı), kapı, sürme, sabit.
+
+## Elle çizim (`mobile/lib/domain/el_cizimi.dart`)
+- Çizimden yalnız şekil ve oran alınır; en/boy her zaman ustanın girdiği ölçüdür. Sonuç, usta "Kullan" demeden kaleme yazılmaz.
+- Kayıtlar eşit aralığa ±%5 yakınsa eşit, simetrikse simetrik kabul edilir; değilse 10 mm'ye yuvarlanır. Ustanın yazdığı ya da sürüklediği mm değeri bir daha değiştirilmez.
+- İşaretler: düz çizgi = kayıt, ◁ / ▷ = açılır (menteşe üçgenin ucunda), △ = vasistas, ok = sürme, yan açılım + △ = çift açılım.
+- Sınırlar (kalem modelinden): kayıtlar boydan boyadır, bir pozda tek kanat tipi olur. Bu durumlarda ekranda uyarı gösterilir.
