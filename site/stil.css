@@ -1,0 +1,16 @@
+:root{--ana:#0369a1;--yazi:#0f172a;--soluk:#475569;--cizgi:#e2e8f0;--zemin:#f8fafc}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.65 system-ui,sans-serif;color:var(--yazi);background:#fff}
+a{color:var(--ana)}
+header,main,footer{max-width:860px;margin:auto;padding:20px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.ad{font-weight:700;font-size:20px;color:var(--yazi);text-decoration:none}.ad b{color:var(--ana)}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px}nav a{text-decoration:none;padding:6px 0}
+h1{font-size:32px;line-height:1.2;margin:28px 0 12px;text-wrap:balance}h2{font-size:21px;margin:32px 0 8px}
+.fiyat{border:1px solid var(--cizgi);border-radius:14px;background:var(--zemin);padding:24px;margin:24px 0}
+.fiyat strong{font-size:36px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--cizgi);padding:10px 8px;text-align:left;vertical-align:top}
+.kaydir{overflow-x:auto}
+mark{background:#fef08a;padding:0 4px;border-radius:4px}
+.taslak{background:#fef9c3;padding:10px 20px;text-align:center;font-size:15px}
+footer{border-top:1px solid var(--cizgi);margin-top:48px;color:var(--soluk);font-size:15px}

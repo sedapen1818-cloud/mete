@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Giriş ve abonelik kontrolü -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="aluvizyon"
         android:name="${applicationName}"
