@@ -8,6 +8,7 @@ Kaynak şema: `backend/db/migrations/0001_cekirdek.sql` (users, tenants, üyelik
 - **customer, project** — tenant_id zorunlu, KVKK için saklama süresi.
 - **quote / quote_revision / quote_line** — revizyon başına fiyat listesi sürümü, hesap kural sürümü, satır anlık görüntüsü, para birimi, durum (taslak/gönderildi/onaylandı).
 - **measurement** — kaynak (manuel/AR/foto), güven puanı, onaylayan kullanıcı ve zaman.
+- **odemeler** — abonelik ödemesi, kapsadığı dönem ve varsa iade tutarı.
 - **abonelikler** — kullanıcı başına tek kayıt: durum, bitiş (ADR-006, `supabase/migrations/`).
 - **audit_log** — fiyat ve yetki değişiklikleri.
 

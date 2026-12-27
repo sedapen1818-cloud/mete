@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../domain/abonelik.dart';
 import '../domain/hesap.dart';
 import '../domain/katalog.dart';
 import '../state/oturum.dart';
@@ -16,6 +17,10 @@ class AnaEkran extends StatelessWidget {
   const AnaEkran({super.key, required this.u, this.o});
   final Uygulama u;
   final Oturum? o;
+
+  /// Kullanıcı ne zamana kadar kullanabileceğini görsün.
+  static String? _sure(AbonelikBilgisi? b) =>
+      b == null || b.yonetici || b.bitis == null ? null : '${b.durum.ad} · ${tarihYaz(b.bitis!)} tarihine kadar';
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +52,7 @@ class AnaEkran extends StatelessWidget {
                 icon: const Icon(Icons.account_circle_outlined),
                 onSelected: (f) => f(),
                 itemBuilder: (_) => [
-                  PopupMenuItem(enabled: false, child: Text(o.eposta)),
+                  PopupMenuItem(enabled: false, child: Text([o.eposta, ?_sure(o.bilgi)].join('\n'))),
                   if (o.yonetici)
                     PopupMenuItem(
                       key: const Key('aboneler'),

@@ -15,6 +15,7 @@ class SahteSunucu {
   bool kapali = false;
   bool onayGerekir = false;
   String durum = 'aktif';
+  bool get acik => yonetici || const {'aktif', 'deneme', 'iptal'}.contains(durum);
   bool yonetici = false;
   bool oturumSilindi = false;
   int yenilemeSayisi = 0;
@@ -69,14 +70,16 @@ class SahteSunucu {
         return (204, '');
       case '/rest/v1/rpc/abonelik_durumum':
         if (!yetkili) return (401, '{"code":"PGRST301"}');
-        return (200, jsonEncode([{'durum': durum, 'bitis': bitis.toIso8601String(), 'yonetici': yonetici}]));
+        return (200, jsonEncode([{'durum': durum, 'bitis': bitis.toIso8601String(), 'acik': acik, 'yonetici': yonetici}]));
       case '/rest/v1/abonelikler':
         return yetkili ? (200, jsonEncode(aboneler)) : (401, '{}');
       case '/rest/v1/rpc/abonelik_islem':
         if (!yetkili) return (401, '{}');
         islemler.add(g);
-        aboneler.first['durum'] = g['p_islem'];
-        return (204, '');
+        aboneler.first['durum'] = const {'yil': 'aktif', 'ay': 'aktif'}[g['p_islem']] ?? g['p_islem'];
+        return (200, g['p_islem'] == 'iade' ? '90082' : 'null');
+      case '/rest/v1/rpc/abonelik_iade_kurus':
+        return yetkili ? (200, '90082') : (401, '{}');
     }
     return (404, '{}');
   }
@@ -107,10 +110,15 @@ void main() {
       expect(o.ekran, OturumEkrani.giris);
     });
 
-    test('yalnız aktif abonelik açar', () async {
+    test('iade ve biten süre kapatır; deneme ve iptal dönem sonuna kadar açıktır', () async {
       final o = await girisli();
       expect(o.ekran, OturumEkrani.acik);
-      for (final d in ['iptal', 'iade', 'bitti', 'bekliyor', 'bilinmeyen']) {
+      for (final d in ['deneme', 'iptal']) {
+        s.durum = d;
+        await o.kontrol();
+        expect(o.ekran, OturumEkrani.acik, reason: d);
+      }
+      for (final d in ['iade', 'bitti', 'bekliyor', 'bilinmeyen']) {
         s.durum = d;
         await o.kontrol();
         expect(o.ekran, OturumEkrani.kilitli, reason: d);
@@ -154,19 +162,19 @@ void main() {
       s.saat = s.saat.subtract(const Duration(days: 1));
       await o.kontrol();
       expect(o.ekran, OturumEkrani.kilitli);
-      final b = AbonelikBilgisi(durum: AbonelikDurumu.aktif, yonetici: false, kontrol: DateTime.utc(2027), bitis: DateTime.utc(2027, 1, 2));
+      final b = AbonelikBilgisi(durum: AbonelikDurumu.iptal, acik: true, yonetici: false, kontrol: DateTime.utc(2027), bitis: DateTime.utc(2027, 1, 2));
       expect(b.cevrimdisiAcik(DateTime.utc(2027, 1, 1, 12)), isTrue);
       expect(b.cevrimdisiAcik(DateTime.utc(2027, 1, 2, 1)), isFalse);
     });
 
-    test('iptal edilen, internet kesilince yeniden açılmaz', () async {
+    test('iade edilen, internet kesilince yeniden açılmaz', () async {
       final o = await girisli();
-      s.durum = 'iptal';
+      s.durum = 'iade';
       await o.kontrol();
       s.kapali = true;
       await o.kontrol();
       expect(o.ekran, OturumEkrani.kilitli);
-      expect(o.bilgi!.durum, AbonelikDurumu.iptal);
+      expect(o.bilgi!.durum, AbonelikDurumu.iade);
     });
 
     test('süresi dolan jeton eşzamanlı isteklerde bir kez yenilenir', () async {
@@ -271,7 +279,7 @@ void main() {
     });
 
     testWidgets('şifremi unuttum: yanlış kod, aynı şifre, sonra yeni şifre', (t) async {
-      s.durum = 'iptal';
+      s.durum = 'iade';
       final o = await ac(t);
       await t.enterText(find.byKey(const Key('giris_eposta')), 'k1@ornek.test');
       await t.tap(find.byKey(const Key('sifre_unuttum')));
@@ -293,30 +301,43 @@ void main() {
       await t.enterText(find.byKey(const Key('sifre_yeni')), 'yepyeni-sifre');
       await gonder();
       expect(s.sifre, 'yepyeni-sifre');
-      // Şifre yenilemek iptal kilidini açmaz.
-      expect(find.text('Aboneliğiniz iptal edildi'), findsOneWidget);
+      // Şifre yenilemek iade kilidini açmaz.
+      expect(find.text('Ücretiniz iade edildi'), findsOneWidget);
       expect(find.byKey(const Key('sifre_gonder')), findsNothing);
     });
 
-    testWidgets('yönetici aboneliği onay alarak iptal eder', (t) async {
+    testWidgets('yönetici: ödeme alıp uzatır, iptal eder, kalan tutarı görüp iade eder', (t) async {
       s.yonetici = true;
-      s.aboneler.add({'kullanici_id': 'k2', 'eposta': 'usta@ornek.test', 'ad': 'Usta', 'durum': 'aktif', 'bitis': '2027-05-01T00:00:00Z'});
+      s.aboneler.add({'kullanici_id': 'k2', 'eposta': 'usta@ornek.test', 'ad': 'Usta', 'durum': 'deneme', 'bitis': '2027-05-01T00:00:00Z'});
       await ac(t);
       await gir(t);
-      await t.tap(find.byKey(const Key('hesap')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('aboneler')));
-      await t.pumpAndSettle();
-      expect(find.textContaining('Aktif · bitiş 01.05.2027'), findsOneWidget);
-      await t.tap(find.byKey(const Key('abone_k2')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('islem_iptal')));
-      await t.pumpAndSettle();
-      expect(s.islemler, isEmpty);
-      await t.tap(find.byKey(const Key('abone_onay')));
-      await t.pumpAndSettle();
-      expect(s.islemler, [{'p_kullanici': 'k2', 'p_islem': 'iptal'}]);
-      expect(find.textContaining('İptal edildi'), findsOneWidget);
+      Future<void> bas(String k) async {
+        await t.tap(find.byKey(Key(k)));
+        await t.pumpAndSettle();
+      }
+
+      await bas('hesap');
+      await bas('aboneler');
+      expect(find.textContaining('Ücretsiz deneme · bitiş 01.05.2027'), findsOneWidget);
+      await bas('abone_k2');
+      expect(find.byKey(const Key('islem_iade')), findsNothing);
+      await bas('islem_yil');
+      await t.enterText(find.byKey(const Key('odeme_tutar')), '1.200');
+      await t.pump();
+      await bas('odeme_kaydet');
+      expect(s.islemler.last, {'p_kullanici': 'k2', 'p_islem': 'yil', 'p_kurus': 120000});
+      await bas('abone_k2');
+      await bas('islem_iptal');
+      expect(find.textContaining('01.05.2027 tarihine kadar kullanmaya devam eder'), findsOneWidget);
+      expect(s.islemler, hasLength(1));
+      await bas('abone_onay');
+      expect(s.islemler.last, {'p_kullanici': 'k2', 'p_islem': 'iptal'});
+      await bas('abone_k2');
+      await bas('islem_iade');
+      expect(find.textContaining('900,82'), findsOneWidget);
+      await bas('abone_onay');
+      expect(s.islemler.last, {'p_kullanici': 'k2', 'p_islem': 'iade'});
+      expect(find.textContaining('İade edildi'), findsOneWidget);
     });
   });
 }

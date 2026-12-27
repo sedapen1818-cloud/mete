@@ -301,9 +301,8 @@ class _KilitEkraniState extends State<KilitEkrani> {
     final (baslik, metin) = b == null || b.acik
         ? ('İnternet gerekli', 'Aboneliğiniz kontrol edilemedi. İnternete bağlanıp tekrar deneyin.')
         : switch (b.durum) {
-            AbonelikDurumu.iptal => ('Aboneliğiniz iptal edildi', 'Uygulamayı kullanmak için aboneliğinizi yeniden başlatın.'),
             AbonelikDurumu.iade => ('Ücretiniz iade edildi', 'İade sonrası aboneliğiniz kapandı. Kullanmak için yeniden abone olun.'),
-            AbonelikDurumu.bitti => ('Aboneliğinizin süresi doldu', 'Devam etmek için aboneliğinizi yenileyin.'),
+            AbonelikDurumu.bitti => ('Kullanım süreniz doldu', 'Devam etmek için abone olun ya da aboneliğinizi yenileyin.'),
             _ => ('Aboneliğiniz henüz açılmadı', 'Hesabınız hazır. Aboneliğiniz açılınca uygulamayı kullanabilirsiniz.'),
           };
     return _Sayfa(

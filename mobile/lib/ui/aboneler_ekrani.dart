@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/hesap_servisi.dart';
 import '../domain/abonelik.dart';
+import '../domain/fiyat_tablosu.dart';
+import '../domain/hesap.dart';
 import '../state/oturum.dart';
 import 'tema.dart';
 
@@ -52,33 +54,47 @@ class _AbonelerEkraniState extends State<AbonelerEkrani> {
   }
 
   Future<void> _islem(Abone a, AboneIslemi i) async {
-    if (i.kapatir) {
+    int? kurus;
+    if (i.odemeli) {
+      kurus = await showDialog<int>(context: context, builder: (_) => _OdemeFormu(abone: a, islem: i));
+      if (kurus == null) return;
+    } else {
+      int? iade;
+      if (i == AboneIslemi.iade) {
+        setState(() => _bekle = true);
+        final h = await _dene(() async => iade = await widget.o.iadeKurus(a.id));
+        if (!mounted) return;
+        setState(() => _bekle = false);
+        if (h != null) return _bildir(h);
+      }
       final evet = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: Text(i == AboneIslemi.iade ? 'İade edilip kapatılsın mı?' : 'Abonelik iptal edilsin mi?'),
-          content: Text('${a.eposta} uygulamayı artık kullanamayacak.'
-              '${i == AboneIslemi.iade ? ' Para iadesini ayrıca siz yapmalısınız.' : ''}'),
+          title: Text(iade == null ? 'Abonelik iptal edilsin mi?' : 'İade edilsin mi?'),
+          content: Text(iade == null
+              ? '${a.eposta} ${tarihYaz(a.bitis!)} tarihine kadar kullanmaya devam eder, sonra kapanır.'
+              : 'Kullanılmayan günlerin karşılığı: ${paraYaz(iade!)}\n\n'
+                  '${a.eposta} uygulamayı hemen kullanamaz olur. Parayı siz göndermelisiniz.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-            FilledButton(key: const Key('abone_onay'), onPressed: () => Navigator.pop(c, true), child: const Text('Kapat')),
+            FilledButton(key: const Key('abone_onay'), onPressed: () => Navigator.pop(c, true), child: Text(iade == null ? 'İptal et' : 'İade et')),
           ],
         ),
       );
-      if (evet != true || !mounted) return;
+      if (evet != true) return;
     }
+    if (!mounted) return;
     setState(() => _bekle = true);
-    final h = await _dene(() => widget.o.aboneIslemi(a.id, i));
+    int? sonuc;
+    final h = await _dene(() async => sonuc = await widget.o.aboneIslemi(a.id, i, kurus: kurus));
     if (h == null) await _yukle();
     if (!mounted) return;
     setState(() => _bekle = false);
-    if (h != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(h)));
+    if (h != null) return _bildir(h);
+    if (sonuc != null) _bildir('Abonelik kapandı. Gönderilecek iade: ${paraYaz(sonuc!)}');
   }
 
-  static String _tarih(DateTime t) {
-    final y = t.toLocal();
-    return '${y.day.toString().padLeft(2, '0')}.${y.month.toString().padLeft(2, '0')}.${y.year}';
-  }
+  void _bildir(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +139,7 @@ class _AbonelerEkraniState extends State<AbonelerEkrani> {
             if (a.ad.isNotEmpty) a.eposta,
             [
               a.durum.ad,
-              if (a.durum == AbonelikDurumu.aktif || a.durum == AbonelikDurumu.bitti) 'bitiş ${_tarih(a.bitis!)}',
+              if (a.bitis != null && a.durum != AbonelikDurumu.iade) 'bitiş ${tarihYaz(a.bitis!)}',
             ].join(' · '),
           ].join('\n')),
           trailing: PopupMenuButton<AboneIslemi>(
@@ -133,10 +149,52 @@ class _AbonelerEkraniState extends State<AbonelerEkrani> {
             onSelected: (i) => _islem(a, i),
             itemBuilder: (_) => [
               for (final i in AboneIslemi.values)
-                if (!i.kapatir || a.durum == AbonelikDurumu.aktif || (i == AboneIslemi.iade && a.durum == AbonelikDurumu.iptal))
+                if (i.uygun(a.durum))
                   PopupMenuItem(key: Key('islem_${i.name}'), value: i, child: Text(i.ad)),
             ],
           ),
         ),
+      );
+}
+
+/// Alınan ödeme sorulur; iade tutarı buradan hesaplanır.
+class _OdemeFormu extends StatefulWidget {
+  const _OdemeFormu({required this.abone, required this.islem});
+  final Abone abone;
+  final AboneIslemi islem;
+
+  @override
+  State<_OdemeFormu> createState() => _OdemeFormuState();
+}
+
+class _OdemeFormuState extends State<_OdemeFormu> {
+  int? _kurus;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(widget.islem.ad),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.abone.eposta),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('odeme_tutar'),
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Alınan ödeme', suffixText: '₺', helperText: 'Ücretsizse 0 yazın'),
+              onChanged: (v) => setState(() => _kurus = fiyatOku(v)),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
+          FilledButton(
+            key: const Key('odeme_kaydet'),
+            onPressed: _kurus == null ? null : () => Navigator.pop(context, _kurus),
+            child: const Text('Kaydet'),
+          ),
+        ],
       );
 }

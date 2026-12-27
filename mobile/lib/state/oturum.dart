@@ -110,7 +110,9 @@ class Oturum extends ChangeNotifier {
   }
 
   Future<List<Abone>> aboneler() => _yetkili(servis.aboneler);
-  Future<void> aboneIslemi(String id, AboneIslemi i) => _yetkili((e) => servis.islem(e, id, i));
+  Future<int> iadeKurus(String id) => _yetkili((e) => servis.iadeKurus(e, id));
+  Future<int?> aboneIslemi(String id, AboneIslemi i, {int? kurus}) =>
+      _yetkili((e) => servis.islem(e, id, i, kurus: kurus));
 
   Future<void> _ac(Jeton j) async {
     _nesil++;

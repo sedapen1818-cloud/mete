@@ -179,14 +179,18 @@ class HesapServisi {
     return [for (final e in j) Abone.fromJson((e as Map).cast(), saat())];
   }
 
-  Future<void> islem(String erisim, String aboneId, AboneIslemi i) async {
-    final (kod, j) = await _iste(
-      'POST',
-      '/rest/v1/rpc/abonelik_islem',
-      govde: {'p_kullanici': aboneId, 'p_islem': i.name},
-      erisim: erisim,
-    );
+  /// Şimdi iade edilirse geri ödenecek tutar. Sunucu hesaplar.
+  Future<int> iadeKurus(String erisim, String aboneId) async =>
+      await _rpc(erisim, 'abonelik_iade_kurus', {'p_kullanici': aboneId}) ?? 0;
+
+  /// [kurus] alınan ödeme (yalnız açma/uzatma). İadede iade tutarı döner.
+  Future<int?> islem(String erisim, String aboneId, AboneIslemi i, {int? kurus}) =>
+      _rpc(erisim, 'abonelik_islem', {'p_kullanici': aboneId, 'p_islem': i.name, 'p_kurus': ?kurus});
+
+  Future<int?> _rpc(String erisim, String ad, Map<String, Object> govde) async {
+    final (kod, j) = await _iste('POST', '/rest/v1/rpc/$ad', govde: govde, erisim: erisim);
     if (kod == 401) throw const OturumBitti();
     if (kod >= 300) throw _hata(kod, j);
+    return j as int?;
   }
 }
