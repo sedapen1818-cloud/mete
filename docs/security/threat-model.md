@@ -15,7 +15,7 @@ Esas: OWASP ASVS (API/panel), OWASP MASVS (mobil), KVKK.
 | Bağımlılıklar | Tedarik zinciri | Dependabot, sürüm sabitleme | Eksik |
 | Yedek | Veri kaybı | Günlük yedek, aylık geri yükleme denemesi | Eksik |
 | Çalışma ortamı | .NET 8 desteği bitti | .NET 10 (ADR-001) | Bu PR |
-| Uygulamaya giriş | Aboneliği olmayanın kullanması | Kişisel hesap, sunucudan abonelik kontrolü, iptal/iade kilidi (ADR-006) | Kod hazır, sunucu kurulmadı |
-| Abonelik kaydı | Üyenin kendi aboneliğini açması | RLS + sütun yetkisi, yönetici listesi API'ye kapalı, denetim kaydı, SQL testi | Kod hazır, sunucu kurulmadı |
+| Uygulamaya giriş | Aboneliği olmayanın kullanması | Kişisel hesap, sunucudan abonelik kontrolü, iptal/iade kilidi (ADR-006) | Veritabanı kuruldu, uygulama yayında değil |
+| Abonelik kaydı | Üyenin kendi aboneliğini açması | RLS + sütun yetkisi, yönetici listesi API'ye kapalı, denetim kaydı, SQL testi | Veritabanı kuruldu, uygulama yayında değil |
 | Oturum jetonu (cihaz) | Cihazı ele geçirenin okuması | Şifreli depolama; iş sahibi kararıyla en sona bırakıldı | Eksik |
 | Uygulama kodu | Değiştirilmiş uygulamayla kilidi atlama | Hesap ve veriler sunucuya taşınınca kapanır | Kabul edildi (şimdilik) |

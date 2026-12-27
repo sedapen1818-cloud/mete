@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'data/sunucu.dart';
 import 'state/oturum.dart';
 import 'state/uygulama.dart';
 import 'ui/ana_ekran.dart';
@@ -10,8 +11,12 @@ import 'ui/tema.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final u = Uygulama()..yukle();
-  runApp(AluVizyonApp(uygulama: u));
+  // Tarayıcıdaki deneme linki için: --dart-define=GIRISSIZ=true
+  const girissiz = bool.fromEnvironment('GIRISSIZ');
+  runApp(AluVizyonApp(
+    uygulama: Uygulama()..yukle(),
+    oturum: girissiz ? null : Oturum(hesapServisi()),
+  ));
 }
 
 /// [oturum] verilirse uygulama yalnız aboneliği geçerli kullanıcıya açılır.
