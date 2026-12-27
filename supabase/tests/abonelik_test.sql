@@ -178,4 +178,30 @@ RESET ROLE;
 DO $$ BEGIN
   ASSERT (SELECT count(*) FROM private.abonelik_gecmisi) = 15, 'her değişiklik kaydedilir';
 END $$;
+
+
+-- SMS kapalıyken telefon istenmez; cihaz ve e-posta engeli sürer.
+RESET ROLE;
+\ir ../migrations/20261227230000_sms_kapali.sql
+INSERT INTO auth.users VALUES
+  ('00000000-0000-0000-0000-000000000108', 'g@ornek.test', NULL),
+  ('00000000-0000-0000-0000-000000000109', 'h@ornek.test', NULL),
+  ('00000000-0000-0000-0000-000000000110', 'g+iki@ornek.test', NULL);
+SET ROLE authenticated;
+SET request.uid = '00000000-0000-0000-0000-000000000108';
+DO $$ BEGIN
+  PERFORM public.deneme_baslat('cihaz-g-0123456789');
+  ASSERT (SELECT durum = 'deneme' AND acik AND NOT telefon_gerekli FROM public.abonelik_durumum()), 'telefonsuz deneme';
+END $$;
+SET request.uid = '00000000-0000-0000-0000-000000000109';
+DO $$ BEGIN
+  PERFORM public.deneme_baslat('cihaz-g-0123456789');
+  ASSERT (SELECT deneme_red AND NOT acik FROM public.abonelik_durumum()), 'aynı cihaz';
+END $$;
+SET request.uid = '00000000-0000-0000-0000-000000000110';
+DO $$ BEGIN
+  PERFORM public.deneme_baslat('cihaz-h-0123456789');
+  ASSERT (SELECT deneme_red AND NOT acik FROM public.abonelik_durumum()), 'aynı e-posta kutusu';
+END $$;
+RESET ROLE;
 \echo ABONELIK TESTLERI GECTI
