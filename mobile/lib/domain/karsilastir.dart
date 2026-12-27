@@ -26,6 +26,8 @@ Kalem senaryoUygula(Kalem k, Senaryo s) {
     final i = g.secenekler.indexWhere((x) => x.ad == hedef);
     if (i >= 0) yeni[g.ad] = i;
   }
+  // Seri yalnız malzemesi değişmeyen senaryoda korunur.
+  final ayniMalzeme = aluminyumSecili(k.urun, yeni) == k.aluminyumMu;
   return Kalem(
     id: k.id,
     urun: k.urun,
@@ -35,6 +37,8 @@ Kalem senaryoUygula(Kalem k, Senaryo s) {
     adet: k.adet,
     secimler: yeni,
     ralKodu: k.ralKodu,
+    seriId: ayniMalzeme ? k.seriId : null,
+    seriAd: ayniMalzeme ? k.seriAd : null,
   );
 }
 

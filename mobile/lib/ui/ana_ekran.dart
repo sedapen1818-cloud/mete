@@ -33,8 +33,8 @@ class AnaEkran extends StatelessWidget {
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ArsivEkrani(u: u))),
             ),
             IconButton(
-              tooltip: 'Fiyat paneli',
-              icon: const Icon(Icons.tune),
+              tooltip: 'Yönetici paneli',
+              icon: const Icon(Icons.admin_panel_settings_outlined),
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PanelEkrani(u: u))),
             ),
           ],

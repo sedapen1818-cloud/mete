@@ -11,6 +11,7 @@ Durum: **Onaylandı (2026-12-10, kural sürümü 1; L/U cephe toplamı 2026-12-2
 1. **Malzeme** = profil + cam (+ ek ürünler: sineklik, kepenk, zip...).
    - Alüminyum: profil metre × kg/m × alüminyum kg fiyatı; Excel kesim programı varsa kesim listesindeki toplam kg × kg fiyatı. L/U sürme ve giyotinde her cephe için ayrı kesim listesi çıkar, kg ve cam m² toplanır (iş sahibi onayı 2026-12-27).
    - PVC: mtül × mtül fiyatı.
+   - Pozda yönetici panelinden eklenmiş bir **seri** seçiliyse ortak fiyat yerine serinin fiyatı kullanılır (PVC mtül, alüminyum kg + serinin kg/m ağırlığı; ağırlık boşsa ortalama). Hazır "Seri" katsayısı bu durumda uygulanmaz, diğer katsayılar (Sistem, Kanat, Renk...) uygulanır. Serisiz pozların hesabı değişmez (2026-12-27).
    - Doğrama mtül = çevre + orta kayıtların gerçek boyu; yarım kayıt yalnız geçtiği uzunluk kadar sayılır (2026-12-27).
    - Bir pozda farklı kanat tipleri varsa katsayı, elle çizimde en yüksek katsayılı kanattan alınır; sol/sağ menteşe katsayısı aynıdır.
    - Cam: m² × cam m² fiyatı × cam tipi katsayısı × (1 + cam firesi %).
