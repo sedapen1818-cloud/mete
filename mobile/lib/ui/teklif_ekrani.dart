@@ -288,10 +288,10 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
                       if (s.ekMaliyet != 0)
                         _satir(u.ekler.ekMaliyetAciklama.isEmpty ? 'Ek maliyet' : u.ekler.ekMaliyetAciklama, paraYaz(s.ekMaliyet, pb)),
                       _satir('Nakliye', paraYaz(s.nakliye, pb)),
-                      _satir('Ara toplam', paraYaz(s.araToplam, pb)),
+                      _satir('KDV\'siz toplam', paraYaz(s.araToplam, pb)),
                       _satir('KDV (%${u.ayarlar.kdvPct.toStringAsFixed(0)})', paraYaz(s.kdv, pb)),
                       const Divider(),
-                      _satir('Toplam', paraYaz(s.toplam, pb), kalin: true, key: const Key('genel_toplam')),
+                      _satir('KDV dahil toplam', paraYaz(s.toplam, pb), kalin: true, key: const Key('genel_toplam')),
                     ]),
                   ),
                 ),

@@ -33,9 +33,9 @@ String whatsappMetni({
     b.writeln('${ekler.ekMaliyetAciklama.trim().isEmpty ? 'Ek maliyet' : ekler.ekMaliyetAciklama.trim()}: ${paraYaz(s.ekMaliyet, pb)}');
   }
   b
-    ..writeln('Ara toplam: ${paraYaz(s.araToplam, pb)}')
+    ..writeln('KDV\'siz toplam: ${paraYaz(s.araToplam, pb)}')
     ..writeln('KDV: ${paraYaz(s.kdv, pb)}')
-    ..writeln('*Toplam: ${paraYaz(s.toplam, pb)}*')
+    ..writeln('*KDV dahil toplam: ${paraYaz(s.toplam, pb)}*')
     ..write('Teklif ${ayarlar.teklifGecerlilikGun} gün geçerlidir.');
   if (ayarlar.firmaTelefon.trim().isNotEmpty) b.write('\nTel: ${ayarlar.firmaTelefon}');
   return b.toString();

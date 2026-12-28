@@ -22,7 +22,7 @@
 - Zip perde, tavan zip, otomatik geçiş: yalnız dış çerçeve.
 
 ## Teklif PDF'i (`mobile/lib/data/teklif_pdf.dart`, `mobile/lib/ui/urun_cizimi.dart`)
-- Sıra: kalem tablosu ve toplam, her poz için kart (ölçülü çizim, altında görünüm ve detay), en altta malzeme kalitesi ve teknik değerler.
+- Sıra: teklif sırasıyla ölçülü çizimler, her pozun görünüm ve detayı, fiyat tablosu (KDV'siz toplam, KDV, KDV dahil toplam), en altta malzeme kalitesi ve teknik değerler.
 - Çizimler PDF hazırlanırken kalemden üretilir, ekran görüntüsü kullanılmaz. Uygulama yeniden açılsa da, arşivden de aynı çizim çıkar.
 - Ölçü çizgileri kalemdeki mm değerini yazar. Yazı çizgiye sığmazsa çizimde atlanır; kayıt yerleri detay listesindedir.
 - Malzeme bölümü yöneticinin panelde (Firma) yazdığı fabrika verisidir. Boşsa bölüm çıkmaz, uygulama değer uydurmaz. Arşivdeki teklif kendi metnini saklar.

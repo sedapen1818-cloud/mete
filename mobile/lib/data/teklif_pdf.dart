@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/services.dart' show Uint8List, rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -95,26 +97,54 @@ Future<Uint8List> teklifPdf({
         ]),
       );
 
-  /// Üstte ölçülü çizim, altta görünüm ve detay. Kart sayfa ortasında bölünmez.
-  pw.Widget urunKarti(Kalem k) {
-    final cizim = cizimler[k.id], uc = cizimler['${k.id}_3d'], foto = cizimler['${k.id}_foto'];
-    pw.Widget altBaslik(String t) => pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 3),
-          child: pw.Text(t, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: _gri)),
-        );
-    return pw.Inseparable(
-      child: pw.Container(
-        margin: const pw.EdgeInsets.only(bottom: 10),
+  pw.Widget kart(Kalem k, pw.Widget icerik) => pw.Container(
         decoration: pw.BoxDecoration(border: pw.Border.all(color: _acik, width: 1.2)),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
           pw.Container(
             color: _acik,
             padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            child: pw.Text('${k.etiket} · ${k.urun.ad}', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: _lacivert)),
+            child: pw.Text('${k.etiket} · ${k.urun.ad}', maxLines: 1, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: _lacivert)),
           ),
-          if (cizim != null) pw.Container(height: 178, alignment: pw.Alignment.center, padding: const pw.EdgeInsets.all(3), child: pw.Image(pw.MemoryImage(cizim), fit: pw.BoxFit.contain)),
+          icerik,
+        ]),
+      );
+
+  /// Ölçülü çizimler teklif sırasıyla, yan yana ikişer.
+  pw.Widget cizimSatiri(int i) => pw.Padding(
+        padding: const pw.EdgeInsets.only(bottom: 10),
+        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          for (final (n, k) in [kalemler[i], if (i + 1 < kalemler.length) kalemler[i + 1]].indexed) ...[
+            if (n > 0) pw.SizedBox(width: 10),
+            pw.SizedBox(
+              width: 256,
+              child: kart(
+                k,
+                pw.Container(
+                  height: 182,
+                  alignment: pw.Alignment.center,
+                  padding: const pw.EdgeInsets.all(3),
+                  child: cizimler[k.id] == null ? null : pw.Image(pw.MemoryImage(cizimler[k.id]!), fit: pw.BoxFit.contain),
+                ),
+              ),
+            ),
+          ],
+        ]),
+      );
+
+  /// Görünüm ve detay. Kart sayfa ortasında bölünmez.
+  pw.Widget detayKarti(Kalem k) {
+    final uc = cizimler['${k.id}_3d'], foto = cizimler['${k.id}_foto'];
+    pw.Widget altBaslik(String t) => pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 3),
+          child: pw.Text(t, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: _gri)),
+        );
+    return pw.Inseparable(
+      child: pw.Padding(
+        padding: const pw.EdgeInsets.only(bottom: 10),
+        child: kart(
+          k,
           pw.Padding(
-            padding: const pw.EdgeInsets.fromLTRB(8, 2, 8, 8),
+            padding: const pw.EdgeInsets.fromLTRB(8, 5, 8, 8),
             child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
               if (uc != null || foto != null)
                 pw.Container(
@@ -133,7 +163,7 @@ Future<Uint8List> teklifPdf({
               ),
             ]),
           ),
-        ]),
+        ),
       ),
     );
   }
@@ -159,8 +189,20 @@ Future<Uint8List> teklifPdf({
             ),
           ]),
           pw.Container(height: 2, color: _mavi, margin: const pw.EdgeInsets.symmetric(vertical: 12)),
+          // Başlıklar ilk kartla aynı sayfada kalır.
+          if (kalemler.any((k) => cizimler.containsKey(k.id))) ...[
+            pw.Inseparable(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [baslik('Çizimler'), cizimSatiri(0)])),
+            for (var i = 2; i < kalemler.length; i += 2) cizimSatiri(i),
+          ],
+          if (kalemler.isNotEmpty) ...[
+            pw.Inseparable(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [baslik('Detaylar'), detayKarti(kalemler.first)])),
+            for (final k in kalemler.skip(1)) detayKarti(k),
+          ],
+          // Fiyat tablosu ve toplam, bir sayfaya sığıyorsa bölünmez.
+          pw.NewPage(freeSpace: min(650, 200 + 24.0 * kalemler.length)),
+          baslik('Fiyat'),
           pw.TableHelper.fromTextArray(
-            headers: ['Poz', 'Ürün', 'Ölçü (mm)', 'Adet', 'Seçenekler', 'Tutar'],
+            headers: ['Poz', 'Ürün', 'Ölçü (mm)', 'Adet', 'Tutar (KDV\'siz)'],
             data: [
               for (var i = 0; i < kalemler.length; i++)
                 [
@@ -168,7 +210,6 @@ Future<Uint8List> teklifPdf({
                   kalemler[i].urun.ad,
                   kalemler[i].urun.olcuTipi == OlcuTipi.dogrusal ? '${kalemler[i].enMm}' : '${kalemler[i].enMm} × ${kalemler[i].boyMm}',
                   '${kalemler[i].adet}',
-                  [for (final d in kalemler[i].detaylar) if (kalemler[i].urun.gruplar.any((g) => g.ad == d.$1)) d.$2].join(' · '),
                   para(sonuc.kalemler[i].netKurus),
                 ],
             ],
@@ -180,26 +221,25 @@ Future<Uint8List> teklifPdf({
             oddRowDecoration: const pw.BoxDecoration(color: _acik),
             cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5),
             columnWidths: {
-              0: const pw.FixedColumnWidth(54),
+              0: const pw.FlexColumnWidth(),
               1: const pw.FlexColumnWidth(2),
               2: const pw.FixedColumnWidth(72),
               3: const pw.FixedColumnWidth(32),
-              4: const pw.FlexColumnWidth(3),
-              5: const pw.FixedColumnWidth(80),
+              4: const pw.FixedColumnWidth(110),
             },
             cellAlignments: {
               2: pw.Alignment.center,
               3: pw.Alignment.center,
-              5: pw.Alignment.centerRight,
+              4: pw.Alignment.centerRight,
             },
             headerAlignments: {
               2: pw.Alignment.center,
               3: pw.Alignment.center,
-              5: pw.Alignment.centerRight,
+              4: pw.Alignment.centerRight,
             },
           ),
           pw.SizedBox(height: 14),
-          pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Inseparable(child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             pw.Expanded(
               child: pw.Padding(
                 padding: const pw.EdgeInsets.only(right: 20, top: 4),
@@ -218,18 +258,13 @@ Future<Uint8List> teklifPdf({
                 ],
                 if (sonuc.ekMaliyet != 0)
                   toplamSatir(ekler.ekMaliyetAciklama.trim().isEmpty ? 'Ek maliyet' : ekler.ekMaliyetAciklama.trim(), para(sonuc.ekMaliyet)),
-                toplamSatir('Ara toplam (nakliye dahil)', para(sonuc.araToplam)),
+                toplamSatir('KDV\'siz toplam (nakliye dahil)', para(sonuc.araToplam)),
                 toplamSatir('KDV (%${_yuzde(ayarlar.kdvPct)})', para(sonuc.kdv)),
                 pw.SizedBox(height: 4),
-                toplamSatir('GENEL TOPLAM', para(sonuc.toplam), vurgu: true),
+                toplamSatir('KDV DAHİL TOPLAM', para(sonuc.toplam), vurgu: true),
               ]),
             ),
-          ]),
-          if (kalemler.any((k) => cizimler.containsKey(k.id))) ...[
-            // Başlık ilk çizimle aynı sayfada kalır.
-            pw.Inseparable(child: pw.Column(children: [baslik('Ürün çizimleri ve detayları'), urunKarti(kalemler.first)])),
-            for (final k in kalemler.skip(1)) urunKarti(k),
-          ],
+          ])),
           if (malzeme.isNotEmpty) ...[
             baslik('Malzeme kalitesi ve teknik değerler'),
             for (final (ad, deger) in malzeme) detaySatiri(ad, deger, genislik: 180),
@@ -281,7 +316,7 @@ Future<Uint8List> teklifPdf({
       ]),
     ),
     build: (ctx) => [
-      for (final w in govde) pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 36), child: w),
+      for (final w in govde) w is pw.NewPage ? w : pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 36), child: w),
     ],
   ));
   return doc.save();

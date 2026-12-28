@@ -127,10 +127,10 @@ class _KayitEkraniState extends State<KayitEkrani> {
                 if (k.ekMaliyet != 0)
                   _satir(k.ekler.ekMaliyetAciklama.isEmpty ? 'Ek maliyet' : k.ekler.ekMaliyetAciklama, k.ekMaliyet),
                 _satir('Nakliye', k.nakliye),
-                _satir('Ara toplam', k.araToplam),
+                _satir('KDV\'siz toplam', k.araToplam),
                 _satir('KDV', k.kdv),
                 const Divider(),
-                _satir('Toplam', k.toplam, kalin: true),
+                _satir('KDV dahil toplam', k.toplam, kalin: true),
               ]),
             ),
           ),

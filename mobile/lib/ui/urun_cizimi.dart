@@ -773,7 +773,7 @@ class UrunCizimi extends CustomPainter {
           c.drawLine(Offset(x - bosluk / 2, r.top - 6), Offset(x - bosluk / 2, r.bottom + 6), Paint()..color = const Color(0xFF0F172A)..strokeWidth = 3);
         }
         final tp = TextPainter(text: TextSpan(text: '${i + 1}. cephe ${cs[i]}', style: const TextStyle(fontSize: 10, color: Color(0xFF0F172A))), textDirection: TextDirection.ltr)..layout();
-        tp.paint(c, Offset(fr.center.dx - tp.width / 2, fr.top + 2));
+        if (yazi == CizimYazisi.ekran) tp.paint(c, Offset(fr.center.dx - tp.width / 2, fr.top + 2));
         final n = max(1, dagilim[i]);
         for (var j = 0; j < n; j++) {
           camlar.add(Rect.fromLTWH(fr.left + fr.width * j / n, fr.top, fr.width / n, fr.height));
