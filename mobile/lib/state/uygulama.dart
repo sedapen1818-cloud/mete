@@ -20,7 +20,8 @@ class Uygulama extends ChangeNotifier {
   ProjeTuru proje = projeTurleri.first;
   String musteriAdi = '';
 
-  /// Poz id → 3D çizim görüntüsü (PNG); teklif PDF'ine eklenir.
+  /// 'pozId_foto' → fotoğraflı görünüm (PNG); teklif PDF'ine eklenir.
+  /// Ürün çizimleri burada durmaz, PDF hazırlanırken kalemden üretilir.
   final Map<String, Uint8List> cizimler = {};
   String musteriTelefon = '';
   int daireSayisi = 1;

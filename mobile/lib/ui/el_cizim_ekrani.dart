@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../domain/el_cizimi.dart';
 import '../domain/hesap.dart';
 import 'cizim_ortak.dart';
-import 'kalem_ekrani.dart' show kanatSembolu;
+import 'urun_cizimi.dart' show kanatSembolu;
 import 'tema.dart';
 
 /// Çizim ekranından kalem ekranına dönen sonuç.
