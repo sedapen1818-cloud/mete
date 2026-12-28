@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../data/paylas.dart';
 import '../data/teklif_pdf.dart';
 import '../domain/hesap.dart';
 import '../domain/teklif_kaydi.dart';
 import '../state/uygulama.dart';
+import 'pdf_ekrani.dart';
 import 'tema.dart';
 import 'teklif_ekrani.dart';
+import 'urun_cizimi.dart';
 
 /// Kaydedilmiş teklifler. Tutarlar kayıt anındaki fiyatlarla sabittir.
 class ArsivEkrani extends StatelessWidget {
@@ -72,8 +73,10 @@ class _KayitEkraniState extends State<KayitEkrani> {
         musteriAdi: k.musteriAdi.isEmpty ? 'Sayın Müşterimiz' : k.musteriAdi,
         projeTuru: k.projeAd,
         tarih: k.tarih,
+        no: k.etiket,
+        cizimler: await teklifCizimleri(k.kalemler),
       );
-      await pdfPaylas(b, 'teklif-${k.etiket.replaceAll(' ', '-')}.pdf');
+      if (mounted) await pdfGoster(context, b, 'teklif-${k.etiket.replaceAll(' ', '-')}.pdf');
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('İşlem yapılamadı: $e')));
     } finally {

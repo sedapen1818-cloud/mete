@@ -123,6 +123,7 @@ class FiyatAyarlari {
   FiyatAyarlari({
     this.firmaAdi = 'Firma Adı',
     this.firmaTelefon = '',
+    this.malzemeBilgisi = '',
     this.paraBirimi = ParaBirimi.tryTl,
     Map<String, UrunFiyati>? urunFiyatlari,
     this.pvcMtul = 25000,
@@ -182,6 +183,10 @@ class FiyatAyarlari {
 
   final String firmaAdi;
   final String firmaTelefon;
+
+  /// Teklifin en altına yazılan malzeme kalitesi ve teknik değerler (fabrika
+  /// verisi, kullanıcı girer). Her satır 'Ad: değer' ya da düz yazıdır.
+  final String malzemeBilgisi;
   final ParaBirimi paraBirimi;
   final Map<String, UrunFiyati> urunFiyatlari;
   /// PVC ortak metretül fiyatı (doğrama: kasa + kanat + kayıt metresi).
@@ -212,6 +217,7 @@ class FiyatAyarlari {
   FiyatAyarlari kopya({
     String? firmaAdi,
     String? firmaTelefon,
+    String? malzemeBilgisi,
     ParaBirimi? paraBirimi,
     Map<String, UrunFiyati>? urunFiyatlari,
     int? pvcMtul,
@@ -235,6 +241,7 @@ class FiyatAyarlari {
       FiyatAyarlari(
         firmaAdi: firmaAdi ?? this.firmaAdi,
         firmaTelefon: firmaTelefon ?? this.firmaTelefon,
+        malzemeBilgisi: malzemeBilgisi ?? this.malzemeBilgisi,
         paraBirimi: paraBirimi ?? this.paraBirimi,
         urunFiyatlari: urunFiyatlari ?? this.urunFiyatlari,
         pvcMtul: pvcMtul ?? this.pvcMtul,
@@ -259,6 +266,7 @@ class FiyatAyarlari {
   Map<String, Object> toJson() => {
         'firmaAdi': firmaAdi,
         'firmaTelefon': firmaTelefon,
+        'malzemeBilgisi': malzemeBilgisi,
         'paraBirimi': paraBirimi.kod,
         'urunFiyatlari': urunFiyatlari.map((k, v) => MapEntry(k, v.toJson())),
         'pvcMtul': pvcMtul,
@@ -303,6 +311,7 @@ class FiyatAyarlari {
     return FiyatAyarlari(
       firmaAdi: s('firmaAdi', d.firmaAdi),
       firmaTelefon: s('firmaTelefon', d.firmaTelefon),
+      malzemeBilgisi: s('malzemeBilgisi', d.malzemeBilgisi),
       paraBirimi: ParaBirimi.values.where((e) => e.kod == j['paraBirimi']).firstOrNull ?? d.paraBirimi,
       urunFiyatlari: uf,
       pvcMtul: i(j['pvcMtul'], d.pvcMtul),

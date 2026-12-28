@@ -20,3 +20,9 @@
 - Kış bahçesi: ön cephede dik çizgi = ara kutu profil, dikdörtgen = ön kapı.
 - Kepenk: üst yatay çizgi = kutu. Seksiyonel: iç dikdörtgen = yaya kapısı. Kompozit: üstte dikdörtgen = kapı üstü tabela, boydan çizgi = cephe bandı. Sineklik: üçgen / yatay ok / dik ok / zikzak = menteşeli / sürme / stor / plise.
 - Zip perde, tavan zip, otomatik geçiş: yalnız dış çerçeve.
+
+## Teklif PDF'i (`mobile/lib/data/teklif_pdf.dart`, `mobile/lib/ui/urun_cizimi.dart`)
+- Sıra: kalem tablosu ve toplam, her poz için kart (ölçülü çizim, altında görünüm ve detay), en altta malzeme kalitesi ve teknik değerler.
+- Çizimler PDF hazırlanırken kalemden üretilir, ekran görüntüsü kullanılmaz. Uygulama yeniden açılsa da, arşivden de aynı çizim çıkar.
+- Ölçü çizgileri kalemdeki mm değerini yazar. Yazı çizgiye sığmazsa çizimde atlanır; kayıt yerleri detay listesindedir.
+- Malzeme bölümü yöneticinin panelde (Firma) yazdığı fabrika verisidir. Boşsa bölüm çıkmaz, uygulama değer uydurmaz. Arşivdeki teklif kendi metnini saklar.

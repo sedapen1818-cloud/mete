@@ -7,7 +7,9 @@ import '../domain/karsilastir.dart';
 import '../domain/para.dart';
 import '../state/uygulama.dart';
 import 'kalem_ekrani.dart';
+import 'pdf_ekrani.dart';
 import 'tema.dart';
+import 'urun_cizimi.dart';
 
 /// 4. adım: teklif özeti, PDF ve WhatsApp.
 class TeklifEkrani extends StatefulWidget {
@@ -65,18 +67,22 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
     }
   }
 
-  Future<void> _pdf() => _calistir(() async {
+  /// PDF'i hazırlar; önizler ya da doğrudan paylaşım menüsünü açar.
+  Future<void> _pdf({required bool onizle}) => _calistir(() async {
         final b = await teklifPdf(
           kalemler: u.kalemler,
           ayarlar: u.ayarlar,
           musteriAdi: u.musteriAdi.isEmpty ? 'Sayın Müşterimiz' : u.musteriAdi,
           projeTuru: u.proje.ad,
-          cizimler: u.cizimler,
+          cizimler: {...u.cizimler, ...await teklifCizimleri(u.kalemler)},
           ekler: u.ekler,
         );
-        await pdfPaylas(b, 'teklif-${teklifNo(DateTime.now())}.pdf');
+        if (!mounted) return;
+        final ad = 'teklif-${teklifNo(DateTime.now())}.pdf';
+        await (onizle ? pdfGoster(context, b, ad) : pdfPaylas(b, ad, konum: paylasimKonumu(context)));
       });
 
+  /// Yalnız kısa yazı; WhatsApp bağlantısı dosya taşıyamaz.
   Future<void> _wa() => _calistir(() => whatsappAc(
         whatsappMetni(
           kalemler: u.kalemler,
@@ -108,6 +114,12 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
                       final k = await u.teklifKaydet();
                       m.showSnackBar(SnackBar(content: Text('${k.etiket} arşive kaydedildi')));
                     },
+            ),
+            IconButton(
+              key: const Key('wa_mesaj'),
+              tooltip: 'WhatsApp kısa mesaj (PDF\'siz)',
+              icon: const Icon(Icons.chat_outlined),
+              onPressed: _mesgul || u.kalemler.isEmpty ? null : _wa,
             ),
             IconButton(
               tooltip: 'Yeni teklif',
@@ -291,23 +303,18 @@ class _TeklifEkraniState extends State<TeklifEkrani> {
               child: Row(children: [
                 Expanded(
                   child: OutlinedButton.icon(
+                    key: const Key('pdf_onizle'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                    onPressed: _mesgul || u.kalemler.isEmpty ? null : _pdf,
+                    onPressed: _mesgul || u.kalemler.isEmpty ? null : () => _pdf(onizle: true),
                     icon: const Icon(Icons.picture_as_pdf_outlined),
-                    label: const Text('PDF teklif'),
+                    label: const Text('Önizle'),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      backgroundColor: const Color(0xFF22C55E),
-                      foregroundColor: const Color(0xFF052E16),
-                    ),
-                    onPressed: _mesgul || u.kalemler.isEmpty ? null : _wa,
-                    icon: const Icon(Icons.chat_outlined),
-                    label: const Text('WhatsApp'),
+                  child: PdfGonderDugmesi(
+                    key: const Key('pdf_gonder'),
+                    basildi: _mesgul || u.kalemler.isEmpty ? null : () => _pdf(onizle: false),
                   ),
                 ),
               ]),

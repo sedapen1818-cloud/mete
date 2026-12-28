@@ -222,6 +222,42 @@ class Kalem {
           if (seriAd != null && g.ad == 'Marka') 'Yok' else if (seriAd != null && g.ad == 'Seri') seriAd! else if (g.ad == 'Kanat' && kanatTipleri.isNotEmpty) {for (final i in kanatlar) kanatAdi(i)}.join(' + ') else secim(g).ad,
       ].where((s) => s != 'Yok').map((s) => s == 'RAL (özel kod)' ? ralEtiketi : s).join(' · ');
 
+  /// Müşteriye giden teklifteki detay satırları: (ad, değer). 'Yok' olanlar yazılmaz.
+  /// Marka ekranda seçtirilmediği için yazılmaz; seçilmemiş marka teklife geçmesin.
+  List<(String, String)> get detaylar {
+    String mm(Iterable<num> v) => '${v.map((x) => x.round()).join(' / ')} mm';
+    final kis = urun.id == 'kis_bahcesi';
+    final sabit = secimAdi('Sabit doğrama', 'Yok').toLowerCase();
+    return [
+      if (urun.olcuTipi == OlcuTipi.dogrusal)
+        ('Uzunluk', mm([enMm]))
+      else if (kis) ...[
+        ('Genişlik × derinlik', '$enMm × $boyMm mm'),
+        ('Ön / arka yükseklik', mm([onYuk, arkaYuk])),
+      ] else ...[
+        if (cepheSayisi > 1) ('Cephe enleri', mm(cepheler)) else ('En', mm([enMm])),
+        if (egimliMi) ('Sol / sağ yükseklik', mm([boyMm, sagBoy])) else ('Boy', mm([boyMm])),
+      ],
+      ('Adet', '$adet'),
+      if (aciliMi) ('Köşe açısı / 2. kol', '${aciDerece ?? 90}° / ${en2Mm ?? 0} mm'),
+      if (kirikKose != 0) ('Kırık köşe', '${kirikEn.round()} × ${kirikBoy.round()} mm'),
+      if (dikeyKayit > 0) ('Dikey kayıt (soldan)', mm(dikeyKonumlar)),
+      if (yatayKayit > 0) ('Yatay kayıt (üstten)', mm(yatayKonumlar)),
+      if (sabit.contains('altta')) ('Alt sabit yükseklik', mm([altSabitMm ?? 400])),
+      if (sabit.contains('üstte')) ('Üst sabit yükseklik', mm([ustSabitMm ?? 400])),
+      if (!kis && secimAdi('Orta kayıt', 'Yok') == 'Var') ('Orta kayıt (alttan)', mm([ortaKayitMm ?? 1000])),
+      for (final g in urun.gruplar)
+        if (g.ad != 'Marka' && (!kis || !g.ad.endsWith(' cephe') || kisAcikCepheler.contains(g.ad)))
+          if (switch (g.ad) {
+            'Seri' => seriAd ?? secim(g).ad,
+            'Kanat' when kanatTipleri.isNotEmpty => {for (final i in kanatlar) kanatAdi(i)}.join(' + '),
+            _ => secim(g).ad == 'RAL (özel kod)' ? ralEtiketi : secim(g).ad,
+          }
+              case final d when d != 'Yok')
+            (g.ad, d),
+    ];
+  }
+
   /// Doğramada malzeme alüminyum mu (Sistem / Tip seçiminden)?
   bool get aluminyumMu => aluminyumSecili(urun, secimler);
 

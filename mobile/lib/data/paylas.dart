@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -53,10 +54,13 @@ Future<void> whatsappAc(String metin, {String? telefon}) async {
   }
 }
 
-Future<void> pdfPaylas(Uint8List pdf, String dosyaAdi) async {
+/// PDF dosyasını paylaşım menüsüne verir (WhatsApp, e-posta...). Alıcıyı kullanıcı
+/// seçer. [konum] iPad'de menünün çıkacağı yerdir; orada zorunludur.
+Future<void> pdfPaylas(Uint8List pdf, String dosyaAdi, {Rect? konum}) async {
   final ad = dosyaAdi.toLowerCase().endsWith('.pdf') ? dosyaAdi : '$dosyaAdi.pdf';
   await SharePlus.instance.share(ShareParams(
     files: [XFile.fromData(pdf, name: ad, mimeType: 'application/pdf')],
     fileNameOverrides: [ad],
+    sharePositionOrigin: konum,
   ));
 }

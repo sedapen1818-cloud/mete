@@ -4,6 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../domain/ayarlar.dart';
 import '../domain/hesap.dart';
+import '../domain/katalog.dart';
 
 const _lacivert = PdfColor.fromInt(0xFF0A1A33);
 const _mavi = PdfColor.fromInt(0xFF38BDF8);
@@ -17,19 +18,28 @@ String teklifNo(DateTime t) =>
 
 String _yuzde(double x) => x == x.roundToDouble() ? x.toInt().toString() : x.toString();
 
-/// A4 teklif PDF'i üretir. [font]/[fontBold] verilmezse assets'ten Noto Sans yüklenir.
+/// 'Ad: değer' satırlarını ayırır; iki noktasız satır başlıksız yazılır.
+List<(String, String)> malzemeSatirlari(String metin) => [
+      for (final s in metin.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty))
+        if (s.indexOf(':') case final i when i > 0 && i < s.length - 1) (s.substring(0, i).trim(), s.substring(i + 1).trim()) else ('', s),
+    ];
+
+/// A4 teklif PDF'i üretir. [cizimler]: 'id' ölçülü çizim, 'id_3d' görünüm,
+/// 'id_foto' fotoğraflı görünüm (PNG). [font]/[fontBold] verilmezse assets'ten Noto Sans yüklenir.
 Future<Uint8List> teklifPdf({
   required List<Kalem> kalemler,
   required FiyatAyarlari ayarlar,
   required String musteriAdi,
   required String projeTuru,
   DateTime? tarih,
+  String? no,
   pw.Font? font,
   pw.Font? fontBold,
   Map<String, Uint8List> cizimler = const {},
   TeklifEkleri ekler = const TeklifEkleri(),
 }) async {
   final t = tarih ?? DateTime.now();
+  final belgeNo = no ?? teklifNo(t);
   final normal = font ?? pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'));
   final kalin = fontBold ??
       (font ?? pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Bold.ttf')));
@@ -39,7 +49,7 @@ Future<Uint8List> teklifPdf({
 
   final doc = pw.Document(
     theme: pw.ThemeData.withFont(base: normal, bold: kalin),
-    title: 'Teklif ${teklifNo(t)}',
+    title: 'Teklif $belgeNo',
     author: ayarlar.firmaAdi,
   );
 
@@ -69,53 +79,69 @@ Future<Uint8List> teklifPdf({
         ]),
       );
 
-  doc.addPage(pw.MultiPage(
-    pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.fromLTRB(0, 0, 0, 28),
-    header: (ctx) => ctx.pageNumber == 1
-        ? pw.Container(
-            color: _lacivert,
-            padding: const pw.EdgeInsets.fromLTRB(36, 28, 36, 22),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                  pw.Text(ayarlar.firmaAdi,
-                      style: pw.TextStyle(
-                          fontSize: 18, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
-                  if (ayarlar.firmaTelefon.trim().isNotEmpty)
-                    pw.Padding(
-                      padding: const pw.EdgeInsets.only(top: 4),
-                      child: pw.Text('Tel: ${ayarlar.firmaTelefon}',
-                          style: const pw.TextStyle(fontSize: 10, color: _mavi)),
-                    ),
-                ]),
-                pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                  pw.Text('TEKLİF',
-                      style: pw.TextStyle(
-                          fontSize: 24,
-                          color: _mavi,
-                          fontWeight: pw.FontWeight.bold,
-                          letterSpacing: 2)),
-                  pw.Text(teklifNo(t), style: const pw.TextStyle(fontSize: 9, color: PdfColors.white)),
-                ]),
-              ],
-            ),
-          )
-        : pw.SizedBox(height: 28),
-    footer: (ctx) => pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 36),
-      child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        pw.Text(ayarlar.firmaAdi, style: const pw.TextStyle(fontSize: 8, color: _gri)),
-        pw.Text('Sayfa ${ctx.pageNumber}/${ctx.pagesCount}',
-            style: const pw.TextStyle(fontSize: 8, color: _gri)),
-      ]),
-    ),
-    build: (ctx) => [
-      pw.Padding(
-        padding: const pw.EdgeInsets.fromLTRB(36, 20, 36, 0),
+  pw.Widget baslik(String t) => pw.Container(
+        margin: const pw.EdgeInsets.only(top: 18, bottom: 8),
+        padding: const pw.EdgeInsets.only(bottom: 4),
+        decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _mavi, width: 1.5))),
+        child: pw.Row(children: [pw.Text(t, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: _lacivert))]),
+      );
+
+  pw.Widget detaySatiri(String ad, String deger, {double genislik = 95}) => pw.Container(
+        padding: const pw.EdgeInsets.symmetric(vertical: 1.6),
+        decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _acik))),
+        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          if (ad.isNotEmpty) pw.SizedBox(width: genislik, child: pw.Text(ad, style: const pw.TextStyle(fontSize: 8, color: _gri))),
+          pw.Expanded(child: pw.Text(deger, style: const pw.TextStyle(fontSize: 8.5, color: _lacivert))),
+        ]),
+      );
+
+  /// Üstte ölçülü çizim, altta görünüm ve detay. Kart sayfa ortasında bölünmez.
+  pw.Widget urunKarti(Kalem k) {
+    final cizim = cizimler[k.id], uc = cizimler['${k.id}_3d'], foto = cizimler['${k.id}_foto'];
+    pw.Widget altBaslik(String t) => pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 3),
+          child: pw.Text(t, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: _gri)),
+        );
+    return pw.Inseparable(
+      child: pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 10),
+        decoration: pw.BoxDecoration(border: pw.Border.all(color: _acik, width: 1.2)),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+          pw.Container(
+            color: _acik,
+            padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            child: pw.Text('${k.etiket} · ${k.urun.ad}', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: _lacivert)),
+          ),
+          if (cizim != null) pw.Container(height: 178, alignment: pw.Alignment.center, padding: const pw.EdgeInsets.all(3), child: pw.Image(pw.MemoryImage(cizim), fit: pw.BoxFit.contain)),
+          pw.Padding(
+            padding: const pw.EdgeInsets.fromLTRB(8, 2, 8, 8),
+            child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              if (uc != null || foto != null)
+                pw.Container(
+                  width: 200,
+                  margin: const pw.EdgeInsets.only(right: 12),
+                  child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                    if (uc != null) ...[altBaslik('Görünüm'), pw.Image(pw.MemoryImage(uc), height: 118, fit: pw.BoxFit.contain)],
+                    if (foto != null) ...[altBaslik('Yerinde görünüm'), pw.Image(pw.MemoryImage(foto), height: 118, fit: pw.BoxFit.contain)],
+                  ]),
+                ),
+              pw.Expanded(
+                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+                  altBaslik('Detay'),
+                  for (final (ad, deger) in k.detaylar) detaySatiri(ad, deger),
+                ]),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  // Her parça ayrı verilir ki çok pozlu teklif sayfalara bölünebilsin.
+  final malzeme = malzemeSatirlari(ayarlar.malzemeBilgisi);
+  final govde = <pw.Widget>[
+          pw.SizedBox(height: 20),
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             pw.Expanded(
               child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -125,7 +151,7 @@ Future<Uint8List> teklifPdf({
             ),
             pw.Expanded(
               child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                bilgi('Teklif no', teklifNo(t)),
+                bilgi('Teklif no', belgeNo),
                 bilgi('Tarih', tarihYaz(t)),
                 bilgi('Geçerlilik',
                     '${ayarlar.teklifGecerlilikGun} gün (${tarihYaz(t.add(Duration(days: ayarlar.teklifGecerlilikGun)))})'),
@@ -140,9 +166,9 @@ Future<Uint8List> teklifPdf({
                 [
                   kalemler[i].etiket,
                   kalemler[i].urun.ad,
-                  '${kalemler[i].enMm} × ${kalemler[i].boyMm}',
+                  kalemler[i].urun.olcuTipi == OlcuTipi.dogrusal ? '${kalemler[i].enMm}' : '${kalemler[i].enMm} × ${kalemler[i].boyMm}',
                   '${kalemler[i].adet}',
-                  kalemler[i].ozet,
+                  [for (final d in kalemler[i].detaylar) if (kalemler[i].urun.gruplar.any((g) => g.ad == d.$1)) d.$2].join(' · '),
                   para(sonuc.kalemler[i].netKurus),
                 ],
             ],
@@ -154,7 +180,7 @@ Future<Uint8List> teklifPdf({
             oddRowDecoration: const pw.BoxDecoration(color: _acik),
             cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5),
             columnWidths: {
-              0: const pw.FixedColumnWidth(40),
+              0: const pw.FixedColumnWidth(54),
               1: const pw.FlexColumnWidth(2),
               2: const pw.FixedColumnWidth(72),
               3: const pw.FixedColumnWidth(32),
@@ -172,25 +198,6 @@ Future<Uint8List> teklifPdf({
               5: pw.Alignment.centerRight,
             },
           ),
-          if (kalemler.any((k) => cizimler.containsKey(k.id) || cizimler.containsKey('${k.id}_foto'))) ...[
-            pw.SizedBox(height: 12),
-            pw.Text('Uygulanacak sistemler', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: _lacivert)),
-            pw.SizedBox(height: 6),
-            pw.Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final k in kalemler)
-                for (final anahtar in [k.id, '${k.id}_foto'])
-                if (cizimler[anahtar] != null)
-                  pw.Container(
-                    width: 255,
-                    padding: const pw.EdgeInsets.all(4),
-                    decoration: pw.BoxDecoration(border: pw.Border.all(color: _acik, width: 1)),
-                    child: pw.Column(children: [
-                      pw.Image(pw.MemoryImage(cizimler[anahtar]!), height: anahtar.endsWith('_foto') ? 160 : 110, fit: pw.BoxFit.contain),
-                      pw.Text('${anahtar.endsWith('_foto') ? 'Yerinde görünüm · ' : ''}${k.etiket} · ${k.urun.ad} · ${k.enMm} × ${k.boyMm} mm', style: const pw.TextStyle(fontSize: 8)),
-                    ]),
-                  ),
-            ]),
-          ],
           pw.SizedBox(height: 14),
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             pw.Expanded(
@@ -218,8 +225,63 @@ Future<Uint8List> teklifPdf({
               ]),
             ),
           ]),
-        ]),
-      ),
+          if (kalemler.any((k) => cizimler.containsKey(k.id))) ...[
+            // Başlık ilk çizimle aynı sayfada kalır.
+            pw.Inseparable(child: pw.Column(children: [baslik('Ürün çizimleri ve detayları'), urunKarti(kalemler.first)])),
+            for (final k in kalemler.skip(1)) urunKarti(k),
+          ],
+          if (malzeme.isNotEmpty) ...[
+            baslik('Malzeme kalitesi ve teknik değerler'),
+            for (final (ad, deger) in malzeme) detaySatiri(ad, deger, genislik: 180),
+          ],
+  ];
+
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    maxPages: 500,
+    margin: const pw.EdgeInsets.fromLTRB(0, 0, 0, 28),
+    header: (ctx) => ctx.pageNumber == 1
+        ? pw.Container(
+            color: _lacivert,
+            padding: const pw.EdgeInsets.fromLTRB(36, 28, 36, 22),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  pw.Text(ayarlar.firmaAdi,
+                      style: pw.TextStyle(
+                          fontSize: 18, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+                  if (ayarlar.firmaTelefon.trim().isNotEmpty)
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.only(top: 4),
+                      child: pw.Text('Tel: ${ayarlar.firmaTelefon}',
+                          style: const pw.TextStyle(fontSize: 10, color: _mavi)),
+                    ),
+                ]),
+                pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+                  pw.Text('TEKLİF',
+                      style: pw.TextStyle(
+                          fontSize: 24,
+                          color: _mavi,
+                          fontWeight: pw.FontWeight.bold,
+                          letterSpacing: 2)),
+                  pw.Text(belgeNo, style: const pw.TextStyle(fontSize: 9, color: PdfColors.white)),
+                ]),
+              ],
+            ),
+          )
+        : pw.SizedBox(height: 28),
+    footer: (ctx) => pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 36),
+      child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+        pw.Text(ayarlar.firmaAdi, style: const pw.TextStyle(fontSize: 8, color: _gri)),
+        pw.Text('Sayfa ${ctx.pageNumber}/${ctx.pagesCount}',
+            style: const pw.TextStyle(fontSize: 8, color: _gri)),
+      ]),
+    ),
+    build: (ctx) => [
+      for (final w in govde) pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 36), child: w),
     ],
   ));
   return doc.save();
